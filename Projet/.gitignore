@@ -11,3 +11,4 @@ data/rag_chunks.jsonl
 runs/
 models/*.pt
 *.zip
+data/rag_pdfs/
