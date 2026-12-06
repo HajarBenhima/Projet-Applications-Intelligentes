@@ -12,3 +12,4 @@ runs/
 models/*.pt
 *.zip
 data/rag_pdfs/
+data/chroma/

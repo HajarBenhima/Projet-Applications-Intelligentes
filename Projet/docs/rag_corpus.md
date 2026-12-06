@@ -27,8 +27,26 @@ Résultat de l'ingestion (800 caractères par passage, chevauchement de 150) : *
 | INRS ED 6077 — *Les EPI : règles d'utilisation* | Même situation. |
 | HSE INDG174 — *PPE at work: a brief guide* | Retiré du site HSE (erreur 404) ; remplacé par L25. |
 
-## Conséquences pour la suite
+## Index et recherche
 
-- Le corpus mélange **français et anglais** : il faut un modèle d'embeddings **multilingue** pour qu'une question en français retrouve un passage en anglais (par ex. `paraphrase-multilingual-MiniLM-L12-v2`), à valider au checkpoint du 9.
+Commandes : `python -m src.assistant.rag.index data/rag_chunks.jsonl` (≈ 1 min sur CPU), puis la route `POST /api/assistant/knowledge` (`src/assistant/rag/api.py`).
+
+Le corpus mélange **français et anglais** : le modèle d'embeddings doit être **multilingue** pour qu'une question en français retrouve un passage en anglais. Comparaison sur 13 questions en français (8 couvertes par le corpus, 5 hors corpus), similarité cosinus du meilleur passage :
+
+| Modèle | Pire question du corpus | Meilleure question hors corpus | Marge |
+|---|---|---|---|
+| paraphrase-multilingual-MiniLM-L12-v2 | 0,421 | 0,406 | +0,015 |
+| **paraphrase-multilingual-mpnet-base-v2** ✅ | **0,530** | **0,396** | **+0,134** |
+| intfloat/multilingual-e5-small | 0,827 | 0,807 | +0,020 |
+| intfloat/multilingual-e5-base | 0,823 | 0,802 | +0,021 |
+
+- Modèle retenu : **paraphrase-multilingual-mpnet-base-v2** (variable `SAFETY_EMBEDDING_MODEL` pour en changer).
+- ChromaDB persistant dans `data/chroma`, distance cosinus, métadonnées `document` et `page`.
+- Recherche des 4 meilleurs passages ; **seuil d'abstention 0,46** (milieu de la marge). Sous ce seuil, l'assistant répond « Je n'ai pas trouvé cette information dans les documents indexés. » sans appeler le LLM.
+- Le LLM peut aussi s'abstenir s'il juge que les passages ne répondent pas ; seules les sources qu'il cite [n] sont renvoyées.
+- ⚠️ 13 questions, c'est peu : seuil et modèle à revalider pendant l'évaluation RAG (S3).
+
+## Remarques
+
 - La réponse est rédigée en français par le LLM, mais la citation renvoie au document d'origine.
 - Le numéro de page cité est **la page du PDF** (à partir de 1), pas le numéro imprimé : pour la directive, la page 6 du PDF correspond à la page « L 393/23 » du Journal officiel.
