@@ -1,0 +1,399 @@
+# 📋 Plan de tâches — Safety (Applications Intelligentes)
+
+> **Projet :** détection et surveillance intelligente des EPI — trinôme **Benhima Hajar** + **Ouafri Manal** + **Moufti Firdaous**
+> **Durée :** ⏱️ **4 semaines**, du **lundi 7 au jeudi 31 décembre 2026** (S1 → S4). Réserver les jours de fêtes de chacune dès le premier checkpoint.
+> **Référence :** ce plan applique le cahier des charges (`docs/CDC-Safety.md`). En cas de doute, **le CDC fait foi**.
+> **Principe clé :** **les trois commencent le lundi 7 décembre, sans attendre personne.** Chaque piste démarre sur une brique qui ne dépend que d'elle-même, et remplace tout ce qui vient des autres par un **substitut** (modèle public, fichier fictif, faux LLM) jusqu'à la livraison réelle. Le seul moment où l'on travaille vraiment ensemble est **l'intégration, du 26 au 29 décembre**.
+> **Priorité absolue :** le MVP du CDC. Les extensions ne seront faites que s'il reste réellement du temps.
+
+---
+
+## 🧭 Vue d'ensemble de la répartition
+
+| | 🟦 **Hajar — Données, modèle YOLO & RAG** | 🟩 **Manal — Pipeline vision & temps réel** | 🟪 **Firdaous — Application, métier & Data Assistant** |
+|---|---|---|---|
+| **Préparer** | Audit des datasets, harmonisation des classes, split train/val/test, choix du modèle de baseline | Environnement vision, vidéos de test, détection des personnes | PostgreSQL, squelette FastAPI, squelette React, fichiers fictifs |
+| **IA** | Fine-tuning YOLO (Person, Helmet, Safety Vest) · RAG (extraction, chunking, embeddings, ChromaDB, réponses citées) | ByteTrack · association EPI/personne · Compliance Checking · analyse temporelle · alertes | Data Assistant (LLM + requêtes prédéfinies en lecture seule) |
+| **Évaluer** | mAP par classe · baseline vs modèle amélioré · Recall/précision des non-conformités · évaluation RAG | FPS · latence des alertes · fausses alertes/heure · stabilité du tracking | Questions test du Data Assistant · tests des API métier |
+| **Montrer** | Résultats d'évaluation, assistant documentaire | Analyse image/vidéo, **vue webcam en direct** (WebSocket + affichage) | Dashboard HSE, alertes et validation, zones, page assistant |
+| **🤝 Ensemble** | Annotation du jeu de test (un tiers chacune) · intégration · rapport commun · démo | | |
+
+### ⚖️ Pourquoi c'est équitable
+
+| Critère | 🟦 Hajar | 🟩 Manal | 🟪 Firdaous |
+|---|---|---|---|
+| Brique d'IA à défendre | YOLO fine-tuné + RAG | Tracking + règles de conformité temps réel | LLM sur données structurées |
+| Partie visible à la démo | Assistant documentaire, chiffres d'évaluation | Analyse image/vidéo, webcam en direct | Dashboard, validation des alertes, Data Assistant |
+| Développement web | Endpoint RAG | Endpoints d'analyse, WebSocket, composant webcam | API métier, pages React |
+| Annotation du jeu de test | 1/3 | 1/3 | 1/3 |
+| Chapitres du rapport | 4 | 4 | 4 |
+
+Hajar n'a presque pas d'interface à coder : le RAG compense. Firdaous a le plus d'interface : elle n'a ni entraînement de modèle ni pipeline vidéo. Manal porte tout le temps réel, interface webcam comprise, pour que Firdaous ne dépende pas du WebSocket.
+
+> 💡 Les pistes sont une **proposition** : on peut échanger les couleurs entre nous le lundi 7, mais pas mélanger les zones de code une fois la piste choisie.
+
+---
+
+## 🚀 Jour 1 (lundi 7 décembre) — chacune démarre seule
+
+| | Première tâche | Pourquoi elle ne dépend de personne |
+|---|---|---|
+| 🟦 **Hajar** | Télécharger et auditer Construction-PPE ; chercher le **modèle EPI public** de la baseline | Ne demande que les sources publiques |
+| 🟩 **Manal** | Installer Ultralytics + OpenCV, détecter et suivre les **personnes** avec un YOLO COCO standard sur une vidéo | Les personnes sont déjà dans COCO : pas besoin du modèle EPI pour démarrer le tracking |
+| 🟪 **Firdaous** | Lancer PostgreSQL (Docker), créer le squelette FastAPI et le squelette React | Aucune donnée ni modèle nécessaire |
+| 🤝 **Toutes** | Écrire **le brouillon de son propre contrat** (voir plus bas) dans `docs/contracts.md` | Chacune décrit ce qu'elle fournit ; les autres s'y adaptent avec des fichiers fictifs |
+
+---
+
+## 🔗 Comment on évite d'attendre
+
+| Ce dont j'ai besoin | Fourni par | En attendant, j'utilise | Remplacé le |
+|---|---|---|---|
+| Modèle EPI fine-tuné (C1) | Hajar | 🟩 Manal : YOLO COCO pour les personnes, puis le **modèle EPI public** choisi par Hajar dès qu'il est noté dans `docs/contracts.md` (S1) | Mi-S2 (v0), mi-S3 (final) |
+| Résultats et alertes (C2) | Manal | 🟪 Firdaous : `data/mock/results_mock.json` et `data/mock/alerts_mock.json`, qu'elle écrit elle-même à partir du brouillon C2 | Fin S2 |
+| Règles de zone (C3) | Firdaous | 🟩 Manal : un fichier local `config/zones_dev.yaml` au même format | Intégration |
+| Réponse du RAG (C5) | Hajar | 🟪 Firdaous : une réponse fictive au format C5 pour construire l'onglet de la page assistant | Fin S2 |
+| LLM définitif | Ensemble | 🟦 Hajar et 🟪 Firdaous : un **faux LLM** (`FakeLLM` qui renvoie un texte modèle) derrière la même interface `generate(prompt)` | Checkpoint du mercredi 9 |
+| Squelette FastAPI | Firdaous | 🟦 Hajar et 🟩 Manal : leurs modules en Python pur avec un petit script de test ; elles ajoutent leurs routes ensuite | Mardi 8 |
+| Squelette React | Firdaous | 🟩 Manal : une page de test autonome `tools/live_test.html` pour le WebSocket | S3 (passage dans React) |
+| Prédictions du pipeline pour l'évaluation | Manal | 🟦 Hajar : écrit le script d'évaluation sur des prédictions fictives au format C2, puis lance elle-même le pipeline (déjà sur `main`) | S3 |
+| Jeu de test annoté | Ensemble | Chacune **filme et annote sa propre part** (photos et vidéos de l'équipe, avec accord), sans attendre le split du dataset | Avant le 21 déc |
+
+---
+
+## 🎯 Vision du MVP
+
+### Ce que fait Safety
+- ✅ Analyse des **images**, des **vidéos** et un **flux webcam** activé explicitement
+- ✅ Détecte les personnes, les **casques** et les **gilets** (YOLO fine-tuné)
+- ✅ Suit chaque personne avec un **identifiant temporaire** (ByteTrack) et lui associe ses EPI
+- ✅ Classe chaque personne **conforme / non conforme / incertaine** selon la zone choisie
+- ✅ Génère une **alerte « en attente »** (non-conformité persistante en vidéo, clairement visible sur image) avec image justificative
+- ✅ Permet au responsable HSE de **confirmer, rejeter ou corriger** une alerte
+- ✅ Affiche un **dashboard** filtrable (date, zone, type d'EPI)
+- ✅ Répond aux questions sur les **résultats** (Data Assistant) et sur **quelques PDF de sécurité** avec citations (RAG)
+
+### Ce que Safety ne fait PAS
+- ❌ Reconnaissance faciale, identification des travailleurs, réidentification
+- ❌ Détection de situations dangereuses, proximité piéton–chariot, suivi inter-caméras
+- ❌ Sanction automatique : la décision finale reste au responsable HSE
+- ❌ Le LLM ne voit aucune image et ne décide jamais de la conformité
+
+### Extensions conditionnelles (hors MVP, décision commune)
+- 🔸 EPI supplémentaires (gants, lunettes, chaussures, masques) — seulement si des données fiables existent
+- 🔸 Enregistrement complet des sessions webcam
+- 🔸 Bilan automatique d'inspection rédigé par le LLM
+
+---
+
+## 🚨 Parcours de démonstration — la priorité produit
+
+```
+Datasets EPI ──► Audit & split ──► Fine-tuning YOLO ──► models/ppe_best.pt ─────────┐
+   (Hajar)          (Hajar)            (Hajar)                (C1)                    │
+                                                                                      ▼
+Image / vidéo / webcam ──► Détection ──► ByteTrack ──► Association ──► Conformité ──► Analyse temporelle ──► Alertes
+                            (Manal)       (Manal)        (Manal)        (Manal)          (Manal)             (C2)
+                                                                                                              │
+                                                                         Règles de zone (C3) ◄── Firdaous     ▼
+PDF sécurité ──► RAG cité (Hajar, C5) ──►  FastAPI (métier : Firdaous) ──► PostgreSQL ──► React : dashboard ·
+                                            Data Assistant (Firdaous)                      alertes · zones · assistant
+                                                                                           + vue webcam (Manal, C4)
+```
+
+Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser une image puis une vidéo → lancer la webcam et voir les personnes suivies avec leur état → recevoir une alerte → la confirmer ou la rejeter → voir le dashboard se mettre à jour → poser une question au Data Assistant puis au RAG et obtenir une réponse sourcée.
+
+---
+
+## 🔌 Contrats d'interface
+
+> **Chaque fournisseuse écrit le brouillon de son contrat le lundi 7** dans `docs/contracts.md`. Les autres commencent tout de suite avec des fichiers fictifs à ce format. Les contrats sont **validés au checkpoint du mercredi 9** ; toute modification ensuite se décide à trois.
+
+| # | Contrat | Fourni par | Utilisé par | Brouillon | Livraison réelle |
+|---|---|---|---|---|---|
+| **C1** | **Modèle de détection** : `models/ppe_best.pt` + noms de classes + sortie par frame (`class`, `bbox [x1,y1,x2,y2]`, `conf`) | Hajar | Manal | Lun 7 | v0 mi-S2 · final mi-S3 |
+| **C2** | **Résultats d'analyse et événements d'alerte** (JSON) | Manal | Firdaous | Lun 7 | v0 fin S2 |
+| **C3** | **Règles de zone** : `zone_id`, `name`, `required_ppe`, `conf_threshold`, `persistence_s`, `cooldown_s` | Firdaous | Manal | Lun 7 | API zones fin S1 |
+| **C4** | **Messages WebSocket webcam** (boîtes, états, alertes en direct) | Manal | Manal (composant webcam) | Lun 7 | S3 |
+| **C5** | **API RAG** : `POST /api/assistant/knowledge` `{question}` → `{answer, sources: [{document, page}]}` | Hajar | Firdaous | Lun 7 | v1 fin S2 |
+| **C6** | **Schéma PostgreSQL** (zones, sessions, résultats, alertes, validations, comptes) — `docs/database.md` | Firdaous | Toutes | Mar 8 | Migrations fin S1 |
+| **C7** | **Interface LLM** : `generate(prompt) -> str`, avec un `FakeLLM` pour le développement | Hajar | Firdaous | Lun 7 | LLM réel après le 9 |
+
+**C2 — champs proposés :**
+
+| Objet | Champs |
+|---|---|
+| Résultat par personne | `session_id`, `frame_idx` ou `timestamp`, `track_id`, `bbox`, `state` (`compliant` / `non_compliant` / `uncertain`), `ppe_detected`, `ppe_missing`, `reason` |
+| Événement d'alerte | `session_id`, `zone_id`, `track_id`, `ppe`, `confidence`, `timestamp`, `evidence_path`, `status = "pending"` |
+| Résumé de session | `session_id`, `source_type` (`image` / `video` / `webcam`), `n_persons` (estimation), `n_compliant`, `n_non_compliant`, `n_uncertain` |
+
+---
+
+## 📌 Légende des statuts
+
+| Symbole | Signification |
+|---|---|
+| ⏳ | À faire |
+| 🔄 | En cours |
+| ✅ | Terminé |
+| ⛔ | Bloqué (noter pourquoi) |
+| 🔸 | Conditionnel / extension |
+
+**À chaque tâche terminée :** passer le statut à ✅ et noter la branche ou le commit.
+
+---
+
+## Règles d'or
+
+1. **Toujours travailler sur une branche** — jamais directement sur `main`
+   - Convention : `feature/<piste>-<courte-description>` (ex. `feature/model-finetune`, `feature/vision-tracking`, `feature/app-dashboard`)
+2. **`git pull origin main`** au début de chaque session
+3. **Chacune reste dans sa zone** (chemins relatifs à `Projet/`) :
+   - 🟦 Hajar : `training/`, `notebooks/`, `evaluation/`, `src/assistant/rag/`, `src/assistant/llm.py`
+   - 🟩 Manal : `src/vision/`, `config/zones_dev.yaml`, `src/api/routes/analysis.py`, `src/api/routes/live.py`, `web/src/components/live/`, `tools/`
+   - 🟪 Firdaous : `src/business/`, `src/assistant/data_assistant/`, `src/api/routes/` (hors analyse et live), `web/` (hors `components/live/`), `data/mock/`
+4. **Ne jamais modifier le module d'une autre** — ouvrir une issue ou en parler au checkpoint
+5. **Ne jamais rester bloquée** : s'il manque quelque chose, on crée un substitut au format du contrat et on continue (voir « Comment on évite d'attendre »)
+6. **Un commit = une idée claire**, message court et descriptif
+7. **Pull Request relue par au moins une autre membre** avant fusion dans `main` (relire pour comprendre, pas pour réécrire)
+8. **Ne jamais commit** : clés API, `.env`, poids lourds non suivis par Git LFS, datasets bruts, vidéos de personnes, environnements virtuels
+9. **Documenter chaque choix** (seuils, split, hyperparamètres, prompt) dans un fichier `docs/` ou le notebook concerné
+10. **Respecter la confidentialité** : vidéos de test uniquement avec l'accord des personnes filmées, aucune image envoyée au LLM
+
+---
+
+## 📅 Planning sur 4 semaines (7 → 31 décembre)
+
+| Semaine | 🟦 Hajar | 🟩 Manal | 🟪 Firdaous | 🤝 Ensemble |
+|---|---|---|---|---|
+| **S1** · 7–13 déc | Audit des datasets · modèle de baseline · split · `data.yaml` · fine-tuning v0 lancé · PDF du RAG · extraction + chunking | Détection et tracking des personnes (COCO + ByteTrack) · association EPI/personne · conformité sur `zones_dev.yaml` · vidéos de test | PostgreSQL + migrations · squelettes FastAPI et React · fichiers fictifs · comptes et rôles · zones (C3) | Brouillons des contrats (lun 7) · validation + choix du LLM (mer 9) · chacune filme sa part du jeu de test |
+| **S2** · 14–20 déc | **C1 v0** · baseline évaluée (mAP) · embeddings + ChromaDB + réponses citées · **C5** | Analyse temporelle · règle des images fixes · alertes + images justificatives · endpoints image/vidéo (**C2 v0**) · serveur WebSocket | Sessions · enregistrement des alertes · validation + historique · statistiques · pages Analyse et Alertes · requêtes du Data Assistant | Chacune annote sa part du jeu de test |
+| **S3** · 21–27 déc | Fine-tuning final (**C1**) · évaluation de la conformité · baseline vs amélioré · évaluation RAG | Composant webcam React · FPS, latence, fausses alertes/heure · stabilité du tracking | Dashboard + filtres · Data Assistant avec le LLM · page Assistant · questions test | **Intégration** (26–27 déc) |
+| **S4** · 28–31 déc | Tests · chapitres du rapport · slides | Tests · chapitres du rapport · slides | Tests · README · chapitres du rapport · slides | Fin de l'intégration (28–29) · rapport commun · démo · rendu le 31 |
+
+---
+
+## Phase 0 — Setup (lundi 7 – mardi 8 déc)
+
+> Chacune prépare **sa propre zone** : personne n'attend une arborescence commune.
+
+| Tâche | Qui | Statut | Branche |
+|---|---|---|---|
+| Ajouter le CDC dans `Projet/docs/` | Hajar | ✅ `docs/CDC-Safety.md` | `main` (`eff372f`) |
+| Ajouter ce `TASKS.md` au dépôt | Hajar | ✅ | `main` |
+| Vérifier l'accès à Google Colab (GPU) et l'espace de stockage des poids · créer `training/` | Hajar | 🔄 `training/` créé, Colab à tester | `main` (`c9696e3`) |
+| Environnement vision (Ultralytics, OpenCV) · créer `src/vision/` | Manal | ⏳ | `feature/setup-vision` |
+| `.gitignore` (poids, datasets, vidéos, `.env`) · PostgreSQL en Docker · squelette FastAPI (`/health`) · squelette React | Firdaous | ⏳ | `feature/setup-app` |
+| Chacune ajoute **ses propres dépendances** dans `requirements.txt` (une ligne de commentaire par piste) | Toutes | 🔄 Hajar ✅ | `main` (`c9696e3`) |
+| Écrire le brouillon de son contrat dans `docs/contracts.md` (C1, C5, C7 : Hajar · C2, C4 : Manal · C3, C6 : Firdaous) | Toutes | 🔄 Hajar ✅ C1, C5, C7 | `main` (`5f903cd`) |
+
+---
+
+## Phase 1 — Démarrage des trois pistes (S1 · 7–13 déc)
+
+### 🟦 Hajar — Données & modèle
+
+| Tâche | Statut | Branche |
+|---|---|---|
+| Télécharger et auditer **Construction-PPE** (classes, nombre d'images, licence réelle) | ✅ `docs/data_decision.md` | `main` (`f5de866`) |
+| Auditer rapidement **SH17**, **Kaggle PPE Unified V1** et 1–2 jeux **Hugging Face** ; décider seule de la source retenue et la justifier dans `docs/data_decision.md` | ⏳ | `feature/data-audit` |
+| Choisir le **modèle EPI public** de la baseline (détecte déjà Helmet et Safety Vest), vérifier ses données d'entraînement et le noter dans `docs/contracts.md` | ✅ SafetyVision v2 + YOLO11n (personnes), à valider le 9 | `main` (`a548dbb`) |
+| Harmoniser les classes, split train/val/test (par séquence si possible) + doublons, `data.yaml` | ✅ `training/prepare_dataset.py` (680/120/200) | `main` (`f5de866`) |
+| Lancer le fine-tuning v0 sur Colab (petit modèle YOLO, hyperparamètres notés) | 🔄 notebook prêt, essai CPU 1 époque OK (mAP@50 0,41), à lancer sur Colab | `main` (`a548dbb`) |
+| Sélectionner les **3 à 5 PDF** de sécurité (sources publiques, licences vérifiées) | ✅ 3 PDF, `docs/rag_corpus.md` (INRS en attente d'accord) | `main` (`a2a4593`) |
+| RAG : extraction PyMuPDF (page conservée) + chunking | ✅ 343 passages | `main` (`c29658c`) |
+| Interface LLM `generate(prompt)` + `FakeLLM` (C7) | ✅ `src/assistant/llm.py` | `main` (`c29658c`) |
+
+### 🟩 Manal — Pipeline vision
+
+| Tâche | Statut | Branche |
+|---|---|---|
+| Détection des **personnes** avec un YOLO COCO standard sur image, vidéo et webcam | ⏳ | `feature/vision-detection` |
+| Intégrer **ByteTrack** (identifiants temporaires, aucune réidentification) | ⏳ | `feature/vision-tracking` |
+| **Association EPI/personne** : chevauchement + position attendue (tête / torse), cas ambigus → incertain ; tests sur boîtes synthétiques | ⏳ | `feature/vision-association` |
+| **Compliance Checking** (conforme / non conforme / incertain) à partir de `config/zones_dev.yaml` | ⏳ | `feature/vision-compliance` |
+| Brancher le modèle EPI public dès qu'Hajar l'a noté, sortie au format C1 | ⏳ | `feature/vision-inference` |
+| Tourner 3–4 **vidéos de test** courtes (avec accord écrit des personnes filmées) | ⏳ | — |
+
+### 🟪 Firdaous — Application & métier
+
+| Tâche | Statut | Branche |
+|---|---|---|
+| **Schéma PostgreSQL** (C6) dans `docs/database.md` + modèles SQLAlchemy + migrations | ⏳ | `feature/business-db` |
+| Fichiers fictifs `data/mock/results_mock.json` et `alerts_mock.json` au format C2, réponse fictive au format C5 | ⏳ | `feature/app-mocks` |
+| Comptes et rôles (**responsable HSE**, **administrateur**) + authentification | ⏳ | `feature/business-auth` |
+| CRUD des **zones** (C3) + page React d'administration des zones | ⏳ | `feature/business-zones` |
+| Mise en page React (navigation, connexion, pages vides) | ⏳ | `feature/app-layout` |
+
+### 🤝 Ensemble
+
+| Tâche | Statut |
+|---|---|
+| Checkpoint du mercredi 9 : valider les contrats C1 à C7 | ⏳ |
+| Choisir le **LLM** (API ou local) et le modèle d'embeddings — même LLM pour les deux assistants | ⏳ |
+| Définir le protocole d'annotation du jeu de test (état de référence par **situation individuelle**) | ⏳ |
+| Chacune filme ou photographie **sa part** du jeu de test (avec accord) — objectif total 100 situations dont 40 non conformes | ⏳ |
+| Présenter le protocole à l'encadrant | ⏳ |
+
+**Livrable :** dataset choisi · modèle de baseline noté · tracking + association + conformité sur personnes · BDD, comptes et zones · contrats validés.
+
+---
+
+## Phase 2 — Briques complètes (S2 · 14–20 déc)
+
+### 🟦 Hajar — Modèle & RAG
+
+| Tâche | Statut | Branche |
+|---|---|---|
+| **Livrer C1 v0** : `models/ppe_best.pt` + mAP@50 de validation | ⏳ | `feature/model-finetune` |
+| Évaluer la **baseline** (modèle public sans fine-tuning) : mAP@50 / mAP@50-95 par classe | ⏳ | `feature/eval-baseline` |
+| Embeddings Sentence Transformers + index **ChromaDB** | ✅ mpnet multilingue, 343 passages | `main` (`3afbf61`) |
+| Génération avec citation document + page, abstention si aucun passage pertinent | ✅ testé avec `FakeLLM`, vrai LLM après le 9 | `main` (`418261b`) |
+| **Livrer C5** : endpoint `/api/assistant/knowledge` | 🔄 route prête (`src/assistant/rag/api.py`), à inclure dans `main.py` | `main` (`418261b`) |
+
+### 🟩 Manal — Alertes & analyse
+
+| Tâche | Statut | Branche |
+|---|---|---|
+| **Analyse temporelle** : fenêtre de frames, persistance, une alerte par personne et par EPI, délai avant nouvelle alerte | ⏳ | `feature/vision-temporal` |
+| Règle des **images fixes** (alerte si clairement visible, sinon incertain) | ⏳ | `feature/vision-compliance` |
+| Génération des alertes + sauvegarde des **images justificatives** annotées | ⏳ | `feature/vision-alerts` |
+| Endpoints d'analyse image et vidéo (vidéo en tâche de fond) — **C2 v0** | ⏳ | `feature/api-analysis` |
+| Serveur **WebSocket** (C4) testé avec `tools/live_test.html` | ⏳ | `feature/live-ws` |
+
+### 🟪 Firdaous — Alertes, validation & Data Assistant
+
+| Tâche | Statut | Branche |
+|---|---|---|
+| Sessions d'inspection (création, fin, type d'entrée) | ⏳ | `feature/business-sessions` |
+| Enregistrement des alertes et résultats C2 en base (sur les fichiers fictifs) | ⏳ | `feature/business-alerts` |
+| **Validation** : confirmer / rejeter / corriger + commentaire, historique daté | ⏳ | `feature/business-validation` |
+| Endpoints de **statistiques** (personnes, conformes, non conformes, taux, EPI les plus manquants) | ⏳ | `feature/business-stats` |
+| Pages React **Analyse** (zone, upload, résultats) et **Alertes** (liste, image, filtres, validation) | ⏳ | `feature/app-alerts` |
+| **Data Assistant** : liste fermée de requêtes prédéfinies en lecture seule | ⏳ | `feature/data-assistant` |
+
+### 🤝 Ensemble
+
+| Tâche | Statut |
+|---|---|
+| Chacune annote **sa part** du jeu de test au niveau de la personne, à terminer **avant le 21 déc** (sinon on réduit l'objectif et on le note) | ⏳ |
+
+**Livrable :** modèle v0 · pipeline complet sur image et vidéo · alertes validables dans l'app · RAG v1 cité.
+
+---
+
+## Phase 3 — Évaluation, temps réel & IA de l'app ⭐ (S3 · 21–25 déc)
+
+### 🟦 Hajar — Évaluation
+
+| Tâche | Statut | Branche |
+|---|---|---|
+| Fine-tuning final + **mAP@50 / mAP@50-95 par classe** — **C1 final** | ⏳ | `feature/model-finetune` |
+| Script d'évaluation de la conformité (écrit sur prédictions fictives, puis lancé sur le pipeline) : **Recall**, précision, F1, matrice des 3 états, taux d'incertains | ⏳ | `feature/eval-compliance` |
+| Comparaison **baseline vs approche améliorée** (objectif +5 points de Recall) | ⏳ | `feature/eval-compliance` |
+| Évaluation RAG : petit jeu de questions (dont hors corpus), passage pertinent retrouvé, citations vérifiées | ⏳ | `feature/rag-eval` |
+
+### 🟩 Manal — Temps réel
+
+| Tâche | Statut | Branche |
+|---|---|---|
+| Composant React **vue webcam en direct** (indicateur visible d'analyse, Person 1, Person 2…) | ⏳ | `feature/live-view` |
+| Mesures : **FPS**, latence des alertes (< 3 s), fausses alertes/heure, session stable de 5 min | ⏳ | `feature/live-perf` |
+| Stabilité du tracking : changements d'identifiant sur les vidéos de test (IDF1/HOTA si annoté) | ⏳ | `feature/vision-eval` |
+
+### 🟪 Firdaous — Dashboard & assistants
+
+| Tâche | Statut | Branche |
+|---|---|---|
+| Page **Dashboard** avec filtres date / zone / type d'EPI et historique des alertes | ⏳ | `feature/app-dashboard` |
+| **Data Assistant** avec le LLM : choix de la requête, réponse fondée sur le résultat, « pas de données » si rien ne correspond | ⏳ | `feature/data-assistant` |
+| Page **Assistant** (onglets Data Assistant / Safety Knowledge avec sources affichées) | ⏳ | `feature/app-assistant` |
+| Jeu de ≥ 10 questions test du Data Assistant (dont hors périmètre) | ⏳ | `feature/data-assistant` |
+
+**Livrable :** chiffres d'évaluation documentés · webcam en direct · dashboard et deux assistants fonctionnels.
+
+---
+
+## Phase 4 — Intégration du MVP ⭐⭐ (26–29 déc)
+
+> Seul moment où les trois pistes se rejoignent. Deux sessions de travail **ensemble** (26–27 et 28–29 déc). Après le 29, on ne corrige plus que des bugs.
+
+| Tâche | Qui | Statut | Branche |
+|---|---|---|---|
+| Fiche de résultats du modèle final | Hajar | ⏳ | `feature/model-finetune` |
+| Remplacer `zones_dev.yaml` par l'API zones et brancher le modèle final | Manal | ⏳ | `feature/integration-vision` |
+| Remplacer les fichiers fictifs par les vrais résultats C2 et la vraie réponse C5 | Firdaous | ⏳ | `feature/integration-app` |
+| Vérifier que **deux zones** aux règles différentes changent bien les résultats | Manal + Firdaous | ⏳ | — |
+| Dérouler le parcours de démo de bout en bout et noter les bugs | Ensemble | ⏳ | — |
+| Corriger chacune les bugs de sa propre zone | Ensemble | ⏳ | — |
+| Vérifier que chacune sait expliquer les modules des deux autres | Ensemble | ⏳ | — |
+
+**Livrable :** MVP intégré, parcours de démonstration fonctionnel.
+
+---
+
+## Phase 5 — Tests, rapport & rendu (28–31 déc)
+
+| Tâche | Qui | Statut |
+|---|---|---|
+| Tests pytest : format C1, RAG (extraction, citations, abstention) · script reproductible dataset → évaluation | Hajar | 🔄 tests LLM + RAG ✅ (16) |
+| Tests pytest : association, conformité, persistance, règle des images fixes · test de robustesse webcam | Manal | ⏳ |
+| Tests pytest : API métier (zones, alertes, validation, statistiques) · README d'installation et de lancement | Firdaous | ⏳ |
+| Rapport : Données, Modèle YOLO, Évaluation détection et conformité, RAG | Hajar | ⏳ |
+| Rapport : Pipeline vision, Tracking, Conformité, Temps réel et performances | Manal | ⏳ |
+| Rapport : Architecture applicative, BDD, Application, Data Assistant | Firdaous | ⏳ |
+| Rapport : introduction, contexte, éthique et confidentialité, limites, conclusion | Ensemble | ⏳ |
+| Slides de sa partie | Chacune | ⏳ |
+| Scénario de démo + plan B (vidéo enregistrée si la webcam échoue) + répétition | Ensemble | ⏳ |
+
+**Livrable :** version stable et relançable · rapport complet · démo prête · rendu le 31 décembre.
+
+---
+
+## 🔸 Extensions conditionnelles (seulement si le MVP est stable)
+
+> Peu probables en 4 semaines. Décision **prise ensemble** au checkpoint du 27 décembre, seulement si le parcours de démo fonctionne déjà.
+
+| Extension | Condition préalable | Réalisée par | Statut |
+|---|---|---|---|
+| EPI supplémentaires (gants, lunettes, chaussures, masques) | Données annotées fiables | Hajar | 🔸 |
+| Enregistrement complet des sessions webcam | Pipeline temps réel stable, règles de conservation définies | Manal | 🔸 |
+| Bilan automatique d'inspection (confirmées / rejetées / en attente) | Data Assistant et statistiques terminés | Firdaous | 🔸 |
+
+---
+
+## 🧯 Si l'une de nous prend du retard
+
+| Situation | Ce que font les autres | Ce qu'on montre quand même |
+|---|---|---|
+| Piste 🟦 en retard (modèle) | Manal garde le modèle EPI public ; Firdaous ne change rien | Pipeline complet avec le modèle de baseline |
+| Piste 🟩 en retard (pipeline) | Firdaous termine l'app sur les fichiers fictifs ; Hajar évalue sur les images fixes | Analyse image + vidéo, sans webcam si nécessaire |
+| Piste 🟪 en retard (app) | Manal montre l'analyse via sa page de test ; Hajar expose le RAG seul | Pipeline et alertes visibles, dashboard simplifié |
+| Plusieurs pistes en retard | On réduit ensemble : casque seul, une zone puis deux, vidéos courtes | Le parcours principal, même simplifié |
+
+---
+
+## 🚨 Zones partagées — prévenir avant de modifier
+
+- `docs/contracts.md` — contrats C1 à C7
+- `docs/database.md` et les migrations — schéma C6
+- `src/api/main.py` — point d'entrée FastAPI (chaque piste ajoute ses routes, sans toucher celles des autres)
+- `requirements.txt` et `web/package.json`
+- `README.md`, `TASKS.md`, le CDC
+- `.env.example` (clé du LLM, connexion PostgreSQL)
+
+---
+
+## 📞 Checkpoints (20–30 min, mercredi et samedi)
+
+- Qu'est-ce qui est livré (✅) ? Qu'est-ce qui est bloqué (⛔) ?
+- Quelqu'un attend-elle quelque chose ? Si oui, quel substitut utiliser dès maintenant ?
+- Les contrats C1 à C7 sont-ils toujours respectés ?
+- La charge est-elle toujours équilibrée entre les trois ? Sinon, on réajuste.
+- Fusionner les branches terminées dans `main`.
+
+---
+
+## ✅ Définition de « terminé »
+
+Une tâche est terminée quand : le code tourne, il est sur `main` après relecture par une autre membre, le choix est documenté, et **les deux autres membres savent l'expliquer**.
