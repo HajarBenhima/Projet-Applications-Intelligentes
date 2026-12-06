@@ -1,0 +1,73 @@
+{
+  "splits": {
+    "train": {
+      "images": 800,
+      "labels_missing": 0,
+      "labels_empty": 0,
+      "malformed_lines": 0,
+      "boxes_per_class": {
+        "boots": 2003,
+        "Person": 1962,
+        "gloves": 1548,
+        "vest": 1476,
+        "helmet": 1282,
+        "no_gloves": 839,
+        "no_helmet": 634,
+        "goggles": 612,
+        "no_boots": 569,
+        "no_vest": 437,
+        "forklift": 275,
+        "no_goggle": 265
+      },
+      "images_containing_class": {
+        "Person": 791,
+        "vest": 644,
+        "helmet": 613,
+        "boots": 576,
+        "gloves": 546,
+        "goggles": 437,
+        "no_gloves": 340,
+        "no_helmet": 337,
+        "no_vest": 300,
+        "no_boots": 244,
+        "no_goggle": 227,
+        "forklift": 201
+      }
+    },
+    "val": {
+      "images": 200,
+      "labels_missing": 0,
+      "labels_empty": 0,
+      "malformed_lines": 0,
+      "boxes_per_class": {
+        "boots": 481,
+        "Person": 481,
+        "gloves": 381,
+        "vest": 340,
+        "helmet": 294,
+        "no_gloves": 203,
+        "no_helmet": 179,
+        "no_boots": 178,
+        "goggles": 139,
+        "no_vest": 130,
+        "no_goggle": 82,
+        "forklift": 73
+      },
+      "images_containing_class": {
+        "Person": 200,
+        "vest": 157,
+        "boots": 155,
+        "helmet": 146,
+        "gloves": 136,
+        "goggles": 102,
+        "no_gloves": 94,
+        "no_helmet": 91,
+        "no_vest": 84,
+        "no_boots": 71,
+        "no_goggle": 56,
+        "forklift": 46
+      }
+    }
+  },
+  "duplicates_across_splits": 0
+}
