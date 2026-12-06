@@ -1,0 +1,9 @@
+# Python 3.12 recommandé
+
+# --- Piste Hajar : données, modèle YOLO, RAG ---
+ultralytics>=8.3
+huggingface_hub
+pymupdf>=1.24,<1.26
+pyyaml
+pytest
+# Mac Intel uniquement : torch==2.2.2, torchvision==0.17.2 et numpy<2

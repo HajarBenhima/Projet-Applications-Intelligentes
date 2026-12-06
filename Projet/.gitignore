@@ -1,0 +1,13 @@
+# Environnement
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+
+# Données et poids (trop lourds ou sous licence) — jamais dans Git
+data/raw/
+data/processed/
+data/rag_chunks.jsonl
+runs/
+models/*.pt
+*.zip
