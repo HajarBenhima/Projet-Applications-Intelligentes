@@ -37,9 +37,13 @@ Mesures avec `tools/bench_vision.py` : une image de webcam 640×480, médiane su
 
 ## 2. Tracking (ByteTrack)
 
-- Configuration par défaut d'Ultralytics (`bytetrack.yaml`). Une personne disparue est oubliée après 30 frames analysées, soit environ 6 s à 5 img/s.
-- ⚠️ **Constaté le 7 décembre :** avec OpenVINO, la webcam tourne à environ 20 img/s, et ces 30 frames ne font plus que 1,5 s. Sur une session de 2 min avec une seule personne qui bougeait, 9 identifiants ont été créés. **À corriger au début de la Phase 2** : exprimer la mémoire du tracker en secondes, quelle que soit la cadence.
+- Configuration par défaut d'Ultralytics (`bytetrack.yaml`), sauf la mémoire des personnes disparues.
+- **Mémoire : 6 s, quelle que soit la cadence.** ByteTrack compte en frames (30 par défaut). Avec OpenVINO, la webcam tourne à environ 20 img/s, et ces 30 frames ne faisaient plus que 1,5 s : sur une session de 2 min avec une seule personne qui bougeait, 9 identifiants avaient été créés. Le tracker mesure maintenant la cadence réelle et règle la mémoire à `6 s × img/s` (attribut `max_frames_lost` d'Ultralytics 8.4).
 - Les identifiants bruts de ByteTrack peuvent sauter des numéros : ils sont renumérotés dans l'ordre d'apparition (Person 1, 2, 3…).
+- **Recollage de pistes.** ByteTrack ne retrouve une personne perdue que si sa nouvelle boîte chevauche la position prédite. Test webcam du 7 décembre (`tools/track_demo.py`, rapport « Stabilité du tracking ») : aucun changement d'identifiant tant que la personne bouge dans le cadre, mais **1 → 2 → 3 en 0,3 s en passant le bord**, puis 4 au retour 2 s plus tard, avec de **nouvelles alertes pour la même personne**.
+  - Règle ajoutée : un nouvel identifiant qui apparaît à moins de 0,75 × la taille de la boîte de l'endroit où une personne a été perdue, **depuis moins de 6 s**, reprend son numéro (et donc son historique d'alertes).
+  - Seules la position et la durée sont utilisées, sans aucune caractéristique d'apparence : ce n'est pas de la réidentification.
+  - **Limite :** si une autre personne entre au même endroit dans les 6 s, elle hérite du numéro, et une de ses alertes peut être retardée. Ce cas est jugé rare, et à mesurer sur les vidéos de test.
 - Les identifiants sont remis à zéro à chaque session. Aucune réidentification : une personne qui revient après 6 s reçoit un nouveau numéro. Les comptes de personnes sont donc des **estimations**.
 
 ## 3. Association EPI/personne (`src/vision/association.py`)
@@ -85,6 +89,26 @@ Un EPI détecté avec une confiance faible rend la personne incertaine, pas non 
 - **Vérifié juste :** casque porté bien rattaché à la tête, gilet absent correctement signalé, et la même personne non conforme en `chantier` mais conforme en `entrepot`.
 - **Erreur restante, côté détecteur :** un ouvrier avec un casque vert et un gilet jaune est déclaré « casque absent ». SafetyVision ne détecte pas ce casque, et ne voit le gilet qu'à 0,35. Les règles ne peuvent pas compenser une détection manquée. → **à signaler à Hajar** pour le fine-tuning (casques de couleurs variées).
 - Il y a beaucoup d'incertains sur les vues larges. C'est voulu (CDC §3 : pas d'alerte injustifiée), mais à surveiller avec le modèle fine-tuné.
+
+## 4 ter. Analyse temporelle et alertes (`src/vision/temporal.py`)
+
+**Vidéo et webcam : une alerte = une non-conformité persistante**, pour un couple (personne, EPI) :
+
+| Règle | Valeur | Pourquoi |
+|---|---|---|
+| Fenêtre observée | `persistence_s` de la zone (2 s en chantier, 3 s en entrepôt) | Paramètre métier (C3) |
+| Part des frames où l'EPI doit manquer | ≥ 80 % | Une détection qui clignote une frame sur dix n'empêche pas l'alerte |
+| Frames minimales dans la fenêtre | 3 | Pas d'alerte sur une ou deux frames isolées |
+| Frames « incertaines » | ne comptent **pas** comme manquantes | Dans le doute, pas d'alerte (faux positifs, CDC §3) |
+| Une seule alerte | par personne et par EPI | CDC §4 |
+| Nouvelle alerte pour le même couple | seulement si l'EPI a été remis (≥ 80 % de la fenêtre), puis retiré, **et** au moins `cooldown_s` après la précédente | Pas de répétition (critère d'acceptation) |
+| Confiance de l'alerte | moyenne de la confiance de la personne sur les frames où l'EPI manque | Champ `confidence` de C2 |
+
+L'historique d'une personne absente depuis 60 s est oublié.
+
+**Image fixe :** il n'y a pas de persistance possible, donc on exige une confiance de la personne ≥ `conf_threshold` + 0,10 (0,50 en chantier). En dessous, la personne non conforme devient **incertaine** et aucune alerte n'est créée (CDC §4 : « sinon l'état incertain est affiché »).
+
+**Vérification :** 11 tests (`tests/test_vision_temporal.py`). Sur une vidéo de 5 s avec 4 piétons sans EPI, il y a exactement 8 alertes (4 personnes × 2 EPI), toutes à 2,0 s, puis aucune répétition.
 
 ## 5. Zones de développement (`config/zones_dev.yaml`)
 
