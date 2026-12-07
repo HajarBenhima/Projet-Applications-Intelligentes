@@ -11,4 +11,12 @@ transformers>=4.46,<5
 chromadb>=1.0
 fastapi
 httpx
+
+# --- Piste Manal : pipeline vision et temps réel ---
+opencv-python>=4.9
+lap>=0.5.12          # appariement utilisé par ByteTrack dans Ultralytics
+numpy
+uvicorn[standard]    # serveur ASGI avec prise en charge du WebSocket (C4)
+python-multipart     # upload d'images et de vidéos dans FastAPI
+
 # Mac Intel uniquement : torch==2.2.2, torchvision==0.17.2, numpy<2 et bcrypt<5

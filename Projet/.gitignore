@@ -13,3 +13,10 @@ models/*.pt
 *.zip
 data/rag_pdfs/
 data/chroma/
+
+# Vision : vidéos de test (personnes filmées) et images justificatives des alertes
+data/videos/
+data/evidence/
+*.mp4
+*.avi
+*.mov
