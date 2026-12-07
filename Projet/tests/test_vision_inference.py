@@ -54,7 +54,7 @@ def test_person_detector_ignores_ghost_persons_on_images():
 
 
 def test_frame_analyzer_chains_detection_association_and_compliance():
-    persons = SimpleNamespace(update=lambda img: [
+    persons = SimpleNamespace(update=lambda img, t=None: [
         {"class": "person", "bbox": [100, 100, 200, 400], "conf": 0.9, "track_id": 1}])
     ppe = SimpleNamespace(detect=lambda img: [{"class": "vest", "bbox": [110, 175, 190, 280], "conf": 0.8}])
     result = FrameAnalyzer(CHANTIER, person_source=persons, ppe_detector=ppe).analyze(None)

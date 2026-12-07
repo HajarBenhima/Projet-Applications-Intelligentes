@@ -84,6 +84,7 @@ class PersonPPE:
     person: dict                                        # détection C1 avec track_id
     visible: dict[str, bool]
     occluded: bool = False
+    too_small: bool = False                             # trop petite pour juger ses EPI
     matches: dict[str, PPEMatch] = field(default_factory=dict)  # meilleur EPI par type
     ambiguous: set[str] = field(default_factory=set)            # types avec un EPI ambigu
 
@@ -103,7 +104,8 @@ def associate(persons: list[dict], ppe_detections: list[dict], scale: float = 1.
     results = []
     for i, p in enumerate(persons):
         others = [q["bbox"] for j, q in enumerate(persons) if j != i]
-        results.append(PersonPPE(p, region_visibility(p["bbox"], scale), is_occluded(p["bbox"], others)))
+        too_small = (p["bbox"][3] - p["bbox"][1]) * scale < MIN_PERSON_HEIGHT
+        results.append(PersonPPE(p, region_visibility(p["bbox"], scale), is_occluded(p["bbox"], others), too_small))
 
     for det in ppe_detections:
         region = PPE_REGION.get(det["class"])

@@ -80,6 +80,7 @@ def test_small_person_in_large_image_is_uncertain_not_non_compliant():
     assert scale == 0.3125
     [r] = check_frame([person(worker)], [], CHANTIER, scale)
     assert r["state"] == "uncertain"
+    assert "trop petite" in r["reason"]
     # La même personne sur une image déjà à la taille du modèle serait jugée.
     assert check_frame([person(worker)], [], CHANTIER, 1.0)[0]["state"] == "non_compliant"
 

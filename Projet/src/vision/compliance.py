@@ -74,7 +74,9 @@ def check_person(pp: PersonPPE, zone: Zone) -> dict:
             continue
         label, region = PPE_LABELS[ppe], PPE_REGION[ppe]
         match = pp.matches.get(ppe)
-        if not pp.visible[region]:
+        if pp.too_small:
+            why = "personne trop petite dans l'image"
+        elif not pp.visible[region]:
             why = f"{REGION_LABELS[region]} non visible"
         elif pp.occluded:
             why = "personne partiellement masquée"
