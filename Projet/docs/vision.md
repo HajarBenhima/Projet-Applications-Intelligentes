@@ -118,6 +118,19 @@ L'historique d'une personne absente depuis 60 s est oublié.
 - **Résumé :** l'état retenu par personne est `non_compliant` si elle a déclenché une alerte, sinon l'état le plus fréquent sur ses frames. `n_persons` est une estimation.
 - `python tools/track_demo.py --source … --alerts-json alertes.json` écrit les alertes C2 dans un fichier : utile pour remplacer les fichiers fictifs de Firdaous par de vraies sorties.
 
+## 4 quinquies. Endpoints d'analyse (`src/api/routes/analysis.py`)
+
+- Routes de C2 : `POST /api/analysis/image`, `POST /api/analysis/video`, `GET /api/analysis/{session_id}`, `GET /api/analysis/{session_id}/results`.
+- **Modèles chargés une seule fois** au démarrage du serveur (`get_service().warmup()`), puis partagés par toutes les requêtes. Une seule inférence à la fois : le processeur est déjà occupé à 100 % par une analyse.
+- **Vidéos analysées une à la fois**, en tâche de fond, dans une file d'attente : le suivi des personnes garde un état qui ne sert qu'à une vidéo. Une vidéo en attente reste `processing` avec `progress = 0`. Le fichier est copié dans un fichier temporaire, supprimé après l'analyse.
+- Formats acceptés : `.jpg`, `.jpeg`, `.png` pour les images, `.mp4` pour les vidéos. Un fichier illisible renvoie aussi `415`.
+- En cas d'échec d'une vidéo, `status` vaut `failed` et un champ `error` donne la cause.
+- Sessions gardées **en mémoire** (les 100 dernières terminées) : l'enregistrement en base relève du module métier.
+- Serveur de test en attendant `main.py` : `python tools/analysis_app.py`, puis `http://127.0.0.1:8000/docs`.
+- **Mesures (7 décembre, OpenVINO, i7-1355U) :** image de Construction-PPE analysée en 0,3 s ; vidéo de 3 s (15 frames analysées) en 2,1 s.
+- **Correction :** à 5 img/s pile, l'écart entre deux frames vaut parfois 0,19999 s à cause des arrondis, et environ 40 % des résultats n'étaient pas gardés. Une tolérance de 1 ms règle le problème.
+- **Vérification :** 9 tests (`tests/test_api_analysis.py`), sans modèle YOLO (détecteurs fictifs).
+
 ## 5. Zones de développement (`config/zones_dev.yaml`)
 
 | Zone | EPI obligatoires | `conf_threshold` | `persistence_s` | `cooldown_s` |

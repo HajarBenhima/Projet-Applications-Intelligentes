@@ -73,7 +73,9 @@ class VisionSession:
         self.alerts.extend(alerts)
         self._alerted_tracks.update(a["track_id"] for a in alerts)
 
-        stored = self.source_type == "image" or time_s is None or time_s - self._last_stored_s >= 1 / RESULTS_PER_SECOND
+        # Tolérance de 1 ms : à 5 img/s pile, l'écart vaut parfois 0.19999… à cause des arrondis
+        stored = (self.source_type == "image" or time_s is None
+                  or time_s - self._last_stored_s >= 1 / RESULTS_PER_SECOND - 1e-3)
         if stored:
             self.results.extend(results)
             self._last_stored_s = time_s if time_s is not None else self._last_stored_s

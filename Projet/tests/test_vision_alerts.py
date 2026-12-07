@@ -96,6 +96,14 @@ def test_session_keeps_about_five_results_per_second(tmp_path):
     assert len(session.results) == 5
 
 
+def test_session_keeps_every_frame_at_exactly_five_per_second(tmp_path):
+    frames = [([person_result(1, "compliant")], [])] * 20
+    session = VisionSession(CHANTIER, "video", analyzer=FakeAnalyzer(frames), evidence_dir=tmp_path)
+    for i in range(20):  # vidéo à 25 img/s, une frame sur 5 : time_s = 0.0, 0.2, 0.4…
+        session.process(IMAGE, i * 5 / 25, i * 5)
+    assert len(session.results) == 20
+
+
 def test_unknown_source_type_is_rejected():
     with pytest.raises(ValueError):
         VisionSession(CHANTIER, "camera", analyzer=FakeAnalyzer([]))

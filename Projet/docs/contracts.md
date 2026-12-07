@@ -151,7 +151,11 @@ Le pipeline vision produit trois objets JSON. Le module métier les enregistre e
 
 - `status` : `processing`, `done` ou `failed` (`progress` entre 0 et 1). La vidéo est traitée en tâche de fond.
 - Pour une vidéo, les résultats sont gardés **une frame analysée sur N** (par défaut 5 par seconde), pas toutes les frames.
-- Erreurs : `404` si la session ou la zone est inconnue, `415` si le format de fichier n'est pas accepté.
+- Erreurs : `404` si la session ou la zone est inconnue, `415` si le format de fichier n'est pas accepté (images : `.jpg`, `.jpeg`, `.png` ; vidéos : `.mp4`) ou si le fichier est illisible.
+- Si `status` vaut `failed`, la réponse contient aussi un champ `error`.
+- Les vidéos sont analysées une à la fois : une vidéo en attente reste `processing` avec `progress = 0`.
+- Une image analysée reste consultable avec `GET /api/analysis/{session_id}` (`status: "done"`).
+- Intégration dans `main.py` : `app.include_router(router)` depuis `src.api.routes.analysis`, et `get_service().warmup()` au démarrage pour charger les modèles une seule fois.
 
 **Fichiers fictifs pour Firdaous :** les exemples ci-dessus peuvent être copiés dans `data/mock/results_mock.json` et `data/mock/alerts_mock.json`.
 
