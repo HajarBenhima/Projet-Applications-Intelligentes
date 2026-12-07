@@ -182,10 +182,10 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Ajouter le CDC dans `Projet/docs/` | Hajar | ✅ `docs/CDC-Safety.md` | `main` (`eff372f`) |
 | Ajouter ce `TASKS.md` au dépôt | Hajar | ✅ | `main` |
 | Vérifier l'accès à Google Colab (GPU) et l'espace de stockage des poids · créer `training/` | Hajar | 🔄 `training/` créé, Colab à tester | `main` (`c9696e3`) |
-| Environnement vision (Ultralytics, OpenCV) · créer `src/vision/` | Manal | ⏳ | `feature/setup-vision` |
+| Environnement vision (Ultralytics, OpenCV) · créer `src/vision/` | Manal | ✅ | `main` (`fe76216`) |
 | `.gitignore` (poids, datasets, vidéos, `.env`) · PostgreSQL en Docker · squelette FastAPI (`/health`) · squelette React | Firdaous | ⏳ | `feature/setup-app` |
-| Chacune ajoute **ses propres dépendances** dans `requirements.txt` (une ligne de commentaire par piste) | Toutes | 🔄 Hajar ✅ | `main` (`c9696e3`) |
-| Écrire le brouillon de son contrat dans `docs/contracts.md` (C1, C5, C7 : Hajar · C2, C4 : Manal · C3, C6 : Firdaous) | Toutes | 🔄 Hajar ✅ C1, C5, C7 | `main` (`5f903cd`) |
+| Chacune ajoute **ses propres dépendances** dans `requirements.txt` (une ligne de commentaire par piste) | Toutes | 🔄 Hajar ✅ · Manal ✅ | `main` (`c9696e3`, `fe76216`) |
+| Écrire le brouillon de son contrat dans `docs/contracts.md` (C1, C5, C7 : Hajar · C2, C4 : Manal · C3, C6 : Firdaous) | Toutes | 🔄 Hajar ✅ C1, C5, C7 · Manal ✅ C2, C4 | `main` (`5f903cd`, `169fccd`) |
 
 ---
 
@@ -208,10 +208,10 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Statut | Branche |
 |---|---|---|
-| Détection des **personnes** avec un YOLO COCO standard sur image, vidéo et webcam | ⏳ | `feature/vision-detection` |
-| Intégrer **ByteTrack** (identifiants temporaires, aucune réidentification) | ⏳ | `feature/vision-tracking` |
-| **Association EPI/personne** : chevauchement + position attendue (tête / torse), cas ambigus → incertain ; tests sur boîtes synthétiques | ⏳ | `feature/vision-association` |
-| **Compliance Checking** (conforme / non conforme / incertain) à partir de `config/zones_dev.yaml` | ⏳ | `feature/vision-compliance` |
+| Détection des **personnes** avec un YOLO COCO standard sur image, vidéo et webcam | ✅ YOLO11n, démo webcam OK (`tools/track_demo.py`) | `feature/vision-detection` (`b8fc0ef`) |
+| Intégrer **ByteTrack** (identifiants temporaires, aucune réidentification) | ✅ renumérotation Person 1, 2… | `feature/vision-detection` (`3291973`) |
+| **Association EPI/personne** : chevauchement + position attendue (tête / torse), cas ambigus → incertain ; tests sur boîtes synthétiques | 🔄 code + tests synthétiques OK, à vérifier sur images réelles avec le modèle EPI public | `feature/vision-compliance` |
+| **Compliance Checking** (conforme / non conforme / incertain) à partir de `config/zones_dev.yaml` | 🔄 2 zones, seuils dans `docs/vision.md`, à vérifier sur images réelles | `feature/vision-compliance` |
 | Brancher le modèle EPI public dès qu'Hajar l'a noté, sortie au format C1 | ⏳ | `feature/vision-inference` |
 | Tourner 3–4 **vidéos de test** courtes (avec accord écrit des personnes filmées) | ⏳ | — |
 
