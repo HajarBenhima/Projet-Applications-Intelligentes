@@ -11,6 +11,7 @@ avec `bbox` en pixels de l'image d'origine.
 
 from __future__ import annotations
 
+import os
 import sys
 import time
 from dataclasses import dataclass
@@ -23,19 +24,62 @@ PERSON_MODEL = Path("models/yolo11n.pt")
 COCO_PERSON = 0
 # C1 : on infère avec un seuil bas ; le seuil réel vient de la zone (conf_threshold, C3).
 INFERENCE_CONF = 0.10
+# Image fixe : on ignore les personnes sous 0,25, comme ByteTrack qui ne crée
+# pas de nouvelle piste sous ce seuil (track_high_thresh). Évite les fantômes.
+MIN_PERSON_CONF = 0.25
 IMG_SIZE = 640
 TARGET_FPS = 5.0  # objectif du CDC : environ 5 images analysées par seconde
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
 
-def load_model(weights: str | Path = PERSON_MODEL):
-    """Charge un modèle YOLO. Les poids officiels sont téléchargés au premier lancement."""
+def use_openvino() -> bool:
+    """OpenVINO si le paquet est installé, sauf si SAFETY_VISION_BACKEND=pytorch."""
+    if os.getenv("SAFETY_VISION_BACKEND", "openvino").lower() == "pytorch":
+        return False
+    try:
+        import openvino  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def to_openvino(model, imgsz: int = IMG_SIZE):
+    """Version OpenVINO d'un modèle PyTorch, exportée une fois puis réutilisée.
+
+    Mesuré sur CPU Intel (i7-1355U, 640 px) : 351 ms → 53 ms pour les deux modèles.
+    L'export est rangé à côté des poids, dans `<nom>_<imgsz>_openvino_model/`
+    (le suffixe `_openvino_model` permet à Ultralytics de reconnaître le format).
+    """
     from ultralytics import YOLO
 
+    weights = Path(model.ckpt_path)
+    target = weights.with_name(f"{weights.stem}_{imgsz}_openvino_model")
+    if not target.exists():
+        exported = Path(model.export(format="openvino", imgsz=imgsz, verbose=False))
+        exported.rename(target)
+    return YOLO(str(target), task="detect")
+
+
+def load_yolo(weights: str | Path, imgsz: int = IMG_SIZE):
+    """Charge des poids `.pt`, puis passe en OpenVINO si possible."""
+    from ultralytics import YOLO
+
+    model = YOLO(str(weights))
+    if not use_openvino():
+        return model
+    try:
+        return to_openvino(model, imgsz)
+    except Exception as exc:  # export impossible : on reste en PyTorch, plus lent mais fonctionnel
+        print(f"OpenVINO indisponible ({exc}) : PyTorch utilisé")
+        return model
+
+
+def load_model(weights: str | Path = PERSON_MODEL, imgsz: int = IMG_SIZE):
+    """Modèle de détection des personnes. Les poids officiels sont téléchargés au premier lancement."""
     weights = Path(weights)
     weights.parent.mkdir(parents=True, exist_ok=True)
-    return YOLO(str(weights))
+    return load_yolo(weights, imgsz)
 
 
 def result_to_c1(result, class_map: dict[int, str] | None = None) -> list[dict]:
@@ -73,7 +117,7 @@ class PersonDetector:
         result = self.model.predict(
             image, classes=[COCO_PERSON], conf=self.conf, imgsz=self.imgsz, verbose=False
         )[0]
-        persons = result_to_c1(result)
+        persons = [p for p in result_to_c1(result) if p["conf"] >= MIN_PERSON_CONF]
         # Image fixe : numérotation de gauche à droite (Person 1, Person 2…)
         persons.sort(key=lambda p: p["bbox"][0])
         for i, p in enumerate(persons, start=1):
