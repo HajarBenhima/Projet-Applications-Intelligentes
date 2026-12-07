@@ -10,6 +10,7 @@ data/processed/
 data/rag_chunks.jsonl
 runs/
 models/*.pt
+models/*_openvino_*/
 *.zip
 data/rag_pdfs/
 data/chroma/

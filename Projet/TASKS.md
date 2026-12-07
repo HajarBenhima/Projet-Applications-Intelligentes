@@ -212,7 +212,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Intégrer **ByteTrack** (identifiants temporaires, aucune réidentification) | ✅ renumérotation Person 1, 2… | `feature/vision-detection` (`3291973`) |
 | **Association EPI/personne** : chevauchement + position attendue (tête / torse), cas ambigus → incertain ; tests sur boîtes synthétiques | 🔄 code + tests synthétiques OK, à vérifier sur images réelles avec le modèle EPI public | `feature/vision-compliance` |
 | **Compliance Checking** (conforme / non conforme / incertain) à partir de `config/zones_dev.yaml` | 🔄 2 zones, seuils dans `docs/vision.md`, à vérifier sur images réelles | `feature/vision-compliance` |
-| Brancher le modèle EPI public dès qu'Hajar l'a noté, sortie au format C1 | ⏳ | `feature/vision-inference` |
+| Brancher le modèle EPI public dès qu'Hajar l'a noté, sortie au format C1 | ✅ SafetyVision v2 + OpenVINO, 20 img/s sur webcam (CPU) | `feature/vision-inference` |
 | Tourner 3–4 **vidéos de test** courtes (avec accord écrit des personnes filmées) | ⏳ | — |
 
 ### 🟪 Firdaous — Application & métier

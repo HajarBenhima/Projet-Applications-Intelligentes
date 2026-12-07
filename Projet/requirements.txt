@@ -18,5 +18,6 @@ lap>=0.5.12          # appariement utilisé par ByteTrack dans Ultralytics
 numpy
 uvicorn[standard]    # serveur ASGI avec prise en charge du WebSocket (C4)
 python-multipart     # upload d'images et de vidéos dans FastAPI
+openvino>=2024.0     # inférence CPU ≈ 7× plus rapide (facultatif : sans lui, PyTorch est utilisé)
 
 # Mac Intel uniquement : torch==2.2.2, torchvision==0.17.2, numpy<2 et bcrypt<5
