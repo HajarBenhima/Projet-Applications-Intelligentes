@@ -1,11 +1,11 @@
-"""Démo : détection et suivi des personnes sur une image, une vidéo ou la webcam.
+"""Démo : personnes suivies, EPI et conformité sur une image, une vidéo ou la webcam.
 
 Usage (depuis le dossier Projet/) :
     python tools/track_demo.py --source 0                          # webcam (activation explicite)
-    python tools/track_demo.py --source data/videos/test1.mp4
-    python tools/track_demo.py --source data/videos/test1.mp4 --save data/videos/test1_tracked.mp4
+    python tools/track_demo.py --source 0 --zone entrepot
+    python tools/track_demo.py --source data/videos/test1.mp4 --save data/videos/test1_annotated.mp4
     python tools/track_demo.py --source photo.jpg
-Options : --fps 5 (cadence d'analyse des vidéos), --no-show, --jsonl sortie.jsonl
+Options : --zone (voir config/zones_dev.yaml), --fps 5, --no-show, --jsonl sortie.jsonl
 Touche « q » pour arrêter.
 """
 
@@ -15,16 +15,17 @@ import argparse
 import json
 import sys
 import time
-from collections import deque
+from collections import Counter, deque
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import cv2  # noqa: E402
 
-from src.vision.detector import TARGET_FPS, PersonDetector, is_image, iter_frames, load_model  # noqa: E402
-from src.vision.draw import draw_persons, draw_status  # noqa: E402
-from src.vision.tracker import PersonTracker  # noqa: E402
+from src.vision.compliance import ZONES_FILE, load_zones  # noqa: E402
+from src.vision.detector import IMG_SIZE, TARGET_FPS, is_image, iter_frames  # noqa: E402
+from src.vision.draw import draw_persons, draw_ppe, draw_status  # noqa: E402
+from src.vision.pipeline import FrameAnalyzer  # noqa: E402
 
 
 def parse_source(value: str) -> str | int:
@@ -34,38 +35,52 @@ def parse_source(value: str) -> str | int:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", required=True, help="chemin d'une image ou d'une vidéo, ou numéro de webcam (0)")
+    ap.add_argument("--zone", default="chantier", help="zone_id de config/zones_dev.yaml")
+    ap.add_argument("--zones-file", type=Path, default=ZONES_FILE)
     ap.add_argument("--fps", type=float, default=TARGET_FPS, help="frames analysées par seconde de vidéo")
+    ap.add_argument("--imgsz", type=int, default=IMG_SIZE, help="taille d'entrée des modèles (640, 480…)")
     ap.add_argument("--save", type=Path, help="vidéo ou image annotée à écrire")
-    ap.add_argument("--jsonl", type=Path, help="détections par frame (une ligne JSON par frame)")
+    ap.add_argument("--jsonl", type=Path, help="résultats par frame (une ligne JSON par frame)")
     ap.add_argument("--no-show", action="store_true", help="ne pas ouvrir de fenêtre")
     args = ap.parse_args()
 
+    zones = load_zones(args.zones_file)
+    if args.zone not in zones:
+        sys.exit(f"Zone inconnue : {args.zone} (disponibles : {', '.join(zones)})")
+    zone = zones[args.zone]
+
     source = parse_source(args.source)
-    model = load_model()
     image_mode = is_image(source)
-    analyser = PersonDetector(model) if image_mode else PersonTracker(model)
     mode = "image" if image_mode else ("webcam" if isinstance(source, int) else "video")
+    analyzer = FrameAnalyzer(zone, image_mode=image_mode, imgsz=args.imgsz)
+    print(f"Zone « {zone.name} » : EPI obligatoires {', '.join(zone.required_ppe)}, seuil {zone.conf_threshold}")
 
     writer = None
     jsonl = args.jsonl.open("w", encoding="utf-8") if args.jsonl else None
     durations: deque[float] = deque(maxlen=20)
+    step_ms: dict[str, deque[float]] = {k: deque(maxlen=20) for k in ("persons", "ppe", "rules")}
+    last_state: dict[int, str] = {}
     n_frames = 0
 
     try:
         for frame in iter_frames(source, args.fps):
             t0 = time.perf_counter()
-            persons = analyser.detect(frame.image) if image_mode else analyser.update(frame.image)
+            result = analyzer.analyze(frame.image)
             durations.append(time.perf_counter() - t0)
             n_frames += 1
             fps = len(durations) / sum(durations)
+            for k, v in result.timings_ms.items():
+                step_ms[k].append(v)
+            for p in result.persons:
+                last_state[p["track_id"]] = p["state"]
 
-            shown = draw_status(
-                draw_persons(frame.image, persons),
-                f"Analyse en cours ({mode}) - {len(persons)} personne(s) - {fps:.1f} img/s",
-            )
+            ms = {k: sum(v) / len(v) for k, v in step_ms.items()}
+            shown = draw_ppe(draw_persons(frame.image, result.persons), result.ppe, zone.conf_threshold)
+            draw_status(shown, f"Analyse en cours ({mode}, zone {zone.zone_id}) - {len(result.persons)} pers. - "
+                               f"{fps:.1f} img/s (pers. {ms['persons']:.0f} ms, EPI {ms['ppe']:.0f} ms)")
             if jsonl:
                 jsonl.write(json.dumps({"frame_idx": frame.idx, "video_time_s": round(frame.time_s, 2),
-                                        "persons": persons}) + "\n")
+                                        "persons": result.persons}, ensure_ascii=False) + "\n")
             if args.save:
                 args.save.parent.mkdir(parents=True, exist_ok=True)
                 if image_mode:
@@ -75,8 +90,11 @@ def main() -> None:
                         h, w = shown.shape[:2]
                         writer = cv2.VideoWriter(str(args.save), cv2.VideoWriter_fourcc(*"mp4v"), args.fps, (w, h))
                     writer.write(shown)
+            if image_mode:
+                for p in result.persons:
+                    print(f"  Person {p['track_id']} : {p['state']} - {p['reason']}")
             if not args.no_show:
-                cv2.imshow("Safety - suivi des personnes", shown)
+                cv2.imshow("Safety - conformite EPI", shown)
                 if cv2.waitKey(0 if image_mode else 1) & 0xFF == ord("q"):
                     break
     finally:
@@ -86,10 +104,13 @@ def main() -> None:
             jsonl.close()
         cv2.destroyAllWindows()
 
-    n_persons = len({p["track_id"] for p in persons}) if image_mode else analyser.n_tracks
     mean_fps = len(durations) / sum(durations) if durations else 0.0
-    print(f"{n_frames} frame(s) analysée(s) · {n_persons} personne(s) distincte(s) (estimation) · "
-          f"{mean_fps:.1f} img/s (moyenne glissante)")
+    states = Counter(last_state.values())
+    ms = {k: (sum(v) / len(v) if v else 0.0) for k, v in step_ms.items()}
+    print(f"{n_frames} frame(s) analysée(s) · {len(last_state)} personne(s) (estimation) · "
+          f"{mean_fps:.1f} img/s · dernier état : {dict(states)}")
+    print(f"Temps moyen par frame : personnes {ms['persons']:.0f} ms · EPI {ms['ppe']:.0f} ms · "
+          f"règles {ms['rules']:.1f} ms (imgsz {args.imgsz})")
 
 
 if __name__ == "__main__":

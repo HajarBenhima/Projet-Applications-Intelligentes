@@ -12,6 +12,8 @@ STATE_COLORS = {
     "uncertain": (0, 165, 255),
     None: (220, 160, 0),
 }
+STATE_TEXT = {"compliant": "conforme", "non_compliant": "non conforme", "uncertain": "incertain"}
+PPE_COLOR = (230, 230, 230)
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 
 
@@ -23,14 +25,30 @@ def _label(image: np.ndarray, text: str, x: int, y: int, color: tuple[int, int, 
 
 
 def draw_persons(image: np.ndarray, persons: list[dict]) -> np.ndarray:
-    """Renvoie une copie de l'image avec une boîte et « Person N » par personne."""
+    """Renvoie une copie de l'image avec une boîte et « Person N - état » par personne."""
     out = image.copy()
     for p in persons:
         x1, y1, x2, y2 = (int(v) for v in p["bbox"])
-        color = STATE_COLORS.get(p.get("state"), STATE_COLORS[None])
+        state = p.get("state")
+        color = STATE_COLORS.get(state, STATE_COLORS[None])
         cv2.rectangle(out, (x1, y1), (x2, y2), color, 2)
-        _label(out, f"Person {p['track_id']}", x1, y1, color)
+        text = f"Person {p['track_id']}"
+        if state:
+            text += f" - {STATE_TEXT[state]}"
+        _label(out, text, x1, y1, color)
     return out
+
+
+def draw_ppe(image: np.ndarray, detections: list[dict], min_conf: float = 0.0) -> np.ndarray:
+    """Dessine en place les boîtes EPI (trait fin) au-dessus du seuil donné."""
+    for d in detections:
+        if d["conf"] < min_conf:
+            continue
+        x1, y1, x2, y2 = (int(v) for v in d["bbox"])
+        cv2.rectangle(image, (x1, y1), (x2, y2), PPE_COLOR, 1)
+        cv2.putText(image, f"{d['class']} {d['conf']:.2f}", (x1, max(y1 - 3, 10)), FONT, 0.4,
+                    PPE_COLOR, 1, cv2.LINE_AA)
+    return image
 
 
 def draw_status(image: np.ndarray, text: str) -> np.ndarray:
