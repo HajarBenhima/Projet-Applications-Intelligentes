@@ -22,10 +22,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import cv2  # noqa: E402
 
-from src.vision.compliance import ZONES_FILE, load_zones  # noqa: E402
+from src.vision.compliance import PPE_LABELS, ZONES_FILE, load_zones  # noqa: E402
 from src.vision.detector import IMG_SIZE, TARGET_FPS, is_image, iter_frames  # noqa: E402
 from src.vision.draw import draw_persons, draw_ppe, draw_status  # noqa: E402
 from src.vision.pipeline import FrameAnalyzer  # noqa: E402
+from src.vision.track_report import TrackReport  # noqa: E402
 
 
 def parse_source(value: str) -> str | int:
@@ -54,6 +55,9 @@ def main() -> None:
     mode = "image" if image_mode else ("webcam" if isinstance(source, int) else "video")
     analyzer = FrameAnalyzer(zone, image_mode=image_mode, imgsz=args.imgsz)
     print(f"Zone « {zone.name} » : EPI obligatoires {', '.join(zone.required_ppe)}, seuil {zone.conf_threshold}")
+    print("Préparation des modèles…")
+    analyzer.warmup()
+    report = TrackReport()
 
     writer = None
     jsonl = args.jsonl.open("w", encoding="utf-8") if args.jsonl else None
@@ -61,11 +65,18 @@ def main() -> None:
     step_ms: dict[str, deque[float]] = {k: deque(maxlen=20) for k in ("persons", "ppe", "rules")}
     last_state: dict[int, str] = {}
     n_frames = 0
+    n_alerts = 0
+    last_alert_text = ""
 
     try:
         for frame in iter_frames(source, args.fps):
             t0 = time.perf_counter()
-            result = analyzer.analyze(frame.image)
+            result = analyzer.analyze(frame.image, frame.time_s, frame.idx)
+            report.update(result.persons, frame.time_s)
+            for a in result.alerts:
+                n_alerts += 1
+                last_alert_text = f"ALERTE Person {a['track_id']} : {PPE_LABELS[a['ppe']]} ({a['video_time_s']:.1f} s)"
+                print(f"{last_alert_text} - confiance {a['confidence']:.2f}")
             durations.append(time.perf_counter() - t0)
             n_frames += 1
             fps = len(durations) / sum(durations)
@@ -74,10 +85,9 @@ def main() -> None:
             for p in result.persons:
                 last_state[p["track_id"]] = p["state"]
 
-            ms = {k: sum(v) / len(v) for k, v in step_ms.items()}
             shown = draw_ppe(draw_persons(frame.image, result.persons), result.ppe, zone.conf_threshold)
             draw_status(shown, f"Analyse en cours ({mode}, zone {zone.zone_id}) - {len(result.persons)} pers. - "
-                               f"{fps:.1f} img/s (pers. {ms['persons']:.0f} ms, EPI {ms['ppe']:.0f} ms)")
+                               f"{fps:.1f} img/s - {n_alerts} alerte(s)  {last_alert_text}")
             if jsonl:
                 jsonl.write(json.dumps({"frame_idx": frame.idx, "video_time_s": round(frame.time_s, 2),
                                         "persons": result.persons}, ensure_ascii=False) + "\n")
@@ -108,9 +118,12 @@ def main() -> None:
     states = Counter(last_state.values())
     ms = {k: (sum(v) / len(v) if v else 0.0) for k, v in step_ms.items()}
     print(f"{n_frames} frame(s) analysée(s) · {len(last_state)} personne(s) (estimation) · "
-          f"{mean_fps:.1f} img/s · dernier état : {dict(states)}")
+          f"{mean_fps:.1f} img/s · dernier état : {dict(states)} · {n_alerts} alerte(s)")
     print(f"Temps moyen par frame : personnes {ms['persons']:.0f} ms · EPI {ms['ppe']:.0f} ms · "
           f"règles {ms['rules']:.1f} ms (imgsz {args.imgsz})")
+    if not image_mode:
+        print("Stabilité du tracking :")
+        print("\n".join(report.summary_lines()))
 
 
 if __name__ == "__main__":
