@@ -104,6 +104,9 @@ def check_person(pp: PersonPPE, zone: Zone) -> dict:
     }
 
 
-def check_frame(persons: list[dict], ppe_detections: list[dict], zone: Zone) -> list[dict]:
-    """Association puis conformité pour toutes les personnes d'une frame."""
-    return [check_person(pp, zone) for pp in associate(persons, ppe_detections)]
+def check_frame(persons: list[dict], ppe_detections: list[dict], zone: Zone, scale: float = 1.0) -> list[dict]:
+    """Association puis conformité pour toutes les personnes d'une frame.
+
+    `scale` : voir `association.model_scale` (taille des personnes vue par le modèle).
+    """
+    return [check_person(pp, zone) for pp in associate(persons, ppe_detections, scale)]

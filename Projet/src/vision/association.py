@@ -24,7 +24,10 @@ REGIONS = {"head": (-0.15, 0.30), "torso": (0.15, 0.75)}
 REGION_X_MARGIN = 0.10    # élargissement horizontal de chaque côté (bras, casque large)
 MIN_CONTAINMENT = 0.5     # part minimale de la boîte EPI à l'intérieur de la région
 AMBIGUITY_MARGIN = 0.15   # deux personnes à moins de 0,15 d'écart → ambigu
-MIN_PERSON_HEIGHT = 48    # px : en dessous, trop petit pour juger les EPI
+# Hauteur minimale d'une personne, en pixels de l'image VUE PAR LE MODÈLE (redimensionnée
+# à 640 px) : sur une vue aérienne 2048 px, des ouvriers équipés de 85 à 180 px (27 à 56 px
+# pour le modèle) étaient déclarés non conformes car leurs EPI n'étaient pas détectés.
+MIN_PERSON_HEIGHT = 64
 EDGE_MARGIN = 2           # px : boîte collée au bord haut → tête coupée
 OCCLUSION_RATIO = 0.4     # part de la personne recouverte par une autre personne
 
@@ -54,10 +57,14 @@ def containment(b: Box, region: Box) -> float:
     return intersection(b, region) / a if a > 0 else 0.0
 
 
-def region_visibility(person: Box) -> dict[str, bool]:
-    """Heuristique simple, à recalibrer sur les vidéos de test."""
+def region_visibility(person: Box, scale: float = 1.0) -> dict[str, bool]:
+    """Heuristique simple, à recalibrer sur les vidéos de test.
+
+    `scale` = taille d'entrée du modèle / plus grand côté de l'image (1 si l'image
+    n'est pas réduite) : la taille utile est celle que voit le modèle.
+    """
     w, h = person[2] - person[0], person[3] - person[1]
-    if h < MIN_PERSON_HEIGHT:
+    if h * scale < MIN_PERSON_HEIGHT:
         return {"head": False, "torso": False}
     head = person[1] > EDGE_MARGIN
     # Tête coupée : on ne juge le torse que si la silhouette reste nettement verticale.
@@ -86,12 +93,17 @@ def is_occluded(person: Box, others: list[Box]) -> bool:
     return a > 0 and any(intersection(person, o) / a >= OCCLUSION_RATIO for o in others)
 
 
-def associate(persons: list[dict], ppe_detections: list[dict]) -> list[PersonPPE]:
+def model_scale(image_shape: tuple[int, ...], imgsz: int) -> float:
+    """Facteur de réduction appliqué par YOLO (letterbox) : l'image n'est jamais agrandie au-delà de 1."""
+    return min(1.0, imgsz / max(image_shape[:2]))
+
+
+def associate(persons: list[dict], ppe_detections: list[dict], scale: float = 1.0) -> list[PersonPPE]:
     """Rattache chaque EPI détecté (format C1) à au plus une personne."""
     results = []
     for i, p in enumerate(persons):
         others = [q["bbox"] for j, q in enumerate(persons) if j != i]
-        results.append(PersonPPE(p, region_visibility(p["bbox"]), is_occluded(p["bbox"], others)))
+        results.append(PersonPPE(p, region_visibility(p["bbox"], scale), is_occluded(p["bbox"], others)))
 
     for det in ppe_detections:
         region = PPE_REGION.get(det["class"])

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from src.vision.association import associate, region_visibility
+from src.vision.association import associate, model_scale, region_visibility
 from src.vision.compliance import Zone, check_frame, load_zones
 
 ZONES_FILE = Path(__file__).resolve().parents[1] / "config" / "zones_dev.yaml"
@@ -71,6 +71,22 @@ def test_too_small_person_is_uncertain():
     tiny = [10, 10, 25, 50]
     [r] = check_frame([person(tiny)], [], CHANTIER)
     assert r["state"] == "uncertain" and set(r["ppe_uncertain"]) == {"helmet", "vest"}
+
+
+def test_small_person_in_large_image_is_uncertain_not_non_compliant():
+    # Vue aérienne 2048 px réduite à 640 px pour le modèle : un ouvrier de 150 px n'en fait plus que 47.
+    worker = [500, 500, 550, 650]
+    scale = model_scale((1360, 2048, 3), 640)
+    assert scale == 0.3125
+    [r] = check_frame([person(worker)], [], CHANTIER, scale)
+    assert r["state"] == "uncertain"
+    # La même personne sur une image déjà à la taille du modèle serait jugée.
+    assert check_frame([person(worker)], [], CHANTIER, 1.0)[0]["state"] == "non_compliant"
+
+
+def test_model_scale_never_enlarges():
+    assert model_scale((480, 640, 3), 640) == 1.0
+    assert model_scale((240, 320, 3), 640) == 1.0
 
 
 def test_low_confidence_helmet_is_uncertain_not_missing():

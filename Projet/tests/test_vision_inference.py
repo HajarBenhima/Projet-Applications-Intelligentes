@@ -61,3 +61,4 @@ def test_frame_analyzer_chains_detection_association_and_compliance():
     assert result.persons[0]["state"] == "non_compliant"
     assert result.persons[0]["ppe_missing"] == ["helmet"]
     assert result.ppe[0]["class"] == "vest"
+    assert result.person_detections[0]["conf"] == 0.9  # pour rejouer la conformité avec une autre zone

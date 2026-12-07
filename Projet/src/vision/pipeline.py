@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from src.vision.association import model_scale
 from src.vision.compliance import Zone, check_frame
 from src.vision.detector import IMG_SIZE, PersonDetector, load_model
 from src.vision.ppe import PPEDetector
@@ -21,6 +22,8 @@ class FrameAnalysis:
     persons: list[dict]  # résultats par personne (champs C2)
     ppe: list[dict]      # détections EPI brutes (C1), pour l'affichage
     timings_ms: dict[str, float] = field(default_factory=dict)  # durée de chaque étape
+    person_detections: list[dict] = field(default_factory=list)  # personnes brutes (C1 + track_id)
+    scale: float = 1.0  # réduction appliquée par le modèle (pour rejouer la conformité)
 
 
 class FrameAnalyzer:
@@ -36,6 +39,7 @@ class FrameAnalyzer:
     ) -> None:
         self.zone = zone
         self.image_mode = image_mode
+        self.imgsz = imgsz
         if person_source is None:
             model = load_model(imgsz=imgsz)
             person_source = PersonDetector(model, imgsz=imgsz) if image_mode else PersonTracker(model, imgsz=imgsz)
@@ -51,10 +55,11 @@ class FrameAnalyzer:
         t1 = time.perf_counter()
         ppe = self.ppe_detector.detect(image)
         t2 = time.perf_counter()
-        results = check_frame(persons, ppe, self.zone)
+        scale = model_scale(image.shape, self.imgsz) if image is not None else 1.0
+        results = check_frame(persons, ppe, self.zone, scale)
         t3 = time.perf_counter()
         timings = {"persons": (t1 - t0) * 1000, "ppe": (t2 - t1) * 1000, "rules": (t3 - t2) * 1000}
-        return FrameAnalysis(results, ppe, timings)
+        return FrameAnalysis(results, ppe, timings, persons, scale)
 
     def reset(self) -> None:
         if hasattr(self.person_source, "reset"):
