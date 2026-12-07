@@ -57,7 +57,107 @@ Le script `training/baseline_predict.py` fait déjà la correspondance des class
 
 ## C2 — Résultats d'analyse et alertes (Manal → Firdaous)
 
-_À remplir par Manal._
+Le pipeline vision produit trois objets JSON. Le module métier les enregistre en base (C6).
+
+**Conventions communes :**
+
+- `session_id` : UUID (chaîne) créé par le pipeline au début de chaque analyse (une image, une vidéo ou une session webcam).
+- `bbox` : `[x1, y1, x2, y2]` en pixels de l'image d'origine (même format que C1).
+- `track_id` : entier ≥ 1, temporaire, valable seulement dans la session. Il est affiché « Person 1 », « Person 2 »… Pour une image fixe, les personnes sont numérotées de 1 à n.
+- `timestamp` : date et heure ISO 8601 en UTC (`2026-12-14T10:32:05.120Z`).
+- `video_time_s` : position dans la vidéo en secondes (`0.0` pour une image). Pour la webcam, temps écoulé depuis le début de la session.
+- EPI : noms des classes C1 (`helmet`, `vest`).
+- `state` : `compliant`, `non_compliant` ou `uncertain`.
+
+### Résultat par personne et par frame analysée
+
+```json
+{
+  "session_id": "3f2b9c1e-8a47-4d1b-9c55-0e6a1f2d7b10",
+  "frame_idx": 125,
+  "timestamp": "2026-12-14T10:32:05.120Z",
+  "video_time_s": 4.17,
+  "track_id": 2,
+  "bbox": [412.0, 96.5, 590.3, 640.0],
+  "person_conf": 0.88,
+  "state": "non_compliant",
+  "ppe_detected": [{"ppe": "vest", "conf": 0.81}],
+  "ppe_missing": ["helmet"],
+  "ppe_uncertain": [],
+  "reason": "helmet absent, tête visible"
+}
+```
+
+- `ppe_missing` : EPI obligatoires de la zone absents alors que la région du corps (tête ou torse) est visible.
+- `ppe_uncertain` : EPI obligatoires non vérifiables (région masquée ou hors champ, confiance trop faible, association ambiguë).
+- Règle d'état : `non_compliant` si `ppe_missing` n'est pas vide, sinon `uncertain` si `ppe_uncertain` n'est pas vide, sinon `compliant`.
+- `reason` : courte explication lisible, affichée telle quelle dans l'interface.
+
+### Événement d'alerte
+
+```json
+{
+  "alert_id": "b71e0c4a-2f6d-4a8e-9d0b-5c3e7a91f4d2",
+  "session_id": "3f2b9c1e-8a47-4d1b-9c55-0e6a1f2d7b10",
+  "zone_id": "chantier",
+  "track_id": 2,
+  "ppe": "helmet",
+  "confidence": 0.86,
+  "timestamp": "2026-12-14T10:32:07.480Z",
+  "frame_idx": 139,
+  "video_time_s": 4.63,
+  "evidence_path": "data/evidence/3f2b9c1e/b71e0c4a.jpg",
+  "status": "pending"
+}
+```
+
+- Une alerte concerne **un seul EPI** : une personne sans casque ni gilet génère deux alertes.
+- Vidéo et webcam : l'alerte est émise quand la non-conformité persiste pendant `persistence_s` (C3). Elle n'est émise qu'une fois par `(track_id, ppe)`, puis plus rien pendant `cooldown_s`.
+- Image fixe : l'alerte est émise seulement si la non-conformité est clairement visible (confiance ≥ `conf_threshold`). Sinon, la personne est `uncertain` et aucune alerte n'est créée.
+- `confidence` : confiance moyenne de détection de la personne sur la fenêtre de persistance (sur une image : celle de la personne).
+- `evidence_path` : image JPEG annotée (boîte de la personne et EPI manquant), chemin relatif à `Projet/`. Le pipeline écrit le fichier ; le métier en gère l'accès et la suppression.
+- `status` vaut toujours `"pending"` à la création. Confirmer, rejeter et corriger relèvent du métier.
+
+### Résumé de session
+
+```json
+{
+  "session_id": "3f2b9c1e-8a47-4d1b-9c55-0e6a1f2d7b10",
+  "source_type": "video",
+  "zone_id": "chantier",
+  "started_at": "2026-12-14T10:32:00.950Z",
+  "ended_at": "2026-12-14T10:32:41.300Z",
+  "n_frames": 1210,
+  "n_persons": 3,
+  "n_compliant": 1,
+  "n_non_compliant": 1,
+  "n_uncertain": 1,
+  "n_alerts": 2
+}
+```
+
+- `source_type` : `image`, `video` ou `webcam`.
+- `n_persons` est une **estimation** (nombre de `track_id` distincts) : un changement d'identifiant peut le gonfler.
+- État retenu pour chaque personne dans les comptes : `non_compliant` si elle a déclenché au moins une alerte, sinon l'état le plus fréquent sur ses frames.
+
+### Endpoints d'analyse (`src/api/routes/analysis.py`)
+
+| Méthode | Route | Entrée | Sortie |
+|---|---|---|---|
+| `POST` | `/api/analysis/image` | multipart : `file` (JPEG/PNG), `zone_id` | `200` `{summary, results, alerts}` |
+| `POST` | `/api/analysis/video` | multipart : `file` (MP4), `zone_id` | `202` `{session_id, status: "processing"}` |
+| `GET` | `/api/analysis/{session_id}` | — | `{session_id, status, progress, summary, alerts}` |
+| `GET` | `/api/analysis/{session_id}/results` | `?track_id=` facultatif | liste des résultats par personne |
+
+- `status` : `processing`, `done` ou `failed` (`progress` entre 0 et 1). La vidéo est traitée en tâche de fond.
+- Pour une vidéo, les résultats sont gardés **une frame analysée sur N** (par défaut 5 par seconde), pas toutes les frames.
+- Erreurs : `404` si la session ou la zone est inconnue, `415` si le format de fichier n'est pas accepté.
+
+**Fichiers fictifs pour Firdaous :** les exemples ci-dessus peuvent être copiés dans `data/mock/results_mock.json` et `data/mock/alerts_mock.json`.
+
+**Point à décider au checkpoint du 9 :** comment le pipeline transmet ses objets au métier. Proposition : un appel direct de fonction Python, puisque le backend est unique (par exemple `business.save_alert(alert: dict)`), plutôt qu'un appel HTTP interne.
+
+**Livraison :** v0 fin S2.
 
 ---
 
@@ -69,7 +169,68 @@ _À remplir par Firdaous._
 
 ## C4 — Messages WebSocket webcam (Manal)
 
-_À remplir par Manal._
+**Route :** `WS /api/live/ws` (`src/api/routes/live.py`).
+
+**Principe :** la webcam est ouverte **dans le navigateur**, seulement après un clic explicite de l'utilisateur. Le composant React envoie des images JPEG au serveur. Le serveur répond, pour chaque image, avec les personnes suivies et leur état, et pousse les alertes dès qu'elles apparaissent. Aucune image n'est conservée, sauf les images justificatives des alertes (C2).
+
+**Cadence :** le client n'envoie l'image suivante qu'après avoir reçu la réponse `frame` de la précédente. Le débit s'adapte ainsi seul à la vitesse du serveur, sans file d'attente (objectif ≈ 5 images/s). Les images sont redimensionnées côté client à 640 px de large au maximum.
+
+### Client → serveur
+
+| Message | Format | Rôle |
+|---|---|---|
+| `start` | texte JSON `{"type": "start", "zone_id": "chantier"}` | Ouvre une session webcam pour la zone choisie |
+| image | **binaire** : une image JPEG | Image à analyser |
+| `stop` | texte JSON `{"type": "stop"}` | Termine la session |
+
+### Serveur → client
+
+```json
+{"type": "session_started", "session_id": "3f2b9c1e-…", "zone_id": "chantier", "required_ppe": ["helmet", "vest"]}
+```
+
+```json
+{
+  "type": "frame",
+  "frame_idx": 57,
+  "video_time_s": 11.4,
+  "fps": 5.2,
+  "persons": [
+    {
+      "track_id": 1,
+      "label": "Person 1",
+      "bbox": [120.0, 40.0, 300.0, 470.0],
+      "state": "compliant",
+      "ppe_detected": [{"ppe": "helmet", "conf": 0.9}, {"ppe": "vest", "conf": 0.83}],
+      "ppe_missing": [],
+      "ppe_uncertain": []
+    }
+  ],
+  "ppe_boxes": [{"class": "helmet", "bbox": [170.0, 40.0, 240.0, 95.0], "conf": 0.9}]
+}
+```
+
+```json
+{"type": "alert", "alert": { "…": "objet Événement d'alerte de C2" }}
+```
+
+```json
+{"type": "session_ended", "summary": { "…": "objet Résumé de session de C2" }}
+```
+
+```json
+{"type": "error", "code": "unknown_zone", "message": "Zone inconnue : chantier-2"}
+```
+
+- `bbox` : en pixels de **l'image envoyée** par le client, pour pouvoir dessiner directement par-dessus.
+- `fps` : moyenne glissante du nombre d'images analysées par seconde, affichée dans la vue.
+- Une alerte n'est envoyée qu'**une fois** (mêmes règles de persistance et de délai que C2). Objectif : moins de 3 s entre la confirmation de la non-conformité et l'affichage.
+- Codes d'erreur : `unknown_zone`, `not_started` (image reçue avant `start`), `bad_image`. Si le client se déconnecte sans `stop`, la session est fermée et son résumé enregistré.
+- Une seule session webcam à la fois (limite du CDC) : une seconde connexion reçoit `{"type": "error", "code": "busy"}`.
+
+**Page de test autonome :** `tools/live_test.html`, en attendant le composant React.
+
+**Livraison :** S3.
 
 ---
 
