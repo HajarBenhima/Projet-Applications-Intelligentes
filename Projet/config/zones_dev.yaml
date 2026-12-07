@@ -1,0 +1,16 @@
+# Zones de développement au format C3, en attendant l'API zones.
+# Deux zones aux règles différentes (exigence du CDC).
+zones:
+  - zone_id: chantier
+    name: Chantier - gros oeuvre
+    required_ppe: [helmet, vest]
+    conf_threshold: 0.40   # confiance minimale d'une détection (personne ou EPI)
+    persistence_s: 2.0     # durée de non-conformité avant alerte (vidéo, webcam)
+    cooldown_s: 60         # délai avant une nouvelle alerte pour la même personne et le même EPI
+
+  - zone_id: entrepot
+    name: Entrepôt logistique
+    required_ppe: [vest]
+    conf_threshold: 0.40
+    persistence_s: 3.0
+    cooldown_s: 120
