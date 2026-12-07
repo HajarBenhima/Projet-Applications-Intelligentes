@@ -54,7 +54,9 @@ Un EPI est rattaché à une personne si **son centre** est dans la région atten
 La largeur de chaque région est élargie de 10 % de chaque côté.
 
 - **Ambiguïté :** si un EPI convient à deux personnes avec moins de 0,15 d'écart de score, il n'est attribué à personne. Les deux personnes passent en « incertain » pour cet EPI, sauf si elles ont déjà le leur.
-- **Visibilité :** une personne de moins de 48 px de haut est trop petite pour juger ses EPI. Une boîte collée au bord haut de l'image signifie une tête coupée. Le torse est jugé visible si la tête l'est, ou si la silhouette reste verticale (hauteur ≥ 1,5 × largeur).
+- **Visibilité :** une personne de moins de **64 px de haut dans l'image vue par le modèle** est trop petite pour juger ses EPI. Sa taille d'origine est multipliée par le facteur de réduction du modèle : 640 / plus grand côté de l'image, plafonné à 1.
+  - *Constaté le 7 décembre* sur une vue aérienne de Construction-PPE (2048 px) : 7 ouvriers tous équipés, de 85 à 180 px (27 à 56 px pour le modèle). Les EPI n'étaient pas détectés à cette taille, et 3 ouvriers étaient déclarés **non conformes à tort**. Avec le seuil en pixels « modèle », ils passent en incertain.
+  - Pour la webcam (640×480, aucune réduction), le seuil reste de 64 px réels. Une boîte collée au bord haut de l'image signifie une tête coupée. Le torse est jugé visible si la tête l'est, ou si la silhouette reste verticale (hauteur ≥ 1,5 × largeur).
 - **Masquage :** une personne recouverte à 40 % ou plus par une autre est considérée comme partiellement masquée.
 
 ## 4. Conformité (`src/vision/compliance.py`)
@@ -68,6 +70,21 @@ Pour chaque EPI obligatoire de la zone, dans cet ordre :
 État de la personne : `non_compliant` si au moins un EPI manque, sinon `uncertain` si au moins un EPI est incertain, sinon `compliant`.
 
 Un EPI détecté avec une confiance faible rend la personne incertaine, pas non conforme. On évite ainsi de signaler à tort quelqu'un dont le casque est mal vu (faux positif, CDC §3).
+
+## 4 bis. Vérification sur images réelles (7 décembre)
+
+`python tools/check_images.py data/raw/construction-ppe/images/val --seed 1` : 20 images du test de Construction-PPE, contrôle visuel du rapport HTML.
+
+| | Conformes | Non conformes | Incertains |
+|---|---|---|---|
+| Zone `chantier`, avant correction de la taille minimale | 7 | 20 | 13 |
+| Zone `chantier`, après correction | 7 | 10 | 23 |
+| Zone `entrepot`, après correction | 16 | 6 | 18 |
+
+- **Corrigé :** les petites personnes des vues aériennes étaient déclarées non conformes à tort (voir la visibilité, § 3).
+- **Vérifié juste :** casque porté bien rattaché à la tête, gilet absent correctement signalé, et la même personne non conforme en `chantier` mais conforme en `entrepot`.
+- **Erreur restante, côté détecteur :** un ouvrier avec un casque vert et un gilet jaune est déclaré « casque absent ». SafetyVision ne détecte pas ce casque, et ne voit le gilet qu'à 0,35. Les règles ne peuvent pas compenser une détection manquée. → **à signaler à Hajar** pour le fine-tuning (casques de couleurs variées).
+- Il y a beaucoup d'incertains sur les vues larges. C'est voulu (CDC §3 : pas d'alerte injustifiée), mais à surveiller avec le modèle fine-tuné.
 
 ## 5. Zones de développement (`config/zones_dev.yaml`)
 

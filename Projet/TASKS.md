@@ -210,8 +210,8 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 |---|---|---|
 | Détection des **personnes** avec un YOLO COCO standard sur image, vidéo et webcam | ✅ YOLO11n, démo webcam OK (`tools/track_demo.py`) | `feature/vision-detection` (`b8fc0ef`) |
 | Intégrer **ByteTrack** (identifiants temporaires, aucune réidentification) | ✅ renumérotation Person 1, 2… | `feature/vision-detection` (`3291973`) |
-| **Association EPI/personne** : chevauchement + position attendue (tête / torse), cas ambigus → incertain ; tests sur boîtes synthétiques | 🔄 code + tests synthétiques OK, à vérifier sur images réelles avec le modèle EPI public | `feature/vision-compliance` |
-| **Compliance Checking** (conforme / non conforme / incertain) à partir de `config/zones_dev.yaml` | 🔄 2 zones, seuils dans `docs/vision.md`, à vérifier sur images réelles | `feature/vision-compliance` |
+| **Association EPI/personne** : chevauchement + position attendue (tête / torse), cas ambigus → incertain ; tests sur boîtes synthétiques | ✅ tests synthétiques + 20 images Construction-PPE (`tools/check_images.py`) | `feature/vision-compliance`, `feature/vision-check-images` |
+| **Compliance Checking** (conforme / non conforme / incertain) à partir de `config/zones_dev.yaml` | ✅ 2 zones vérifiées sur images réelles, seuils dans `docs/vision.md` | `feature/vision-compliance`, `feature/vision-check-images` |
 | Brancher le modèle EPI public dès qu'Hajar l'a noté, sortie au format C1 | ✅ SafetyVision v2 + OpenVINO, 20 img/s sur webcam (CPU) | `feature/vision-inference` |
 | Tourner 3–4 **vidéos de test** courtes (avec accord écrit des personnes filmées) | ⏳ | — |
 
