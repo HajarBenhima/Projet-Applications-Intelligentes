@@ -110,6 +110,14 @@ L'historique d'une personne absente depuis 60 s est oublié.
 
 **Vérification :** 11 tests (`tests/test_vision_temporal.py`). Sur une vidéo de 5 s avec 4 piétons sans EPI, il y a exactement 8 alertes (4 personnes × 2 EPI), toutes à 2,0 s, puis aucune répétition.
 
+## 4 quater. Sortie au format C2 (`src/vision/alerts.py`, `src/vision/session.py`)
+
+- `VisionSession(zone, "image" | "video" | "webcam")` enchaîne le pipeline et produit les trois objets de C2. C'est le point d'entrée des endpoints d'analyse et du WebSocket.
+- **Alerte :** identifiant UUID, date en UTC, statut `pending`. L'image justificative est écrite dans `data/evidence/<session_id>/<alert_id>.jpg` (ignoré par Git), réduite à 1 280 px au maximum, en JPEG de qualité 85. Seule la personne concernée est encadrée.
+- **Résultats par personne :** environ 5 par seconde sont gardés dans l'historique de session (une webcam à 20 img/s ne remplit pas la base).
+- **Résumé :** l'état retenu par personne est `non_compliant` si elle a déclenché une alerte, sinon l'état le plus fréquent sur ses frames. `n_persons` est une estimation.
+- `python tools/track_demo.py --source … --alerts-json alertes.json` écrit les alertes C2 dans un fichier : utile pour remplacer les fichiers fictifs de Firdaous par de vraies sorties.
+
 ## 5. Zones de développement (`config/zones_dev.yaml`)
 
 | Zone | EPI obligatoires | `conf_threshold` | `persistence_s` | `cooldown_s` |

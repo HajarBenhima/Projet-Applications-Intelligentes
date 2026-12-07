@@ -257,7 +257,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 |---|---|---|
 | **Analyse temporelle** : fenêtre de frames, persistance, une alerte par personne et par EPI, délai avant nouvelle alerte | ✅ webcam : 2 alertes à 2,2 s, aucune répétition après sortie du champ · mémoire du tracker en secondes + recollage de pistes | `feature/vision-temporal` |
 | Règle des **images fixes** (alerte si clairement visible, sinon incertain) | ✅ vérifiée sur Construction-PPE (alertes justes, 0 alerte sur les petites personnes) | `feature/vision-temporal` |
-| Génération des alertes + sauvegarde des **images justificatives** annotées | ⏳ | `feature/vision-alerts` |
+| Génération des alertes + sauvegarde des **images justificatives** annotées | ✅ alertes, résultats et résumé au format C2 (`src/vision/session.py`) | `feature/vision-alerts` |
 | Endpoints d'analyse image et vidéo (vidéo en tâche de fond) — **C2 v0** | ⏳ | `feature/api-analysis` |
 | Serveur **WebSocket** (C4) testé avec `tools/live_test.html` | ⏳ | `feature/live-ws` |
 

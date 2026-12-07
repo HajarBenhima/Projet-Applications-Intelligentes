@@ -106,7 +106,7 @@ Le pipeline vision produit trois objets JSON. Le module métier les enregistre e
   "timestamp": "2026-12-14T10:32:07.480Z",
   "frame_idx": 139,
   "video_time_s": 4.63,
-  "evidence_path": "data/evidence/3f2b9c1e/b71e0c4a.jpg",
+  "evidence_path": "data/evidence/3f2b9c1e-8a47-4d1b-9c55-0e6a1f2d7b10/b71e0c4a-2f6d-4a8e-9d0b-5c3e7a91f4d2.jpg",
   "status": "pending"
 }
 ```
@@ -115,7 +115,7 @@ Le pipeline vision produit trois objets JSON. Le module métier les enregistre e
 - Vidéo et webcam : l'alerte est émise quand la non-conformité persiste pendant `persistence_s` (C3). Elle n'est émise qu'une fois par `(track_id, ppe)`, puis plus rien pendant `cooldown_s`.
 - Image fixe : l'alerte est émise seulement si la non-conformité est clairement visible (confiance ≥ `conf_threshold`). Sinon, la personne est `uncertain` et aucune alerte n'est créée.
 - `confidence` : confiance moyenne de détection de la personne sur la fenêtre de persistance (sur une image : celle de la personne).
-- `evidence_path` : image JPEG annotée (boîte de la personne et EPI manquant), chemin relatif à `Projet/`. Le pipeline écrit le fichier ; le métier en gère l'accès et la suppression.
+- `evidence_path` : image JPEG annotée (boîte de la personne, EPI manquant, zone, date, confiance), chemin relatif à `Projet/` de la forme `data/evidence/<session_id>/<alert_id>.jpg`, réduite à 1280 px de côté au maximum. Le pipeline écrit le fichier ; le métier en gère l'accès et la suppression.
 - `status` vaut toujours `"pending"` à la création. Confirmer, rejeter et corriger relèvent du métier.
 
 ### Résumé de session

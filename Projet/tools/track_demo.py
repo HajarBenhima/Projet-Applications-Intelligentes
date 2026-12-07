@@ -25,7 +25,9 @@ import cv2  # noqa: E402
 from src.vision.compliance import PPE_LABELS, ZONES_FILE, load_zones  # noqa: E402
 from src.vision.detector import IMG_SIZE, TARGET_FPS, is_image, iter_frames  # noqa: E402
 from src.vision.draw import draw_persons, draw_ppe, draw_status  # noqa: E402
+from src.vision.alerts import EVIDENCE_DIR  # noqa: E402
 from src.vision.pipeline import FrameAnalyzer  # noqa: E402
+from src.vision.session import VisionSession  # noqa: E402
 from src.vision.track_report import TrackReport  # noqa: E402
 
 
@@ -43,6 +45,8 @@ def main() -> None:
     ap.add_argument("--save", type=Path, help="vidéo ou image annotée à écrire")
     ap.add_argument("--jsonl", type=Path, help="résultats par frame (une ligne JSON par frame)")
     ap.add_argument("--no-show", action="store_true", help="ne pas ouvrir de fenêtre")
+    ap.add_argument("--evidence-dir", type=Path, default=EVIDENCE_DIR, help="dossier des images justificatives")
+    ap.add_argument("--alerts-json", type=Path, help="écrire les alertes C2 dans ce fichier JSON")
     args = ap.parse_args()
 
     zones = load_zones(args.zones_file)
@@ -57,6 +61,7 @@ def main() -> None:
     print(f"Zone « {zone.name} » : EPI obligatoires {', '.join(zone.required_ppe)}, seuil {zone.conf_threshold}")
     print("Préparation des modèles…")
     analyzer.warmup()
+    session = VisionSession(zone, mode, analyzer=analyzer, evidence_dir=args.evidence_dir)
     report = TrackReport()
 
     writer = None
@@ -71,12 +76,13 @@ def main() -> None:
     try:
         for frame in iter_frames(source, args.fps):
             t0 = time.perf_counter()
-            result = analyzer.analyze(frame.image, frame.time_s, frame.idx)
+            processed = session.process(frame.image, frame.time_s, frame.idx)
+            result = processed.analysis
             report.update(result.persons, frame.time_s)
-            for a in result.alerts:
+            for a in processed.alerts:
                 n_alerts += 1
                 last_alert_text = f"ALERTE Person {a['track_id']} : {PPE_LABELS[a['ppe']]} ({a['video_time_s']:.1f} s)"
-                print(f"{last_alert_text} - confiance {a['confidence']:.2f}")
+                print(f"{last_alert_text} - confiance {a['confidence']:.2f} - image : {a['evidence_path']}")
             durations.append(time.perf_counter() - t0)
             n_frames += 1
             fps = len(durations) / sum(durations)
@@ -124,6 +130,12 @@ def main() -> None:
     if not image_mode:
         print("Stabilité du tracking :")
         print("\n".join(report.summary_lines()))
+    print("Résumé de session (C2) :")
+    print(json.dumps(session.finish(), indent=2, ensure_ascii=False))
+    if args.alerts_json:
+        args.alerts_json.parent.mkdir(parents=True, exist_ok=True)
+        args.alerts_json.write_text(json.dumps(session.alerts, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(f"Alertes C2 écrites dans {args.alerts_json}")
 
 
 if __name__ == "__main__":
