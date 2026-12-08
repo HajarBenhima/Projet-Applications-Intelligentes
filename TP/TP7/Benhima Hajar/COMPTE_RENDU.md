@@ -11,7 +11,7 @@
 
 Où se trouve votre fichier `ci.yml` dans le dépôt (chemin complet depuis la racine) ?
 
-`.github/workflows/ci.yml`, à la racine du dépôt (pas dans `TP/TP7`).
+`.github/workflows/ci.yml`, à la racine du dépôt (pas dans `TP/TP7`). Le projet est dans `TP/TP7/Benhima Hajar` (`working-directory`).
 
 Dernière ligne de `python -m pytest` après la mise en place :
 
@@ -73,9 +73,9 @@ Le premier run de la pull request :
 | Question | Réponse |
 |---|---|
 | lien du run (onglet Actions) | (à compléter) |
-| durée | environ 2 min (à vérifier) |
+| durée | 1 min 8 s (job `test`) |
 | étape en échec | `python -m pytest` (job `test`) |
-| étapes et job « skipped » | l'étape `upload-artifact` ; tout le job `image` (il dépend de `test`) |
+| étapes et job « skipped » | `upload-artifact` et `Post Run setup-python` ; tout le job `image` (il dépend de `test`) |
 | tests en échec (journal de l'étape rouge) | les 5 tests de `tests/test_monitoring.py` : journal des requêtes, `/stats`, journal des prédictions, `mean_shift`, dérive |
 
 **Piège.** Avec `ci.yml` resté dans `TP/TP7/.github/workflows/`, que montre l'onglet Actions ? Pourquoi ?
