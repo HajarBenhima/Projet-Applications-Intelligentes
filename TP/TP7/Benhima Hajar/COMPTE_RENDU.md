@@ -72,7 +72,7 @@ Le premier run de la pull request :
 
 | Question | Réponse |
 |---|---|
-| lien du run (onglet Actions) | (à compléter) |
+| lien du run (onglet Actions) | https://github.com/HajarBenhima/Projet-Applications-Intelligentes/actions/runs/48124813546 |
 | durée | 1 min 8 s (job `test`) |
 | étape en échec | `python -m pytest` (job `test`) |
 | étapes et job « skipped » | `upload-artifact` et `Post Run setup-python` ; tout le job `image` (il dépend de `test`) |
@@ -109,7 +109,7 @@ Réponse de `GET /stats` après vos essais :
 
 Le run de la pull request après le sprint 2 : lien, durée, résultat.
 
-(lien à compléter) · environ 3 min · vert : `50 passed`, `ruff` ok, image construite (publication « skipped » car ce n'est pas un tag).
+https://github.com/HajarBenhima/Projet-Applications-Intelligentes/actions/runs/48125341567 · 2 min 47 s (job `test` 1 min 26 s, job `image` 1 min 15 s) · vert : `50 passed`, `ruff` ok, image construite ; « Publier l'image » skipped car ce n'est pas un tag.
 
 ## 4. Sprint 3 : publier et déployer
 
@@ -195,8 +195,8 @@ Un tag `v*` fait publier l'image par la CI sur ghcr.io, et le modèle se téléc
 
 ## 8. Le rendu Git
 
-- Lien de la pull request : … (à compléter)
-- La CI est verte sur la pull request : oui (à vérifier)
+- Lien de la pull request : https://github.com/HajarBenhima/Projet-Applications-Intelligentes/pull/1
+- La CI est verte sur la pull request : oui
 - Le tag `tp7` existe sur GitHub : oui / non (à compléter)
 - `git status` avant le commit : `.env`, `models/`, `logs/` ou `data/*.csv` apparaissaient-ils ? non (ils sont dans `.gitignore`)
 
