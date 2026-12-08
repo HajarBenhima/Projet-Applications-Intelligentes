@@ -259,7 +259,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Règle des **images fixes** (alerte si clairement visible, sinon incertain) | ✅ vérifiée sur Construction-PPE (alertes justes, 0 alerte sur les petites personnes) | `feature/vision-temporal` |
 | Génération des alertes + sauvegarde des **images justificatives** annotées | ✅ alertes, résultats et résumé au format C2 (`src/vision/session.py`) | `feature/vision-alerts` |
 | Endpoints d'analyse image et vidéo (vidéo en tâche de fond) — **C2 v0** | ✅ routeur `src/api/routes/analysis.py` testé avec `tools/analysis_app.py`, à inclure dans `main.py` (squelette de Firdaous) | `feature/api-analysis` |
-| Serveur **WebSocket** (C4) testé avec `tools/live_test.html` | ⏳ | `feature/live-ws` |
+| Serveur **WebSocket** (C4) testé avec `tools/live_test.html` | 🔄 serveur prêt et testé (17 img/s), test dans le navigateur à faire | `feature/live-ws` |
 
 ### 🟪 Firdaous — Alertes, validation & Data Assistant
 

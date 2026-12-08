@@ -1,0 +1,167 @@
+"""WebSocket de la vue webcam en direct (contrat C4).
+
+À inclure dans l'application principale, avec le routeur d'analyse (modèles partagés) :
+
+    from src.api.routes.live import router as live_router
+    app.include_router(live_router)
+
+La webcam est ouverte dans le navigateur, après un clic de l'utilisateur. Le client envoie
+des images JPEG ; pour chacune, le serveur renvoie les alertes nouvelles puis un message
+`frame`. Le client n'envoie l'image suivante qu'après ce message : la cadence s'adapte
+seule à la vitesse du serveur. Aucune image n'est conservée, sauf les images justificatives
+des alertes (C2).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import threading
+import time
+from collections import deque
+
+import cv2
+import numpy as np
+from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
+from starlette.concurrency import run_in_threadpool
+
+from src.api.routes.analysis import AnalysisJob, AnalysisService, get_service
+from src.vision.session import ProcessedFrame, VisionSession
+from src.vision.tracker import person_label
+
+log = logging.getLogger(__name__)
+
+FPS_WINDOW = 10  # images prises en compte dans la moyenne glissante du débit
+PERSON_FIELDS = ("track_id", "bbox", "state", "ppe_detected", "ppe_missing", "ppe_uncertain", "reason")
+
+router = APIRouter(prefix="/api/live", tags=["live"])
+
+# Une seule session webcam à la fois (limite du CDC)
+_busy = threading.Lock()
+
+
+def error(code: str, message: str) -> dict:
+    return {"type": "error", "code": code, "message": message}
+
+
+class LiveSession:
+    """Une session webcam : le temps est mesuré depuis le `start`."""
+
+    clock = staticmethod(time.monotonic)  # remplaçable dans les tests
+
+    def __init__(self, service: AnalysisService, zone) -> None:
+        self.service = service
+        analyzer = service.analyzer(zone, image_mode=False, live=True)
+        analyzer.reset()  # nouvelle session : on oublie les pistes de la précédente
+        self.session = VisionSession(zone, "webcam", analyzer=analyzer, evidence_dir=service.evidence_dir)
+        self.job: AnalysisJob = service.add_session(self.session)
+        self.t0 = self.clock()
+        self.frame_idx = 0
+        self._times: deque[float] = deque(maxlen=FPS_WINDOW)
+
+    def started(self) -> dict:
+        zone = self.session.zone
+        return {"type": "session_started", "session_id": self.session.session_id,
+                "zone_id": zone.zone_id, "required_ppe": list(zone.required_ppe)}
+
+    def process(self, image: np.ndarray) -> ProcessedFrame:
+        """Appelé hors de la boucle asynchrone (l'inférence bloque le processeur)."""
+        time_s = self.clock() - self.t0
+        with self.service.model_lock, self.job._lock:
+            out = self.session.process(image, time_s, self.frame_idx)
+        self.frame_idx += 1
+        self._times.append(self.clock())
+        return out
+
+    @property
+    def fps(self) -> float:
+        if len(self._times) < 2:
+            return 0.0
+        return round((len(self._times) - 1) / max(self._times[-1] - self._times[0], 1e-6), 1)
+
+    def frame_message(self, out: ProcessedFrame) -> dict:
+        r0 = out.results[0] if out.results else None
+        return {
+            "type": "frame",
+            "frame_idx": self.frame_idx - 1,
+            "video_time_s": r0["video_time_s"] if r0 else round(self.clock() - self.t0, 2),
+            "fps": self.fps,
+            "persons": [{**{k: r[k] for k in PERSON_FIELDS}, "label": person_label(r["track_id"])}
+                        for r in out.results],
+            # boîtes EPI au-dessus du seuil de la zone, pour l'affichage
+            "ppe_boxes": [d for d in out.analysis.ppe if d["conf"] >= self.session.zone.conf_threshold],
+        }
+
+    def end(self) -> dict:
+        with self.job._lock:
+            summary = self.session.finish()
+            self.job.status, self.job.progress = "done", 1.0
+        return {"type": "session_ended", "summary": summary}
+
+
+def decode_jpeg(data: bytes) -> np.ndarray | None:
+    if not data:
+        return None
+    return cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+
+
+@router.websocket("/ws")
+async def live_ws(ws: WebSocket, service: AnalysisService = Depends(get_service)) -> None:
+    await ws.accept()
+    if not _busy.acquire(blocking=False):
+        await ws.send_json(error("busy", "Une session webcam est déjà en cours"))
+        await ws.close(code=1013)  # réessayer plus tard
+        return
+
+    live: LiveSession | None = None
+    try:
+        while True:
+            msg = await ws.receive()
+            if msg["type"] == "websocket.disconnect":
+                break
+
+            if msg.get("bytes") is not None:
+                if live is None:
+                    await ws.send_json(error("not_started", "Image reçue avant le message start"))
+                    continue
+                image = decode_jpeg(msg["bytes"])
+                if image is None:
+                    await ws.send_json(error("bad_image", "Image JPEG illisible"))
+                    continue
+                out = await run_in_threadpool(live.process, image)
+                for alert in out.alerts:
+                    await ws.send_json({"type": "alert", "alert": alert})
+                await ws.send_json(live.frame_message(out))
+                continue
+
+            try:
+                data = json.loads(msg.get("text") or "")
+                kind = data.get("type")
+            except (json.JSONDecodeError, AttributeError):
+                await ws.send_json(error("bad_message", "Message JSON attendu"))
+                continue
+
+            if kind == "start":
+                zone_id = str(data.get("zone_id", ""))
+                if zone_id not in service.zones:
+                    await ws.send_json(error("unknown_zone", f"Zone inconnue : {zone_id}"))
+                    continue
+                if live is not None:  # nouveau start sans stop : on clôt la session précédente
+                    await ws.send_json(live.end())
+                live = await run_in_threadpool(LiveSession, service, service.zones[zone_id])
+                await ws.send_json(live.started())
+            elif kind == "stop":
+                if live is None:
+                    await ws.send_json(error("not_started", "Aucune session en cours"))
+                    continue
+                await ws.send_json(live.end())
+                live = None
+            else:
+                await ws.send_json(error("bad_message", f"Type de message inconnu : {kind}"))
+    except WebSocketDisconnect:
+        pass
+    finally:
+        if live is not None:  # déconnexion sans stop : la session est close et reste consultable
+            live.end()
+            log.info("Session webcam %s fermée sans stop", live.session.session_id)
+        _busy.release()

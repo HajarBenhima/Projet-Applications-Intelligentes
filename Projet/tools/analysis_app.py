@@ -1,11 +1,14 @@
-"""Serveur de test des endpoints d'analyse (C2), en attendant l'application principale.
+"""Serveur de test des endpoints d'analyse (C2) et du WebSocket webcam (C4),
+en attendant l'application principale.
 
 Usage (depuis le dossier Projet/) :
     python tools/analysis_app.py            # http://127.0.0.1:8000/docs
     python tools/analysis_app.py --port 8001
 
-Les modèles sont chargés et préparés au démarrage (quelques secondes), puis la page
-/docs permet d'envoyer une image ou une vidéo et de lire les résultats.
+- http://127.0.0.1:8000/docs : envoyer une image ou une vidéo et lire les résultats ;
+- http://127.0.0.1:8000/live : page de test de la webcam (tools/live_test.html).
+
+Les modèles sont chargés et préparés au démarrage (quelques secondes).
 """
 
 from __future__ import annotations
@@ -19,8 +22,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import uvicorn  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
+from fastapi.responses import FileResponse  # noqa: E402
 
-from src.api.routes.analysis import get_service, router  # noqa: E402
+from src.api.routes.analysis import get_service, router as analysis_router  # noqa: E402
+from src.api.routes.live import router as live_router  # noqa: E402
+
+LIVE_PAGE = Path(__file__).with_name("live_test.html")
 
 
 @asynccontextmanager
@@ -34,7 +41,13 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Safety — analyse (test)", lifespan=lifespan)
-app.include_router(router)
+app.include_router(analysis_router)
+app.include_router(live_router)
+
+
+@app.get("/live", include_in_schema=False)
+def live_page() -> FileResponse:
+    return FileResponse(LIVE_PAGE)
 
 
 def main() -> None:

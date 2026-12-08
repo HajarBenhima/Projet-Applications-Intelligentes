@@ -131,6 +131,16 @@ L'historique d'une personne absente depuis 60 s est oublié.
 - **Correction :** à 5 img/s pile, l'écart entre deux frames vaut parfois 0,19999 s à cause des arrondis, et environ 40 % des résultats n'étaient pas gardés. Une tolérance de 1 ms règle le problème.
 - **Vérification :** 9 tests (`tests/test_api_analysis.py`), sans modèle YOLO (détecteurs fictifs).
 
+## 4 sexies. WebSocket webcam (`src/api/routes/live.py`)
+
+- Messages du contrat C4. Le navigateur ouvre la webcam après un clic, envoie une image JPEG, attend la réponse, puis envoie la suivante : pas de file d'attente, la cadence suit la vitesse du serveur.
+- La webcam a **son propre suivi des personnes** : une vidéo analysée en même temps n'en mélange pas les pistes. Les modèles EPI sont partagés, avec une seule inférence à la fois.
+- Le temps de la session (`video_time_s`, persistance des alertes) est mesuré depuis le `start`.
+- `fps` : moyenne glissante sur les 10 dernières images.
+- Page de test : `tools/live_test.html`. Elle dessine les boîtes sur l'image envoyée (et non sur l'image actuelle de la webcam), pour qu'elles tombent juste. Le bandeau « Analyse en cours » reste visible pendant toute la session (CDC).
+- **Mesure (7 décembre, OpenVINO, i7-1355U, images de 640 px) :** 17 img/s, aller-retour médian de 57 ms.
+- **Vérification :** 4 tests (`tests/test_api_live.py`) avec une horloge simulée : session complète, erreurs, une seule session à la fois, déconnexion sans `stop`.
+
 ## 5. Zones de développement (`config/zones_dev.yaml`)
 
 | Zone | EPI obligatoires | `conf_threshold` | `persistence_s` | `cooldown_s` |

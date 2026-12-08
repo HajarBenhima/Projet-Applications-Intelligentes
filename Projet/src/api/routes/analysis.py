@@ -54,11 +54,12 @@ router = APIRouter(prefix="/api/analysis", tags=["analysis"])
 
 @dataclass
 class Components:
-    """Détecteurs partagés : personnes en image fixe, suivi en vidéo, EPI."""
+    """Détecteurs partagés : personnes en image fixe, suivi en vidéo, suivi webcam, EPI."""
 
     person_detector: object
     person_tracker: object
     ppe_detector: object
+    live_tracker: object | None = None  # webcam (C4) ; par défaut le suivi des vidéos
 
 
 def build_components() -> Components:
@@ -66,9 +67,10 @@ def build_components() -> Components:
     from src.vision.ppe import PPEDetector
     from src.vision.tracker import PersonTracker
 
-    # Deux instances du modèle personnes : le suivi garde un état interne
-    # qui ne doit pas être perturbé par les analyses d'images fixes.
-    return Components(PersonDetector(load_model()), PersonTracker(load_model()), PPEDetector())
+    # Une instance du modèle personnes par usage : le suivi garde un état interne
+    # qui ne doit pas être mélangé entre images fixes, vidéos et webcam.
+    return Components(PersonDetector(load_model()), PersonTracker(load_model()), PPEDetector(),
+                      PersonTracker(load_model()))
 
 
 # --- Sessions ------------------------------------------------------------------
@@ -129,9 +131,14 @@ class AnalysisService:
                 self._components = self._factory()
             return self._components
 
-    def analyzer(self, zone: Zone, image_mode: bool) -> FrameAnalyzer:
+    def analyzer(self, zone: Zone, image_mode: bool, live: bool = False) -> FrameAnalyzer:
         c = self.components
-        source = c.person_detector if image_mode else c.person_tracker
+        if image_mode:
+            source = c.person_detector
+        elif live and c.live_tracker is not None:
+            source = c.live_tracker
+        else:
+            source = c.person_tracker
         return FrameAnalyzer(zone, image_mode=image_mode, person_source=source, ppe_detector=c.ppe_detector)
 
     def warmup(self) -> None:
@@ -140,6 +147,18 @@ class AnalysisService:
         with self._model_lock:
             self.analyzer(zone, image_mode=True).warmup()
             self.analyzer(zone, image_mode=False).warmup()
+            self.analyzer(zone, image_mode=False, live=True).warmup()
+
+    @property
+    def model_lock(self) -> threading.Lock:
+        """Verrou des modèles : une seule inférence à la fois, pour toutes les routes."""
+        return self._model_lock
+
+    def add_session(self, session: VisionSession, status_: str = "processing") -> AnalysisJob:
+        """Rend une session (par exemple webcam) consultable avec `GET /api/analysis/{session_id}`."""
+        job = AnalysisJob(session, status=status_)
+        self._add_job(job)
+        return job
 
     def close(self) -> None:
         self._video_worker.shutdown(wait=False, cancel_futures=True)

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Safety — test webcam (C4)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 20px; background: #f4f4f4; color: #222; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  button { padding: 8px 16px; font-size: 14px; cursor: pointer; }
+  button:disabled { cursor: default; opacity: .5; }
+  .layout { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+  .view { position: relative; background: #222; min-width: 640px; min-height: 480px; }
+  #banner { display: none; position: absolute; top: 0; left: 0; right: 0; padding: 6px 10px;
+            background: rgba(20,20,20,.8); color: #fff; font-size: 14px; }
+  #banner::before { content: "●"; color: #e53935; margin-right: 8px; }
+  canvas#display { display: block; }
+  .side { flex: 1; min-width: 300px; }
+  .stats { font-size: 14px; margin-bottom: 10px; }
+  #alerts { list-style: none; padding: 0; margin: 0; max-height: 360px; overflow-y: auto; }
+  #alerts li { background: #fff; border-left: 4px solid #e53935; padding: 6px 10px; margin-bottom: 6px; font-size: 14px; }
+  #log { font-size: 13px; color: #b71c1c; min-height: 18px; }
+  pre { background: #fff; padding: 8px; font-size: 12px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Safety — vue webcam en direct (page de test)</h1>
+
+<div class="bar">
+  <label>Zone
+    <select id="zone">
+      <option value="chantier">chantier (casque + gilet)</option>
+      <option value="entrepot">entrepot (gilet)</option>
+    </select>
+  </label>
+  <button id="start">Activer la webcam et démarrer</button>
+  <button id="stop" disabled>Arrêter</button>
+  <span id="log"></span>
+</div>
+
+<div class="layout">
+  <div class="view">
+    <div id="banner">Analyse en cours</div>
+    <canvas id="display" width="640" height="480"></canvas>
+  </div>
+  <div class="side">
+    <div class="stats">
+      Session : <span id="sid">—</span><br>
+      Débit : <span id="fps">—</span> img/s · aller-retour : <span id="rtt">—</span> ms<br>
+      Personnes : <span id="persons">—</span>
+    </div>
+    <strong>Alertes</strong>
+    <ul id="alerts"></ul>
+    <div id="summary"></div>
+  </div>
+</div>
+
+<video id="video" playsinline muted style="display:none"></video>
+<canvas id="capture" style="display:none"></canvas>
+
+<script>
+const MAX_WIDTH = 640;          // les images sont réduites côté client (C4)
+const JPEG_QUALITY = 0.8;
+const COLORS = { compliant: "#2e9e3e", non_compliant: "#e53935", uncertain: "#fb8c00" };
+const STATE_TEXT = { compliant: "conforme", non_compliant: "non conforme", uncertain: "incertain" };
+const PPE_TEXT = { helmet: "casque", vest: "gilet" };
+
+const $ = (id) => document.getElementById(id);
+const video = $("video"), capture = $("capture"), display = $("display");
+let ws = null, stream = null, running = false, sentAt = 0;
+
+function wsUrl() {
+  const host = location.protocol.startsWith("http") ? location.host : "127.0.0.1:8000";
+  return `${location.protocol === "https:" ? "wss" : "ws"}://${host}/api/live/ws`;
+}
+
+function log(text) { $("log").textContent = text || ""; }
+
+async function start() {
+  log("");
+  $("alerts").innerHTML = ""; $("summary").innerHTML = "";
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+  } catch (e) {
+    log("Webcam refusée ou indisponible : " + e.message);
+    return;
+  }
+  video.srcObject = stream;
+  await video.play();
+
+  ws = new WebSocket(wsUrl());
+  ws.onopen = () => ws.send(JSON.stringify({ type: "start", zone_id: $("zone").value }));
+  ws.onmessage = (ev) => onMessage(JSON.parse(ev.data));
+  ws.onclose = () => finish();
+  ws.onerror = () => log("Connexion au serveur impossible (python tools/analysis_app.py lancé ?)");
+  $("start").disabled = true; $("stop").disabled = false; $("zone").disabled = true;
+}
+
+function stop() {
+  running = false;
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "stop" }));
+  else finish();
+}
+
+function finish() {
+  running = false;
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null;
+  if (ws && ws.readyState === WebSocket.OPEN) ws.close();
+  $("banner").style.display = "none";
+  $("start").disabled = false; $("stop").disabled = true; $("zone").disabled = false;
+}
+
+function sendFrame() {
+  if (!running || ws.readyState !== WebSocket.OPEN) return;
+  const scale = Math.min(1, MAX_WIDTH / video.videoWidth);
+  capture.width = Math.round(video.videoWidth * scale);
+  capture.height = Math.round(video.videoHeight * scale);
+  capture.getContext("2d").drawImage(video, 0, 0, capture.width, capture.height);
+  capture.toBlob((blob) => { sentAt = performance.now(); ws.send(blob); }, "image/jpeg", JPEG_QUALITY);
+}
+
+function draw(msg) {
+  // On dessine l'image envoyée (et non la vidéo actuelle) : les boîtes tombent juste.
+  display.width = capture.width; display.height = capture.height;
+  const ctx = display.getContext("2d");
+  ctx.drawImage(capture, 0, 0);
+  ctx.lineWidth = 1; ctx.strokeStyle = "#ddd"; ctx.font = "11px sans-serif"; ctx.fillStyle = "#ddd";
+  for (const b of msg.ppe_boxes) {
+    const [x1, y1, x2, y2] = b.bbox;
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    ctx.fillText(`${PPE_TEXT[b.class] || b.class} ${b.conf.toFixed(2)}`, x1, Math.max(y1 - 3, 10));
+  }
+  ctx.lineWidth = 3; ctx.font = "bold 14px sans-serif";
+  for (const p of msg.persons) {
+    const [x1, y1, x2, y2] = p.bbox;
+    const color = COLORS[p.state];
+    ctx.strokeStyle = color;
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    const text = `${p.label} - ${STATE_TEXT[p.state]}`;
+    const w = ctx.measureText(text).width + 8, y = Math.max(y1, 20);
+    ctx.fillStyle = color; ctx.fillRect(x1, y - 20, w, 20);
+    ctx.fillStyle = "#fff"; ctx.fillText(text, x1 + 4, y - 5);
+  }
+}
+
+function onMessage(msg) {
+  switch (msg.type) {
+    case "session_started":
+      $("sid").textContent = msg.session_id;
+      $("banner").style.display = "block";
+      running = true;
+      sendFrame();
+      break;
+    case "frame":
+      $("rtt").textContent = Math.round(performance.now() - sentAt);
+      $("fps").textContent = msg.fps.toFixed(1);
+      $("persons").textContent = msg.persons.map((p) => `${p.label} : ${p.reason}`).join(" · ") || "aucune";
+      draw(msg);
+      sendFrame();  // image suivante seulement après la réponse (C4)
+      break;
+    case "alert": {
+      const a = msg.alert, li = document.createElement("li");
+      li.textContent = `${a.video_time_s.toFixed(1)} s · Person ${a.track_id} · ${PPE_TEXT[a.ppe] || a.ppe} manquant`
+        + ` · confiance ${a.confidence.toFixed(2)}`;
+      $("alerts").prepend(li);
+      break;
+    }
+    case "session_ended":
+      $("summary").innerHTML = "<strong>Résumé</strong><pre>" + JSON.stringify(msg.summary, null, 2) + "</pre>";
+      finish();
+      break;
+    case "error":
+      log(`Erreur ${msg.code} : ${msg.message}`);
+      if (msg.code === "busy" || msg.code === "unknown_zone") finish();
+      else if (running) sendFrame();
+      break;
+  }
+}
+
+$("start").onclick = start;
+$("stop").onclick = stop;
+</script>
+</body>
+</html>

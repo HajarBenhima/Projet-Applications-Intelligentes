@@ -207,7 +207,8 @@ _À remplir par Firdaous._
       "state": "compliant",
       "ppe_detected": [{"ppe": "helmet", "conf": 0.9}, {"ppe": "vest", "conf": 0.83}],
       "ppe_missing": [],
-      "ppe_uncertain": []
+      "ppe_uncertain": [],
+      "reason": "EPI obligatoires détectés"
     }
   ],
   "ppe_boxes": [{"class": "helmet", "bbox": [170.0, 40.0, 240.0, 95.0], "conf": 0.9}]
@@ -229,10 +230,16 @@ _À remplir par Firdaous._
 - `bbox` : en pixels de **l'image envoyée** par le client, pour pouvoir dessiner directement par-dessus.
 - `fps` : moyenne glissante du nombre d'images analysées par seconde, affichée dans la vue.
 - Une alerte n'est envoyée qu'**une fois** (mêmes règles de persistance et de délai que C2). Objectif : moins de 3 s entre la confirmation de la non-conformité et l'affichage.
-- Codes d'erreur : `unknown_zone`, `not_started` (image reçue avant `start`), `bad_image`. Si le client se déconnecte sans `stop`, la session est fermée et son résumé enregistré.
-- Une seule session webcam à la fois (limite du CDC) : une seconde connexion reçoit `{"type": "error", "code": "busy"}`.
+- `reason` : même texte que dans C2, affichable tel quel. `ppe_boxes` : seulement les boîtes EPI dont la confiance atteint le `conf_threshold` de la zone.
+- Pour une image, les messages `alert` éventuels sont envoyés **avant** le message `frame`.
+- Codes d'erreur : `unknown_zone`, `not_started` (image ou `stop` reçus avant `start`), `bad_image`, `bad_message` (texte qui n'est pas un message JSON connu). Après une erreur, la session continue. Si le client se déconnecte sans `stop`, la session est fermée et son résumé enregistré.
+- Un nouveau `start` sans `stop` termine la session en cours (message `session_ended`), puis en ouvre une nouvelle.
+- Une session webcam terminée reste consultable avec `GET /api/analysis/{session_id}` (C2).
+- Une seule session webcam à la fois (limite du CDC) : une seconde connexion reçoit `{"type": "error", "code": "busy"}`, puis est fermée.
 
-**Page de test autonome :** `tools/live_test.html`, en attendant le composant React.
+**Page de test autonome :** `tools/live_test.html`, servie par `python tools/analysis_app.py` à l'adresse `http://127.0.0.1:8000/live`, en attendant le composant React.
+
+**Intégration dans `main.py` :** `app.include_router(router)` depuis `src.api.routes.live`, en plus du routeur d'analyse (les modèles sont partagés).
 
 **Livraison :** S3.
 
