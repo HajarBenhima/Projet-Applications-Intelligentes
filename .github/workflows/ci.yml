@@ -13,7 +13,7 @@ on:
 
 defaults:
   run:
-    working-directory: "TP/TP7/Benhima Hajar"         # le projet est dans ce dossier du dépôt
+    working-directory: "TP/TP7/Projet"         # le projet est dans ce dossier du dépôt
 
 jobs:
   test:
@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: "TP/TP7/Benhima Hajar/requirements.txt"
+          cache-dependency-path: "TP/TP7/Projet/requirements.txt"
       - run: pip install -r requirements.txt     # 3. les bibliothèques
       - run: pip install -e .                    #    puis le package
       - run: ruff check maintai tests ui         # 4. le style
@@ -35,8 +35,8 @@ jobs:
         with:
           name: maintai-modele
           path: |
-            TP/TP7/Benhima Hajar/models/
-            TP/TP7/Benhima Hajar/data/sensors.csv
+            TP/TP7/Projet/models/
+            TP/TP7/Projet/data/sensors.csv
 
   image:
     needs: test                        # seulement si le job test est vert
