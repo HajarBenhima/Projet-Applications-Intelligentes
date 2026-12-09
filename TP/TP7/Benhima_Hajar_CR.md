@@ -204,7 +204,7 @@ Un tag `v*` fait publier l'image par la CI sur ghcr.io, et le modèle se téléc
 
 - Lien de la pull request : https://github.com/HajarBenhima/Projet-Applications-Intelligentes/pull/1
 - La CI est verte sur la pull request : oui
-- Le tag `tp7` existe sur GitHub : oui / non (à compléter)
+- Le tag `tp7` existe sur GitHub : oui
 - `git status` avant le commit : `.env`, `models/`, `logs/` ou `data/*.csv` apparaissaient-ils ? non (ils sont dans `.gitignore`)
 
 ## 9. Ce qui reste flou
