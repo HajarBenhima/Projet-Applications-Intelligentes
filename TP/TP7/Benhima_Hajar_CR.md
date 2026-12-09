@@ -156,9 +156,11 @@ Mise à jour puis retour arrière :
 
 | Étape | Valeur de `MAINTAI_IMAGE` | Version affichée dans `/docs` | Durée |
 |---|---|---|---|
-| version 1 | `ghcr.io/hajarbenhima/maintai:v0.5.0` | 0.5.0 | (à mesurer) |
-| version 2 | `ghcr.io/hajarbenhima/maintai:v0.5.1` | 0.5.1 | (à mesurer, ~20 s avec le téléchargement) |
-| retour arrière | `ghcr.io/hajarbenhima/maintai:v0.5.0` | 0.5.0 | (à mesurer, quelques secondes : image déjà là) |
+| version 1 | `ghcr.io/hajarbenhima/maintai:v0.5.0` | 0.5.0 | ≈ 10 s (image déjà téléchargée) |
+| version 2 | `ghcr.io/hajarbenhima/maintai:v0.5.1` | 0.5.1 | 87,8 s (téléchargement de la nouvelle image compris) |
+| retour arrière | `ghcr.io/hajarbenhima/maintai:v0.5.0` | 0.5.0 | 4,9 s (image déjà sur le PC) |
+
+Le retour arrière est rapide car l'ancienne image est encore sur le PC : il suffit de recréer les conteneurs.
 
 Que faut-il sur le PC de déploiement ? Qu'est-ce qui n'y est **pas** ?
 
