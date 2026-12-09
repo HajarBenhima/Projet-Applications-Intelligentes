@@ -11,7 +11,7 @@
 
 Où se trouve votre fichier `ci.yml` dans le dépôt (chemin complet depuis la racine) ?
 
-`.github/workflows/ci.yml`, à la racine du dépôt (pas dans `TP/TP7`). Le projet est dans `TP/TP7/Benhima Hajar` (`working-directory`).
+`.github/workflows/ci.yml`, à la racine du dépôt (pas dans `TP/TP7`). Le projet est dans `TP/TP7/Projet` (`working-directory`).
 
 Dernière ligne de `python -m pytest` après la mise en place :
 
@@ -116,20 +116,25 @@ https://github.com/HajarBenhima/Projet-Applications-Intelligentes/actions/runs/4
 Le nom complet de l'image publiée (dernière ligne de l'étape « Publier l'image ») :
 
 ```
-ghcr.io/<compte>/maintai:v0.5.0   (à compléter avec votre compte)
+Image publiée : ghcr.io/hajarbenhima/maintai:v0.5.0
 ```
 
-Sur le PC de déploiement (prénom du membre : …), sortie de `docker compose ps` :
+Sur le PC de déploiement (prénom du membre : Hajar), sortie de `docker compose ps` :
 
 ```
-(à coller le jour du déploiement)
+NAME                 IMAGE                                 COMMAND                  SERVICE   STATUS         PORTS
+maintai-prod-api-1   ghcr.io/hajarbenhima/maintai:v0.5.0   "uvicorn maintai.api…"   api       Up 8 seconds   0.0.0.0:8080->8000/tcp
+maintai-prod-ui-1    ghcr.io/hajarbenhima/maintai:v0.5.0   "python -m streamlit…"   ui        Up 8 seconds   0.0.0.0:8501->8501/tcp
 ```
+(port 8080 au lieu de 8000 : le port 8000 était déjà pris sur ce PC.)
 
 | Essai, depuis un **autre** PC | Adresse utilisée | Réponse |
 |---|---|---|
-| `GET /health` | `http://<IP>:8000/health` | `{"status":"ok","model_loaded":true}` |
-| l'interface Streamlit | `http://<IP>:8501` | la page MaintAI s'affiche |
-| `simulate --url ... --hotter 15` | `http://<IP>:8000` | `50 relevés envoyés ... : N alertes` |
+| `GET /health` | `http://192.168.20.251:8080/health` | `{"status":"ok","model_loaded":true}` (ouvert depuis le PC Windows d'une collègue) |
+| l'interface Streamlit | `http://192.168.20.251:8501` | la page MaintAI s'affiche (code 200) |
+| `simulate --url ... --hotter 15` | `http://192.168.20.251:8080` | `50 relevés envoyés à http://192.168.20.251:8080 : 16 alertes` |
+
+Titre de `/docs` : MaintAI API **0.5.0**.
 
 Sortie de `docker compose exec api python -m maintai.drift` sur le PC de déploiement :
 
@@ -141,7 +146,7 @@ Sortie de `docker compose exec api python -m maintai.drift` sur le PC de déploi
   runtime_hours    écart  0.12   ok
 Dérive sur : temperature_c. Vérifiez les capteurs, puis réentraînez si besoin.
 ```
-(valeurs attendues, calculées en local ; à remplacer par la vraie sortie)
+Code de sortie : 1.
 
 Pourquoi l'écart de `temperature_c` est-il plus grand ici qu'au sprint 2, pour des relevés aussi chauds ?
 
@@ -151,9 +156,9 @@ Mise à jour puis retour arrière :
 
 | Étape | Valeur de `MAINTAI_IMAGE` | Version affichée dans `/docs` | Durée |
 |---|---|---|---|
-| version 1 | `ghcr.io/<compte>/maintai:v0.5.0` | 0.5.0 | (à mesurer) |
-| version 2 | `ghcr.io/<compte>/maintai:v0.5.1` | 0.5.1 | (à mesurer, ~20 s avec le téléchargement) |
-| retour arrière | `ghcr.io/<compte>/maintai:v0.5.0` | 0.5.0 | (à mesurer, quelques secondes : image déjà là) |
+| version 1 | `ghcr.io/hajarbenhima/maintai:v0.5.0` | 0.5.0 | (à mesurer) |
+| version 2 | `ghcr.io/hajarbenhima/maintai:v0.5.1` | 0.5.1 | (à mesurer, ~20 s avec le téléchargement) |
+| retour arrière | `ghcr.io/hajarbenhima/maintai:v0.5.0` | 0.5.0 | (à mesurer, quelques secondes : image déjà là) |
 
 Que faut-il sur le PC de déploiement ? Qu'est-ce qui n'y est **pas** ?
 
