@@ -1,6 +1,6 @@
 # ADR 006 : déployer MaintAI depuis une image publiée par la CI
 
-Date : 08/12/2026 · Auteurs : [noms]
+Date : 08/12/2026 · Auteurs : Benhima Hajar, Ouafri Manal, Moufti Firdaous
 
 ## Contexte
 L'image Docker n'existait que sur le PC qui l'avait construite. Il faut installer une version testée sur un autre PC, et pouvoir revenir à la version précédente en une minute.
