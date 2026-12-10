@@ -336,7 +336,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Qui | Statut |
 |---|---|---|
-| Tests pytest : format C1, RAG (extraction, citations, abstention) · script reproductible dataset → évaluation | Hajar | 🔄 tests LLM, RAG, format C1, mAP ✅ (33) · script reproductible à faire | `main` (`76f95aa`) |
+| Tests pytest : format C1, RAG (extraction, citations, abstention) · script reproductible dataset → évaluation | Hajar | 🔄 tests LLM, RAG, format C1, mAP ✅ (33, `76f95aa`) · script reproductible à faire |
 | Tests pytest : association, conformité, persistance, règle des images fixes · test de robustesse webcam | Manal | ⏳ |
 | Tests pytest : API métier (zones, alertes, validation, statistiques) · README d'installation et de lancement | Firdaous | ⏳ |
 | Rapport : Données, Modèle YOLO, Évaluation détection et conformité, RAG | Hajar | ⏳ |
