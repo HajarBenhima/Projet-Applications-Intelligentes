@@ -231,7 +231,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 |---|---|
 | Checkpoint du mercredi 9 : valider les contrats C1 à C7 | ⏳ |
 | Choisir le **LLM** (API ou local) et le modèle d'embeddings — même LLM pour les deux assistants | ⏳ |
-| Définir le protocole d'annotation du jeu de test (état de référence par **situation individuelle**) | ⏳ |
+| Définir le protocole d'annotation du jeu de test (état de référence par **situation individuelle**) | 🔄 proposé par Hajar (`docs/annotation_protocol.md`, `2819e71`), à valider le 12 |
 | Chacune filme ou photographie **sa part** du jeu de test (avec accord) — objectif total 100 situations dont 40 non conformes | ⏳ |
 | Présenter le protocole à l'encadrant | ⏳ |
 
@@ -291,7 +291,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Fine-tuning final + **mAP@50 / mAP@50-95 par classe** — **C1 final** | ⏳ | `feature/model-finetune` |
 | Script d'évaluation de la conformité (écrit sur prédictions fictives, puis lancé sur le pipeline) : **Recall**, précision, F1, matrice des 3 états, taux d'incertains | ⏳ | `feature/eval-compliance` |
 | Comparaison **baseline vs approche améliorée** (objectif +5 points de Recall) | ⏳ | `feature/eval-compliance` |
-| Évaluation RAG : petit jeu de questions (dont hors corpus), passage pertinent retrouvé, citations vérifiées | ⏳ | `feature/rag-eval` |
+| Évaluation RAG : petit jeu de questions (dont hors corpus), passage pertinent retrouvé, citations vérifiées | 🔄 24 questions, hit@4 0,81, 0 abstention à tort ; citations à vérifier avec le vrai LLM | `main` (`1b527e4`) |
 
 ### 🟩 Manal — Temps réel
 
@@ -336,7 +336,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Qui | Statut |
 |---|---|---|
-| Tests pytest : format C1, RAG (extraction, citations, abstention) · script reproductible dataset → évaluation | Hajar | 🔄 tests LLM, RAG, format C1, mAP ✅ (33, `76f95aa`) · script reproductible à faire |
+| Tests pytest : format C1, RAG (extraction, citations, abstention) · script reproductible dataset → évaluation | Hajar | ✅ 40 tests (`76f95aa`, `ec74254`) · script reproductible `training/reproduce.py` (`ec74254`) |
 | Tests pytest : association, conformité, persistance, règle des images fixes · test de robustesse webcam | Manal | ⏳ |
 | Tests pytest : API métier (zones, alertes, validation, statistiques) · README d'installation et de lancement | Firdaous | ⏳ |
 | Rapport : Données, Modèle YOLO, Évaluation détection et conformité, RAG | Hajar | ⏳ |
