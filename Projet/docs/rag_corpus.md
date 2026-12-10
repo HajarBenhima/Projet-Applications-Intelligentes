@@ -50,3 +50,21 @@ Le corpus mélange **français et anglais** : le modèle d'embeddings doit être
 
 - La réponse est rédigée en français par le LLM, mais la citation renvoie au document d'origine.
 - Le numéro de page cité est **la page du PDF** (à partir de 1), pas le numéro imprimé : pour la directive, la page 6 du PDF correspond à la page « L 393/23 » du Journal officiel.
+
+## Évaluation (préliminaire, 10 décembre)
+
+`python evaluation/eval_rag.py` sur `evaluation/rag_questions.jsonl` : 24 questions **nouvelles** (pas celles qui ont servi à fixer le seuil) — 16 dans le corpus avec leurs pages attendues, 6 hors sujet, 2 « pièges » proches du sujet mais absentes du corpus (casque de moto, loi marocaine).
+
+| Mesure | Strict (pages fixées avant le test) | Après revue |
+|---|---|---|
+| hit@1 (bonne page en 1ʳᵉ position) | 0,375 | 0,500 |
+| hit@4 (bonne page parmi les 4 passages) | 0,688 | **0,812** |
+| Abstention à tort (questions du corpus) | 0 / 16 | 0 / 16 |
+| Réponse à tort (hors sujet + pièges) | 1 / 8 | 1 / 8 |
+
+- **Revue :** pour q07 et q14, le passage retrouvé répond aussi à la question (directive p. 3 ; HSE L25 p. 15, 16, 19) ; ces pages ont été ajoutées et c'est noté dans le fichier.
+- **Vrais échecs :** q12 (associer les travailleurs au choix des EPI), q15 (annexe de la directive non retrouvée), q16 (passages sur les casquettes anti-heurt plutôt que sur les casques).
+- **Piège non détecté :** « Que dit la loi marocaine sur les EPI ? » retrouve la directive européenne avec une similarité élevée (0,69). Le seuil ne peut pas filtrer ce cas : c'est au LLM de répondre que le corpus ne couvre pas le droit marocain (consigne déjà dans le prompt), à vérifier avec `--with-llm` une fois le LLM choisi.
+- Le hors-sujet pur est bien rejeté (similarité max 0,41 < seuil 0,46).
+
+**Pistes d'amélioration (S3) :** passer de 4 à 6 passages (essai : hit@6 = 0,875 contre hit@4 = 0,812, au prix d'un prompt plus long), recherche hybride mots-clés + embeddings pour les termes précis (« annexe », « classe E »), et compléter le corpus en français si l'INRS donne son accord.

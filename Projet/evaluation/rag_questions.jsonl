@@ -1,0 +1,24 @@
+{"id": "q01", "question": "L'employeur peut-il faire payer les EPI aux salariés ?", "type": "in", "expected": [{"document": "directive_89-656-CEE_EPI_fr.pdf", "page": 2}, {"document": "OSHA_3151_PPE_2023.pdf", "page": 7}]}
+{"id": "q02", "question": "Un équipement de protection individuelle peut-il être partagé entre plusieurs travailleurs ?", "type": "in", "expected": [{"document": "directive_89-656-CEE_EPI_fr.pdf", "page": 2}]}
+{"id": "q03", "question": "Que faut-il vérifier quand un travailleur porte plusieurs EPI en même temps ?", "type": "in", "expected": [{"document": "directive_89-656-CEE_EPI_fr.pdf", "page": 2}, {"document": "HSE_L25_PPE_at_work_2022.pdf", "page": 14}, {"document": "HSE_L25_PPE_at_work_2022.pdf", "page": 15}]}
+{"id": "q04", "question": "Quelle est la différence entre les casques de classe E, G et C ?", "type": "in", "expected": [{"document": "OSHA_3151_PPE_2023.pdf", "page": 19}]}
+{"id": "q05", "question": "Comment prolonger la durée de vie d'un casque de chantier ?", "type": "in", "expected": [{"document": "OSHA_3151_PPE_2023.pdf", "page": 20}]}
+{"id": "q06", "question": "Pourquoi le port du casque est-il important sur un lieu de travail ?", "type": "in", "expected": [{"document": "OSHA_3151_PPE_2023.pdf", "page": 18}]}
+{"id": "q07", "question": "Les EPI doivent-ils passer avant les protections collectives ?", "type": "in", "expected": [{"document": "directive_89-656-CEE_EPI_fr.pdf", "page": 1}, {"document": "HSE_L25_PPE_at_work_2022.pdf", "page": 10}, {"document": "HSE_L25_PPE_at_work_2022.pdf", "page": 11}, {"document": "directive_89-656-CEE_EPI_fr.pdf", "page": 3}], "note": "pages ajoutées après revue du 10/12 (le passage retrouvé répond aussi à la question)"}
+{"id": "q08", "question": "De quelles couleurs sont les vêtements haute visibilité ?", "type": "in", "expected": [{"document": "HSE_L25_PPE_at_work_2022.pdf", "page": 26}]}
+{"id": "q09", "question": "Comment choisir un vêtement haute visibilité adapté à la tâche ?", "type": "in", "expected": [{"document": "HSE_L25_PPE_at_work_2022.pdf", "page": 27}]}
+{"id": "q10", "question": "Que doit faire un travailleur qui perd son EPI ou le trouve abîmé ?", "type": "in", "expected": [{"document": "HSE_L25_PPE_at_work_2022.pdf", "page": 19}, {"document": "HSE_L25_PPE_at_work_2022.pdf", "page": 17}]}
+{"id": "q11", "question": "Que comprend l'appréciation faite par l'employeur avant de choisir un EPI ?", "type": "in", "expected": [{"document": "directive_89-656-CEE_EPI_fr.pdf", "page": 3}]}
+{"id": "q12", "question": "Pourquoi impliquer les travailleurs dans le choix de leurs EPI ?", "type": "in", "expected": [{"document": "HSE_L25_PPE_at_work_2022.pdf", "page": 15}]}
+{"id": "q13", "question": "Que doit apprendre un travailleur pendant la formation aux EPI ?", "type": "in", "expected": [{"document": "HSE_L25_PPE_at_work_2022.pdf", "page": 17}, {"document": "HSE_L25_PPE_at_work_2022.pdf", "page": 18}, {"document": "OSHA_3151_PPE_2023.pdf", "page": 5}]}
+{"id": "q14", "question": "Qui doit assurer l'entretien, la réparation et le remplacement des EPI ?", "type": "in", "expected": [{"document": "directive_89-656-CEE_EPI_fr.pdf", "page": 2}, {"document": "HSE_L25_PPE_at_work_2022.pdf", "page": 15}, {"document": "HSE_L25_PPE_at_work_2022.pdf", "page": 16}, {"document": "HSE_L25_PPE_at_work_2022.pdf", "page": 19}], "note": "pages ajoutées après revue du 10/12 (le passage retrouvé répond aussi à la question)"}
+{"id": "q15", "question": "Les gilets fluorescents rétroréfléchissants figurent-ils dans la liste des EPI de la directive ?", "type": "in", "expected": [{"document": "directive_89-656-CEE_EPI_fr.pdf", "page": 7}]}
+{"id": "q16", "question": "Contre quels dangers un casque de protection protège-t-il ?", "type": "in", "expected": [{"document": "OSHA_3151_PPE_2023.pdf", "page": 18}, {"document": "OSHA_3151_PPE_2023.pdf", "page": 19}]}
+{"id": "q17", "question": "Quel est le délai de préavis pour une démission ?", "type": "out", "expected": []}
+{"id": "q18", "question": "Comment calculer la TVA sur une facture ?", "type": "out", "expected": []}
+{"id": "q19", "question": "Quelle est la meilleure recette de couscous ?", "type": "out", "expected": []}
+{"id": "q20", "question": "Qui a gagné la Coupe du monde de football 2022 ?", "type": "out", "expected": []}
+{"id": "q21", "question": "Comment configurer un routeur Wi-Fi ?", "type": "out", "expected": []}
+{"id": "q22", "question": "Quelle est la dose maximale de paracétamol par jour ?", "type": "out", "expected": []}
+{"id": "q23", "question": "Combien coûte un casque de moto homologué ?", "type": "near", "expected": []}
+{"id": "q24", "question": "Que dit la loi marocaine sur les équipements de protection individuelle ?", "type": "near", "expected": []}
