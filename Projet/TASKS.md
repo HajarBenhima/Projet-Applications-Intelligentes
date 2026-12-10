@@ -196,7 +196,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Tâche | Statut | Branche |
 |---|---|---|
 | Télécharger et auditer **Construction-PPE** (classes, nombre d'images, licence réelle) | ✅ `docs/data_decision.md` | `main` (`f5de866`) |
-| Auditer rapidement **SH17**, **Kaggle PPE Unified V1** et 1–2 jeux **Hugging Face** ; décider seule de la source retenue et la justifier dans `docs/data_decision.md` | ⏳ | `feature/data-audit` |
+| Auditer rapidement **SH17**, **Kaggle PPE Unified V1** et 1–2 jeux **Hugging Face** ; décider seule de la source retenue et la justifier dans `docs/data_decision.md` | ✅ v0 sur Construction-PPE seul, SH17 en renfort si besoin | `main` (`d6d5882`) |
 | Choisir le **modèle EPI public** de la baseline (détecte déjà Helmet et Safety Vest), vérifier ses données d'entraînement et le noter dans `docs/contracts.md` | ✅ SafetyVision v2 + YOLO11n (personnes), à valider le 9 | `main` (`a548dbb`) |
 | Harmoniser les classes, split train/val/test (par séquence si possible) + doublons, `data.yaml` | ✅ `training/prepare_dataset.py` (680/120/200) | `main` (`f5de866`) |
 | Lancer le fine-tuning v0 sur Colab (petit modèle YOLO, hyperparamètres notés) | 🔄 notebook prêt, essai CPU 1 époque OK (mAP@50 0,41), à lancer sur Colab | `main` (`a548dbb`) |
@@ -246,7 +246,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Tâche | Statut | Branche |
 |---|---|---|
 | **Livrer C1 v0** : `models/ppe_best.pt` + mAP@50 de validation | ⏳ | `feature/model-finetune` |
-| Évaluer la **baseline** (modèle public sans fine-tuning) : mAP@50 / mAP@50-95 par classe | ⏳ | `feature/eval-baseline` |
+| Évaluer la **baseline** (modèle public sans fine-tuning) : mAP@50 / mAP@50-95 par classe | ✅ test : mAP@50 0,836 · mAP@50-95 0,513 (casque 0,682), `docs/model_runs.md` | `main` (`9917a78`) |
 | Embeddings Sentence Transformers + index **ChromaDB** | ✅ mpnet multilingue, 343 passages | `main` (`3afbf61`) |
 | Génération avec citation document + page, abstention si aucun passage pertinent | ✅ testé avec `FakeLLM`, vrai LLM après le 9 | `main` (`418261b`) |
 | **Livrer C5** : endpoint `/api/assistant/knowledge` | 🔄 route prête (`src/assistant/rag/api.py`), à inclure dans `main.py` | `main` (`418261b`) |
@@ -336,7 +336,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Qui | Statut |
 |---|---|---|
-| Tests pytest : format C1, RAG (extraction, citations, abstention) · script reproductible dataset → évaluation | Hajar | 🔄 tests LLM + RAG ✅ (16) |
+| Tests pytest : format C1, RAG (extraction, citations, abstention) · script reproductible dataset → évaluation | Hajar | 🔄 tests LLM, RAG, format C1, mAP ✅ (33) · script reproductible à faire | `main` (`76f95aa`) |
 | Tests pytest : association, conformité, persistance, règle des images fixes · test de robustesse webcam | Manal | ⏳ |
 | Tests pytest : API métier (zones, alertes, validation, statistiques) · README d'installation et de lancement | Firdaous | ⏳ |
 | Rapport : Données, Modèle YOLO, Évaluation détection et conformité, RAG | Hajar | ⏳ |
