@@ -1,0 +1,34 @@
+{
+  "model": "baseline",
+  "split": "test",
+  "n_images": 200,
+  "per_class": {
+    "person": {
+      "n_gt": 481,
+      "n_pred": 415,
+      "precision": 0.9663,
+      "recall": 0.8337,
+      "mAP50": 0.9205,
+      "mAP50_95": 0.7371
+    },
+    "helmet": {
+      "n_gt": 294,
+      "n_pred": 239,
+      "precision": 0.795,
+      "recall": 0.6463,
+      "mAP50": 0.6818,
+      "mAP50_95": 0.3027
+    },
+    "vest": {
+      "n_gt": 340,
+      "n_pred": 283,
+      "precision": 0.9823,
+      "recall": 0.8176,
+      "mAP50": 0.9042,
+      "mAP50_95": 0.4997
+    }
+  },
+  "mAP50": 0.8355,
+  "mAP50_95": 0.5132,
+  "pr_conf": 0.25
+}
