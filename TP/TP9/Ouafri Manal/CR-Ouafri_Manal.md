@@ -176,10 +176,10 @@ Pour chaque ligne : état (**OK** ou **À corriger**) et la preuve (un fichier, 
 
 | Domaine | Minimum demandé | État | Preuve |
 |---|---|---|---|
-| Authentification | une clé API par application cliente | OK | `X-API-Key` vérifiée par `require_api_key` ([security.py](api/security.py)) sur tout le routeur `/v1` ; `compare_digest` ; tests `test_security.py`, `test_assistant_api.py` (401 sans clé) |
+| Authentification | une clé API par application cliente | OK | `X-API-Key` vérifiée par `require_api_key` ([security.py](https://github.com/HajarBenhima/Projet-Applications-Intelligentes/blob/main/TP/TP9/Ouafri%20Manal/api/security.py)) sur tout le routeur `/v1` ; `compare_digest` ; tests `test_security.py`, `test_assistant_api.py` (401 sans clé) |
 | Autorisation | des rôles là où le sujet en a besoin | OK | deux rôles (technicien / admin) ; `/v1/reindex` protégé par `require_admin` (403 pour un technicien) ; documents `<!-- acces: admin -->` filtrés dans `chercher()` ; test `test_securite_rag.py` |
 | Secrets | dans `.env` ; jamais dans le code, l'image ou l'historique Git | OK | clés lues dans l'environnement (`config.py`) ; `.env` dans `.gitignore` et `.dockerignore` ; `.env.example` ne contient que `changez-moi` ; aucune clé en dur (`grep` dans `maintai/`, `ui/`, `web/`) |
-| Entrées | bornes Pydantic ; longueur maximale des textes envoyés au LLM | OK | [schemas.py](api/schemas.py) : relevés bornés (`ge`/`le`), `question` 3 à 500 caractères, `message` 3 à 1000 ; réponse du LLM ≤ 1000 ; 422 mesuré avec 600 caractères |
+| Entrées | bornes Pydantic ; longueur maximale des textes envoyés au LLM | OK | [schemas.py](https://github.com/HajarBenhima/Projet-Applications-Intelligentes/blob/main/TP/TP9/Ouafri%20Manal/api/schemas.py) : relevés bornés (`ge`/`le`), `question` 3 à 500 caractères, `message` 3 à 1000 ; réponse du LLM ≤ 1000 ; 422 mesuré avec 600 caractères |
 | Protection des données | données fictives ; journaux sans données personnelles | OK | `sensors.csv` synthétique (`maintai.dataset`) ; le journal (`monitoring.py`) n'écrit que méthode, chemin, code, durée et les relevés de capteurs, ni question ni clé |
 | Dépendances | versions figées ; modèles chargés depuis une source sûre | OK | `requirements.txt` et `requirements-docker.txt` en `==` ; modèles téléchargés par `ollama pull` depuis le registre officiel Ollama, servis en local |
 
@@ -191,7 +191,7 @@ Quand le LLM répondait lui-même « Je ne trouve pas la réponse dans les docum
 
 Copiez `docs/adr/000-modele.md` en `docs/adr/008-reponses-et-citations.md`. Décidez, avec **vos** mesures : k, le seuil `SCORE_MIN`, le format des citations, et ce que fait l'assistant quand rien de pertinent n'est trouvé.
 
-Fait : [docs/adr/008-reponses-et-citations.md](docs/adr/008-reponses-et-citations.md). En résumé : k = 3, `SCORE_MIN` = 0.35, sources = noms de fichiers vérifiés (dans le JSON imposé, `sources` obligatoire), et « Je ne trouve pas la réponse dans les documents. » sans source quand rien de pertinent n'est trouvé (5/5 sur les questions hors corpus).
+Fait : [docs/adr/008-reponses-et-citations.md](https://github.com/HajarBenhima/Projet-Applications-Intelligentes/blob/main/TP/TP9/Ouafri%20Manal/docs/adr/008-reponses-et-citations.md). En résumé : k = 3, `SCORE_MIN` = 0.35, sources = noms de fichiers vérifiés (dans le JSON imposé, `sources` obligatoire), et « Je ne trouve pas la réponse dans les documents. » sans source quand rien de pertinent n'est trouvé (5/5 sur les questions hors corpus).
 
 ## 7. Questions de compréhension
 
