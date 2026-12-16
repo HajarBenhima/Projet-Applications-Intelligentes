@@ -1,6 +1,6 @@
 # Compte rendu · TP3 : une interface Streamlit pour MaintAI
 
-**Groupe :** 5IADA-G2  ·  **Membre :** Firdaous Moufti  ·  **Date :** 16/12/2026
+**Groupe :** 5IADA-G2  ·  **Membre :** Firdaous Moufti  ·  **Date :** 10/11/2026
 
 L’objectif du TP3 est de permettre à un technicien d’explorer les relevés des capteurs et d’estimer le risque de panne depuis une interface Streamlit. L’application utilise l’API FastAPI du TP2 pour effectuer les prédictions.
 

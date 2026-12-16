@@ -1,6 +1,6 @@
 # TP4 — MaintAI devient un package Python
 
-**Groupe** 5IADA-G2 · **Membre** Firdaous Moufti · **Date** 16/12/2026
+**Groupe** 5IADA-G2 · **Membre** Firdaous Moufti · **Date** 10/11/2026
 
 Le but de ce TP est de pouvoir lancer une prédiction depuis le terminal sans démarrer l’API.
 
