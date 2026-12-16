@@ -274,7 +274,19 @@ Réponse (200) :
 
 **Réponse fictive pour Firdaous :** l'exemple ci-dessus peut être copié tel quel dans `data/mock/`.
 
-**Livraison :** v1 fin S2.
+**Intégration dans `main.py` (Firdaous) :**
+
+```python
+from src.assistant.rag.answer import warmup as rag_warmup
+from src.assistant.rag.api import router as knowledge_router
+
+app.include_router(knowledge_router)
+rag_warmup()   # au démarrage : charge l'index et les modèles une seule fois (~20 s), ensuite ~0,8 s par question
+```
+
+Prérequis : avoir construit l'index (`python -m training.reproduce --steps rag`).
+
+**Livraison :** v1 fin S2 — ✅ route prête depuis le 16 déc. (recherche + reranker + abstention ; réponse rédigée par `FakeLLM` tant que le LLM n'est pas branché).
 
 ---
 

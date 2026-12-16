@@ -42,7 +42,8 @@ Le corpus mélange **français et anglais** : le modèle d'embeddings doit être
 
 - Modèle retenu : **paraphrase-multilingual-mpnet-base-v2** (variable `SAFETY_EMBEDDING_MODEL` pour en changer).
 - ChromaDB persistant dans `data/chroma`, distance cosinus, métadonnées `document` et `page`.
-- Recherche des 4 meilleurs passages ; **seuil d'abstention 0,46** (milieu de la marge). Sous ce seuil, l'assistant répond « Je n'ai pas trouvé cette information dans les documents indexés. » sans appeler le LLM.
+- Recherche des 20 passages les plus proches, **reclassés par un reranker** multilingue (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`), puis les 4 meilleurs vont au LLM (depuis le 16 déc., voir plus bas).
+- **Seuil d'abstention 0,46** (milieu de la marge), appliqué à la question : si même le passage le plus proche est sous le seuil, l'assistant répond « Je n'ai pas trouvé cette information dans les documents indexés. » sans appeler le LLM.
 - Le LLM peut aussi s'abstenir s'il juge que les passages ne répondent pas ; seules les sources qu'il cite [n] sont renvoyées.
 - ⚠️ 13 questions, c'est peu : seuil et modèle à revalider pendant l'évaluation RAG (S3).
 
@@ -67,4 +68,25 @@ Le corpus mélange **français et anglais** : le modèle d'embeddings doit être
 - **Piège non détecté :** « Que dit la loi marocaine sur les EPI ? » retrouve la directive européenne avec une similarité élevée (0,69). Le seuil ne peut pas filtrer ce cas : c'est au LLM de répondre que le corpus ne couvre pas le droit marocain (consigne déjà dans le prompt), à vérifier avec `--with-llm` une fois le LLM choisi.
 - Le hors-sujet pur est bien rejeté (similarité max 0,41 < seuil 0,46).
 
-**Pistes d'amélioration (S3) :** passer de 4 à 6 passages (essai : hit@6 = 0,875 contre hit@4 = 0,812, au prix d'un prompt plus long), recherche hybride mots-clés + embeddings pour les termes précis (« annexe », « classe E »), et compléter le corpus en français si l'INRS donne son accord.
+**Pistes d'amélioration :** voir la section suivante.
+
+## Amélioration du 16 décembre : reranker
+
+Variantes comparées sur les 24 questions de `evaluation/rag_questions.jsonl` :
+
+| Variante | hit@1 | hit@k | Abstention à tort | Réponse à tort | Temps par question (CPU) |
+|---|---|---|---|---|---|
+| Similarité seule, 4 passages (avant) | 0,500 | 0,812 | 0 | 1 / 8 | 0,09 s |
+| Similarité seule, 6 passages | 0,500 | 0,875 | 0 | 1 / 8 | 0,09 s |
+| Hybride BM25 + similarité (fusion RRF), 4 passages | 0,375 | 0,750 | 0 | 1 / 8 | — |
+| Hybride BM25 + similarité, 6 passages | 0,375 | 0,812 | 0 | 1 / 8 | — |
+| **20 candidats + reranker, 4 passages** ✅ | **0,750** | **0,875** | 0 | 1 / 8 | 0,7 s |
+
+- **Hybride écarté :** BM25 compare des mots identiques ; une question en français ne retrouve rien dans les deux guides en anglais, et ajoute du bruit.
+- **Reranker retenu :** la bonne page passe en 1ʳᵉ position pour 75 % des questions (contre 50 %). 4 passages suffisent (même hit que 6), donc un prompt plus court.
+- Le score du reranker **ne sert pas** à l'abstention : il ne sépare pas les questions hors corpus (q07, dans le corpus : −3,09 ; « tajine » : −2,77). L'abstention reste fondée sur la similarité.
+- Encore ratées : q12 (associer les travailleurs au choix des EPI) et q15 (annexe de la directive).
+- Piège « loi marocaine » : le prompt précise maintenant que les documents couvrent l'UE, le Royaume-Uni et les États-Unis et qu'il faut le dire pour un autre pays. À vérifier avec `--with-llm`.
+- **Démarrage :** charger les modèles prend ~20 s ; `warmup()` (dans `answer.py`) est appelé au lancement du serveur, ensuite ~0,8 s par question.
+- Désactiver le reranker si besoin : `SAFETY_RAG_RERANK=0`.
+- ⚠️ Variante choisie sur les mêmes 24 questions que celles qui la mesurent : le gain est à confirmer sur de nouvelles questions lors de l'évaluation finale (S3).
