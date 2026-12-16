@@ -181,7 +181,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 |---|---|---|---|
 | Ajouter le CDC dans `Projet/docs/` | Hajar | ✅ `docs/CDC-Safety.md` | `main` (`eff372f`) |
 | Ajouter ce `TASKS.md` au dépôt | Hajar | ✅ | `main` |
-| Vérifier l'accès à Google Colab (GPU) et l'espace de stockage des poids · créer `training/` | Hajar | 🔄 `training/` créé, Colab à tester | `main` (`c9696e3`) |
+| Vérifier l'accès à Google Colab (GPU) et l'espace de stockage des poids · créer `training/` | Hajar | ✅ Colab T4 OK, poids sur Google Drive (`Safety/`) | `main` (`c9696e3`) |
 | Environnement vision (Ultralytics, OpenCV) · créer `src/vision/` | Manal | ✅ | `main` (`fe76216`) |
 | `.gitignore` (poids, datasets, vidéos, `.env`) · PostgreSQL en Docker · squelette FastAPI (`/health`) · squelette React | Firdaous | ⏳ | `feature/setup-app` |
 | Chacune ajoute **ses propres dépendances** dans `requirements.txt` (une ligne de commentaire par piste) | Toutes | 🔄 Hajar ✅ · Manal ✅ | `main` (`c9696e3`, `fe76216`) |
@@ -199,7 +199,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Auditer rapidement **SH17**, **Kaggle PPE Unified V1** et 1–2 jeux **Hugging Face** ; décider seule de la source retenue et la justifier dans `docs/data_decision.md` | ✅ v0 sur Construction-PPE seul, SH17 en renfort si besoin | `main` (`d6d5882`) |
 | Choisir le **modèle EPI public** de la baseline (détecte déjà Helmet et Safety Vest), vérifier ses données d'entraînement et le noter dans `docs/contracts.md` | ✅ SafetyVision v2 + YOLO11n (personnes), à valider le 9 | `main` (`a548dbb`) |
 | Harmoniser les classes, split train/val/test (par séquence si possible) + doublons, `data.yaml` | ✅ `training/prepare_dataset.py` (680/120/200) | `main` (`f5de866`) |
-| Lancer le fine-tuning v0 sur Colab (petit modèle YOLO, hyperparamètres notés) | 🔄 notebook prêt, essai CPU 1 époque OK (mAP@50 0,41), à lancer sur Colab | `main` (`a548dbb`) |
+| Lancer le fine-tuning v0 sur Colab (petit modèle YOLO, hyperparamètres notés) | ✅ YOLO11n, 60 époques, Colab T4 (16 déc.) — hyperparamètres dans `docs/model_runs.md` | `main` (`a548dbb`, `459edd9`) |
 | Sélectionner les **3 à 5 PDF** de sécurité (sources publiques, licences vérifiées) | ✅ 3 PDF, `docs/rag_corpus.md` (INRS en attente d'accord) | `main` (`a2a4593`) |
 | RAG : extraction PyMuPDF (page conservée) + chunking | ✅ 343 passages | `main` (`c29658c`) |
 | Interface LLM `generate(prompt)` + `FakeLLM` (C7) | ✅ `src/assistant/llm.py` | `main` (`c29658c`) |
@@ -245,7 +245,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Statut | Branche |
 |---|---|---|
-| **Livrer C1 v0** : `models/ppe_best.pt` + mAP@50 de validation | ⏳ | `feature/model-finetune` |
+| **Livrer C1 v0** : `models/ppe_best.pt` + mAP@50 de validation | ✅ test : mAP@50 0,901 (baseline 0,836) · rappel casque 0,813 (0,646) · poids partagés via Drive | `main` (`459edd9`) |
 | Évaluer la **baseline** (modèle public sans fine-tuning) : mAP@50 / mAP@50-95 par classe | ✅ test : mAP@50 0,836 · mAP@50-95 0,513 (casque 0,682), `docs/model_runs.md` | `main` (`9917a78`) |
 | Embeddings Sentence Transformers + index **ChromaDB** | ✅ mpnet multilingue, 343 passages | `main` (`3afbf61`) |
 | Génération avec citation document + page, abstention si aucun passage pertinent | ✅ testé avec `FakeLLM`, vrai LLM après le 9 | `main` (`418261b`) |
