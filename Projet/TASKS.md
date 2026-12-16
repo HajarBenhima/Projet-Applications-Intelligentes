@@ -249,7 +249,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Évaluer la **baseline** (modèle public sans fine-tuning) : mAP@50 / mAP@50-95 par classe | ✅ test : mAP@50 0,836 · mAP@50-95 0,513 (casque 0,682), `docs/model_runs.md` | `main` (`9917a78`) |
 | Embeddings Sentence Transformers + index **ChromaDB** | ✅ mpnet multilingue, 343 passages | `main` (`3afbf61`) |
 | Génération avec citation document + page, abstention si aucun passage pertinent | ✅ testé avec `FakeLLM`, vrai LLM après le 9 | `main` (`418261b`) |
-| **Livrer C5** : endpoint `/api/assistant/knowledge` | 🔄 route prête (`src/assistant/rag/api.py`), à inclure dans `main.py` | `main` (`418261b`) |
+| **Livrer C5** : endpoint `/api/assistant/knowledge` | ✅ route + reranker + `warmup()` ; reste à l'inclure dans `main.py` (Firdaous, voir C5) | `main` (`418261b`, `4d5c696`) |
 
 ### 🟩 Manal — Alertes & analyse
 
@@ -291,7 +291,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Fine-tuning final + **mAP@50 / mAP@50-95 par classe** — **C1 final** | ⏳ | `feature/model-finetune` |
 | Script d'évaluation de la conformité (écrit sur prédictions fictives, puis lancé sur le pipeline) : **Recall**, précision, F1, matrice des 3 états, taux d'incertains | ⏳ | `feature/eval-compliance` |
 | Comparaison **baseline vs approche améliorée** (objectif +5 points de Recall) | ⏳ | `feature/eval-compliance` |
-| Évaluation RAG : petit jeu de questions (dont hors corpus), passage pertinent retrouvé, citations vérifiées | 🔄 24 questions, hit@4 0,81, 0 abstention à tort ; citations à vérifier avec le vrai LLM | `main` (`1b527e4`) |
+| Évaluation RAG : petit jeu de questions (dont hors corpus), passage pertinent retrouvé, citations vérifiées | 🔄 24 questions · reranker : hit@1 0,75, hit@4 0,875, 0 abstention à tort ; citations à vérifier avec le vrai LLM | `main` (`1b527e4`, `215050f`) |
 
 ### 🟩 Manal — Temps réel
 
