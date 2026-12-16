@@ -25,17 +25,31 @@ def test_abstains_without_calling_llm_when_nothing_relevant():
     assert llm.calls == []
 
 
-def test_keeps_only_cited_sources_above_threshold():
+def test_keeps_only_cited_sources():
     llm = FakeLLM(reply="Le casque est obligatoire en cas de chute d'objets [1].")
     out = answer_question("Quand porter un casque ?", retriever=retriever, llm=llm)
     assert out["found"] is True
     assert out["sources"] == [{"document": "HSE_L25.pdf", "page": 23, "excerpt": PASSAGES[0].text}]
-    assert "Texte sans rapport" not in llm.calls[0]  # passage sous le seuil exclu du prompt
+
+
+def test_threshold_applies_to_the_question_not_to_each_passage():
+    # Le reranker peut garder un passage moins proche : la question passe le seuil
+    # grâce à son meilleur passage, et tous les passages retenus vont au LLM.
+    llm = FakeLLM()
+    answer_question("Quand porter un casque ?", retriever=retriever, llm=llm)
+    assert "Texte sans rapport" in llm.calls[0]
+    # Si le meilleur passage est sous le seuil, abstention.
+    low = [Passage("a", "x.pdf", 1, 0.40), Passage("b", "y.pdf", 2, 0.30)]
+    assert answer_question("?", retriever=lambda q, k: low, llm=llm)["found"] is False
+
+
+def test_prompt_mentions_jurisdictions_covered():
+    assert "Union européenne" in build_prompt("Q ?", PASSAGES[:1])
 
 
 def test_returns_all_used_passages_when_llm_cites_nothing():
     out = answer_question("Qui paie les EPI ?", retriever=retriever, llm=FakeLLM())
-    assert [s["page"] for s in out["sources"]] == [23, 3]
+    assert [s["page"] for s in out["sources"]] == [23, 3, 40]
 
 
 def test_llm_abstention_is_propagated():

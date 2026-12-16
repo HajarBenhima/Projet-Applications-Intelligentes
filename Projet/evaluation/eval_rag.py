@@ -38,7 +38,7 @@ def evaluate(questions: list[dict], retrieve, k: int = TOP_K, threshold: float =
     hit1 = hitk = false_abstain = false_accept = cited_ok = 0
     for q in questions:
         passages: list[Passage] = retrieve(q["question"], k)
-        top = passages[0].similarity if passages else 0.0
+        top = max((p.similarity for p in passages), default=0.0)
         accepted = top >= threshold
         counts[q["type"]] += 1
         row = {"id": q["id"], "type": q["type"], "top_similarity": round(top, 3), "accepted": accepted}

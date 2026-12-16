@@ -2,8 +2,11 @@
 
 À inclure dans l'application principale :
 
+    from src.assistant.rag.answer import warmup as rag_warmup
     from src.assistant.rag.api import router as knowledge_router
+
     app.include_router(knowledge_router)
+    rag_warmup()   # au démarrage : charge les modèles une seule fois (~20 s)
 """
 
 from __future__ import annotations
