@@ -245,7 +245,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Statut | Branche |
 |---|---|---|
-| **Livrer C1 v0** : `models/ppe_best.pt` + mAP@50 de validation | ✅ test : mAP@50 0,901 (baseline 0,836) · rappel casque 0,813 (0,646) · poids partagés via Drive | `main` (`459edd9`) |
+| **Livrer C1 v0** : `models/ppe_best.pt` + mAP@50 de validation | ✅ test : mAP@50 0,901 (baseline 0,836) · rappel casque 0,813 (0,646) · `models/ppe_best.pt` dans Git | `main` (`459edd9`) |
 | Évaluer la **baseline** (modèle public sans fine-tuning) : mAP@50 / mAP@50-95 par classe | ✅ test : mAP@50 0,836 · mAP@50-95 0,513 (casque 0,682), `docs/model_runs.md` | `main` (`9917a78`) |
 | Embeddings Sentence Transformers + index **ChromaDB** | ✅ mpnet multilingue, 343 passages | `main` (`3afbf61`) |
 | Génération avec citation document + page, abstention si aucun passage pertinent | ✅ testé avec `FakeLLM`, vrai LLM après le 9 | `main` (`418261b`) |

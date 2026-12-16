@@ -10,6 +10,8 @@ data/processed/
 data/rag_chunks.jsonl
 runs/
 models/*.pt
+# Exception : le modèle livré (C1, ~5,5 Mo) est versionné
+!models/ppe_best.pt
 models/*_openvino_*/
 *.zip
 data/rag_pdfs/

@@ -7,7 +7,7 @@
 
 ## C1 — Modèle de détection (Hajar → Manal)
 
-**Fichier livré :** `models/ppe_best.pt` (poids Ultralytics YOLO, hors Git ou via Git LFS).
+**Fichier livré :** `models/ppe_best.pt` (poids Ultralytics YOLO, ~5,5 Mo, **versionné dans Git** : un `git pull` suffit). La version en place est indiquée dans `docs/model_runs.md`.
 
 **Classes du modèle fine-tuné (ordre fixe) :**
 
