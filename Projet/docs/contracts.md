@@ -378,7 +378,26 @@ Prérequis : avoir construit l'index (`python -m training.reproduce --steps rag`
 
 ## C6 — Schéma PostgreSQL (Firdaous)
 
-_À remplir par Firdaous (`docs/database.md`)._
+Schéma complet : **`docs/database.md`** (tables, colonnes, contraintes, statistiques, conservation des images).
+
+**Six tables**, dont les colonnes reprennent les champs de C2 et C3 :
+
+| Table | Contenu | Source |
+|---|---|---|
+| `users` | Comptes (`hse` / `admin`), mot de passe chiffré | CDC §2 |
+| `zones` | Règles de zone | C3 |
+| `analysis_sessions` | Une ligne par session d'analyse, avec la copie des règles de la zone (`zone_rules`) et les comptes du résumé | C2 (résumé de session) |
+| `person_results` | État d'une personne à un instant | C2 (résultat par personne) |
+| `alerts` | Une alerte par EPI manquant, statut actuel (`pending` / `confirmed` / `rejected` / `corrected`) | C2 (événement d'alerte) |
+| `alert_validations` | Historique des décisions du responsable HSE, en ajout seul | CDC §4 et §6 |
+
+- **Confirmer** : l'EPI manque vraiment. **Rejeter** : fausse alerte, avec un motif obligatoire (`ppe_worn_not_detected`, `wrong_association`, `not_a_person`, `other`). **Corriger** : non-conformité réelle, mais mauvais EPI signalé (`corrected_ppe`).
+- Statistiques : les alertes `rejected` sont exclues, les `pending` affichées à part ; le taux de conformité exclut les incertains, affichés séparément.
+- Aucune donnée d'identité des travailleurs. Dates en UTC (`timestamptz`). Migrations avec Alembic.
+
+**Points à valider :** transmission des objets du pipeline au métier (Manal), précision des alertes à partir des rejets (Hajar), signification de « corriger » et motifs de rejet (toutes).
+
+**Livraison :** schéma le 20 déc. ; modèles SQLAlchemy et migrations ensuite (prévus fin S1, en retard).
 
 ---
 
