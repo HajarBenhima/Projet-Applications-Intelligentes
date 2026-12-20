@@ -1,0 +1,41 @@
+.page {
+  max-width: 720px;
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+
+.card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.status {
+  padding: 0.6rem 0.8rem;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.status-ok { background: #e3f6e8; color: #1e7b34; }
+.status-degraded { background: #fff4e0; color: #9a5b00; }
+.status-error { background: #fde8e8; color: #b42318; font-weight: 400; }
+
+.state-ready { color: #1e7b34; }
+.state-not_loaded { color: #9a5b00; }
+.state-error { color: #b42318; }
+
+button {
+  margin-top: 1rem;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 6px;
+  background: #1f5fbf;
+  color: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
