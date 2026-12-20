@@ -24,3 +24,12 @@ data/evidence/
 *.avi
 *.mov
 data/test_set/
+
+# Application web (React) et base de données
+web/node_modules/
+web/dist/
+web/.env.local
+
+# Journaux techniques générés au lancement (ex. OpenVINO sur GPU Intel)
+kernel.errors.txt
+*.log

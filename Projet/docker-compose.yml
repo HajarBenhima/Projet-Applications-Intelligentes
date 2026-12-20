@@ -1,0 +1,27 @@
+# Base PostgreSQL de Safety (contrat C6).
+# Lancement depuis Projet/ :  docker compose up -d
+# Arrêt :                     docker compose down        (les données sont conservées)
+# Remise à zéro :             docker compose down -v     (supprime toutes les données)
+# Les valeurs viennent du fichier .env (copier .env.example).
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: safety-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-safety}
+      POSTGRES_USER: ${POSTGRES_USER:-safety}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD dans .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - safety_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  safety_pgdata:
