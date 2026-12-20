@@ -167,7 +167,93 @@ Le pipeline vision produit trois objets JSON. Le module métier les enregistre e
 
 ## C3 — Règles de zone (Firdaous → Manal)
 
-_À remplir par Firdaous._
+Une zone est un lieu surveillé avec ses propres règles : les EPI obligatoires et les paramètres qui déclenchent une alerte. Le module métier conserve les zones dans PostgreSQL (C6). L'administrateur les gère depuis l'application. Le pipeline vision les lit pour calculer la conformité.
+
+**Format d'une zone** (mêmes champs que `config/zones_dev.yaml`) :
+
+```json
+{
+  "zone_id": "chantier",
+  "name": "Chantier - gros oeuvre",
+  "required_ppe": ["helmet", "vest"],
+  "conf_threshold": 0.40,
+  "persistence_s": 2.0,
+  "cooldown_s": 60.0,
+  "active": true,
+  "updated_at": "2026-12-20T09:15:00.000Z",
+  "updated_by": "admin"
+}
+```
+
+| Champ | Type | Rôle |
+|---|---|---|
+| `zone_id` | texte : minuscules, chiffres et `-` (2 à 32 caractères) | Identifiant unique, repris dans les alertes (C2) et le message `start` de la webcam (C4) |
+| `name` | texte (1 à 80 caractères) | Nom affiché dans l'interface |
+| `required_ppe` | liste non vide, sans doublon, parmi `helmet`, `vest` (noms des classes C1) | EPI obligatoires dans la zone |
+| `conf_threshold` | nombre strictement entre 0 et 1 | Confiance minimale d'une détection (personne ou EPI) |
+| `persistence_s` | nombre ≥ 0, en secondes | Durée de non-conformité avant une alerte (vidéo, webcam) |
+| `cooldown_s` | nombre ≥ 0, en secondes | Délai avant une nouvelle alerte pour la même personne et le même EPI |
+| `active` | booléen | Une zone inactive ne peut plus être choisie pour une nouvelle analyse |
+| `updated_at`, `updated_by` | date ISO 8601 UTC, identifiant du compte | Traçabilité de la dernière modification (création comprise) |
+
+- Les six premiers champs sont **exactement** ceux de l'objet `Zone` de `src/vision/compliance.py`. `active`, `updated_at` et `updated_by` concernent seulement le métier : le pipeline les ignore.
+- Les règles de validation reprennent celles de `Zone.from_dict` : `required_ppe` non vide et limité aux classes C1, `0 < conf_threshold < 1`, durées positives ou nulles, `zone_id` unique. Le métier ajoute seulement le format de `zone_id` et la longueur de `name`.
+
+**Règles métier** (point de vue du responsable HSE) :
+
+- **`zone_id` non modifiable** après la création : les alertes déjà enregistrées y font référence. Pour renommer une zone, on change seulement `name`.
+- **Pas de suppression définitive** d'une zone qui possède des sessions d'analyse ou des alertes : elle passe à `active = false`. L'historique et le dashboard restent intacts. Une zone jamais utilisée peut être supprimée.
+- **Règles figées par session d'analyse** : une session d'analyse (une image, une vidéo, ou une webcam entre `start` et `stop`, avec son propre `session_id` C2) garde les règles de la zone au moment de son démarrage. Une modification ne vaut que pour les sessions d'analyse suivantes. Elle ne dépend pas de la connexion de l'utilisateur : inutile de se déconnecter ou de redémarrer le serveur.
+- **Règles enregistrées avec chaque session d'analyse** : le métier conserve une copie des six champs de la zone dans la session d'analyse (C6). On sait ainsi avec quelles règles chaque alerte a été produite, même si la zone change ensuite.
+- **Aucune zone sans EPI obligatoire** : une liste vide rendrait tout le monde « conforme » sans contrôle. Elle est refusée (`422`).
+- **Plages conseillées**, affichées comme avertissement dans la page d'administration, sans bloquer l'enregistrement :
+  - `conf_threshold` entre 0,25 et 0,60 : trop haut, des EPI réellement portés ne sont plus vus ; trop bas, de fausses détections sont acceptées ;
+  - `persistence_s` entre 1 et 5 s : en dessous, les fausses alertes se multiplient ; au-delà, l'objectif d'une alerte en moins de 3 s (CDC §6) devient difficile à tenir ;
+  - `cooldown_s` d'au moins 30 s, pour éviter les alertes répétées.
+- **Deux zones au minimum** sont créées au premier démarrage, reprises de `config/zones_dev.yaml` (`chantier` et `entrepot`) : c'est le critère du CDC sur les zones aux règles différentes.
+
+**Endpoints** (`src/api/routes/zones.py`) :
+
+| Méthode | Route | Rôle requis | Entrée | Sortie |
+|---|---|---|---|---|
+| `GET` | `/api/zones` | HSE, administrateur | `?active=true` facultatif | liste des zones |
+| `GET` | `/api/zones/{zone_id}` | HSE, administrateur | — | une zone (même inactive) |
+| `POST` | `/api/zones` | administrateur | les six champs C3 (+ `active`, `true` par défaut) | `201` zone créée |
+| `PUT` | `/api/zones/{zone_id}` | administrateur | tous les champs modifiables : `name`, `required_ppe`, `conf_threshold`, `persistence_s`, `cooldown_s`, `active` | `200` zone modifiée |
+| `DELETE` | `/api/zones/{zone_id}` | administrateur | — | `204` si la zone n'a jamais été utilisée, sinon `409` (la désactiver) |
+
+- `GET /api/zones` sans filtre renvoie **toutes** les zones, inactives comprises : le dashboard doit pouvoir filtrer l'historique sur une ancienne zone. La page Analyse et la vue webcam utilisent `?active=true`.
+- `PUT` remplace la zone entière : tous les champs modifiables sont obligatoires. Un `zone_id` différent dans le corps de la requête est refusé (`422`).
+- `updated_at` et `updated_by` sont remplis par le serveur, jamais par le client.
+- Erreurs : `404` zone inconnue · `409` `zone_id` déjà pris, ou suppression d'une zone utilisée · `422` données invalides · `401` non connecté · `403` rôle insuffisant.
+- Le responsable HSE **voit** les zones mais ne les **modifie pas** (CDC §2).
+
+**Utilisation par le pipeline vision** (à l'intégration) :
+
+Le backend est unique, donc le pipeline lit les zones par un appel Python direct plutôt qu'en HTTP, comme `save_alert` proposé dans C2 :
+
+```python
+from src.business.zones import ZoneNotFound, get_zone, list_zones
+from src.vision.compliance import Zone
+
+zones = {z["zone_id"]: Zone.from_dict(z) for z in list_zones(active_only=True)}
+
+try:
+    zone = Zone.from_dict(get_zone("chantier", active_only=True))
+except ZoneNotFound:
+    ...  # 404 pour /api/analysis/*, erreur "unknown_zone" pour la webcam (C4)
+```
+
+- `list_zones(active_only=False)` renvoie une liste de `dict` au format ci-dessus ; `get_zone(zone_id, active_only=False)` renvoie un seul `dict`.
+- `ZoneNotFound` (sous-classe de `KeyError`) est levée quand la zone n'existe pas, ou quand elle est inactive avec `active_only=True`.
+- La conversion en `Zone` reste du côté vision : le métier ne dépend pas du module vision. `Zone.from_dict` ignore les champs en plus (`active`, `updated_at`, `updated_by`).
+- **Zone lue à chaque nouvelle analyse** : aujourd'hui, le service d'analyse charge les zones une seule fois au démarrage. À l'intégration, il appelle `get_zone(zone_id, active_only=True)` au début de chaque analyse image, vidéo ou webcam. Ainsi, une modification de l'administrateur est prise en compte dès la session d'analyse suivante, sans redémarrer le serveur.
+- Une zone inconnue **ou inactive** est refusée pour une nouvelle analyse, exactement comme une zone absente aujourd'hui : `404` pour `/api/analysis/*`, erreur `unknown_zone` pour la webcam (C4).
+- En attendant, `config/zones_dev.yaml` reste valable : les deux sources ont le même format.
+
+**Points à valider avec Hajar et Manal :** l'appel direct `list_zones()` / `get_zone()` à la place du fichier YAML, le refus d'une zone inactive, et la copie des règles dans chaque session d'analyse (liée à C6).
+
+**Livraison :** API zones et zones initiales fin S1 (en retard, visée le 22 déc.).
 
 ---
 
