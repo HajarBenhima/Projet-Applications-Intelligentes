@@ -249,7 +249,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Évaluer la **baseline** (modèle public sans fine-tuning) : mAP@50 / mAP@50-95 par classe | ✅ test : mAP@50 0,836 · mAP@50-95 0,513 (casque 0,682), `docs/model_runs.md` | `main` (`9917a78`) |
 | Embeddings Sentence Transformers + index **ChromaDB** | ✅ mpnet multilingue, 343 passages | `main` (`3afbf61`) |
 | Génération avec citation document + page, abstention si aucun passage pertinent | ✅ testé avec `FakeLLM`, vrai LLM après le 9 | `main` (`418261b`) |
-| **Livrer C5** : endpoint `/api/assistant/knowledge` | ✅ route + reranker + `warmup()` ; reste à l'inclure dans `main.py` (Firdaous, voir C5) | `main` (`418261b`, `4d5c696`) |
+| **Livrer C5** : endpoint `/api/assistant/knowledge` | ✅ route + reranker + `warmup()`, incluse dans `main.py` par Firdaous | `main` (`418261b`, `4d5c696`, `33aecbd`) |
 
 ### 🟩 Manal — Alertes & analyse
 
