@@ -230,7 +230,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Tâche | Statut |
 |---|---|
 | Checkpoint du mercredi 9 : valider les contrats C1 à C7 | ⏳ |
-| Choisir le **LLM** (API ou local) et le modèle d'embeddings — même LLM pour les deux assistants | ⏳ |
+| Choisir le **LLM** (API ou local) et le modèle d'embeddings — même LLM pour les deux assistants | 🔄 proposé par Hajar : `qwen3.5:4b` en local avec Ollama, sans clé (voir C7) ; embeddings `paraphrase-multilingual-mpnet-base-v2` — à confirmer par Firdaous pour le Data Assistant |
 | Définir le protocole d'annotation du jeu de test (état de référence par **situation individuelle**) | 🔄 proposé par Hajar (`docs/annotation_protocol.md`, `2819e71`), à valider le 12 |
 | Chacune filme ou photographie **sa part** du jeu de test (avec accord) — objectif total 100 situations dont 40 non conformes | ⏳ |
 | Présenter le protocole à l'encadrant | ⏳ |
@@ -248,7 +248,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | **Livrer C1 v0** : `models/ppe_best.pt` + mAP@50 de validation | ✅ test : mAP@50 0,901 (baseline 0,836) · rappel casque 0,813 (0,646) · `models/ppe_best.pt` dans Git | `main` (`459edd9`) |
 | Évaluer la **baseline** (modèle public sans fine-tuning) : mAP@50 / mAP@50-95 par classe | ✅ test : mAP@50 0,836 · mAP@50-95 0,513 (casque 0,682), `docs/model_runs.md` | `main` (`9917a78`) |
 | Embeddings Sentence Transformers + index **ChromaDB** | ✅ mpnet multilingue, 343 passages | `main` (`3afbf61`) |
-| Génération avec citation document + page, abstention si aucun passage pertinent | ✅ testé avec `FakeLLM`, vrai LLM après le 9 | `main` (`418261b`) |
+| Génération avec citation document + page, abstention si aucun passage pertinent | ✅ LLM local (Ollama, `qwen3.5:4b`) + mode extractif de secours si le LLM ne répond pas | `main` (`418261b`) |
 | **Livrer C5** : endpoint `/api/assistant/knowledge` | ✅ route + reranker + `warmup()`, incluse dans `main.py` par Firdaous | `main` (`418261b`, `4d5c696`, `33aecbd`) |
 
 ### 🟩 Manal — Alertes & analyse
@@ -291,7 +291,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Fine-tuning final + **mAP@50 / mAP@50-95 par classe** — **C1 final** | ⏳ | `feature/model-finetune` |
 | Script d'évaluation de la conformité (écrit sur prédictions fictives, puis lancé sur le pipeline) : **Recall**, précision, F1, matrice des 3 états, taux d'incertains | ⏳ | `feature/eval-compliance` |
 | Comparaison **baseline vs approche améliorée** (objectif +5 points de Recall) | ⏳ | `feature/eval-compliance` |
-| Évaluation RAG : petit jeu de questions (dont hors corpus), passage pertinent retrouvé, citations vérifiées | 🔄 24 questions · reranker : hit@1 0,75, hit@4 0,875, 0 abstention à tort ; citations à vérifier avec le vrai LLM | `main` (`1b527e4`, `215050f`) |
+| Évaluation RAG : petit jeu de questions (dont hors corpus), passage pertinent retrouvé, citations vérifiées | ✅ 24 questions · hit@1 0,75, hit@4 0,875 · avec le LLM : 13/16 réponses citent la bonne page, 0 abstention à tort, 0/8 réponse hors corpus (voir `docs/rag_corpus.md`) | `main` (`1b527e4`, `215050f`) |
 
 ### 🟩 Manal — Temps réel
 

@@ -8,17 +8,22 @@
    la question est hors corpus → abstention, sans appeler le LLM.
 4. Sinon, le LLM rédige une réponse en français à partir des seuls passages,
    en les citant [1], [2]… ; la réponse renvoie le document et la page de chaque source.
+5. Si le LLM est indisponible (Ollama arrêté, délai dépassé), mode de secours
+   extractif : on renvoie les passages les plus pertinents, cités, sans reformulation.
 """
 
 from __future__ import annotations
 
 import os
+import logging
 import re
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Callable
 
-from src.assistant.llm import LLM, get_llm
+from src.assistant.llm import LLM, LLMUnavailable, get_llm
+
+log = logging.getLogger(__name__)
 
 TOP_K = 4
 N_CANDIDATES = 20
@@ -30,11 +35,16 @@ USE_RERANK = os.getenv("SAFETY_RAG_RERANK", "1") != "0"
 MIN_SIMILARITY = float(os.getenv("SAFETY_RAG_MIN_SIMILARITY", "0.46"))
 EXCERPT_CHARS = 300
 NOT_FOUND = "Je n'ai pas trouvé cette information dans les documents indexés."
+EXTRACTIVE_K = 2
+EXTRACTIVE_INTRO = (
+    "Le modèle de langage n'est pas disponible pour le moment : "
+    "voici les passages les plus pertinents des documents."
+)
 
 PROMPT_TEMPLATE = """Tu es l'assistant documentaire de Safety, une application de suivi des équipements de protection individuelle (EPI).
 Réponds en français, uniquement à partir des passages ci-dessous. Certains passages sont en anglais : traduis l'information, sans inventer.
-Cite chaque information avec le numéro du passage entre crochets, par exemple [1].
-Les documents portent sur la réglementation de l'Union européenne, du Royaume-Uni et des États-Unis : si la question concerne un autre pays, dis que les documents indexés ne couvrent pas ce pays.
+Réponds en 2 à 5 phrases, sans introduction. Cite chaque information avec le numéro du passage entre crochets, par exemple [1].
+Les documents portent sur la réglementation de l'Union européenne, du Royaume-Uni et des États-Unis. Si la question nomme explicitement un autre pays, commence par dire que les documents indexés ne couvrent pas ce pays ; sinon, ne parle pas des pays non couverts.
 Si les passages ne permettent pas de répondre, réponds exactement : « {not_found} »
 
 Passages :
@@ -95,6 +105,12 @@ def warmup() -> None:
     embed(["warmup"])
     if USE_RERANK:
         get_reranker().predict([("warmup", "warmup")])
+    llm = get_llm()
+    if hasattr(llm, "warmup"):
+        try:
+            llm.warmup()
+        except LLMUnavailable as e:
+            log.warning("LLM indisponible au démarrage, le RAG passera en mode extractif : %s", e)
 
 
 def build_prompt(question: str, passages: list[Passage]) -> str:
@@ -104,8 +120,19 @@ def build_prompt(question: str, passages: list[Passage]) -> str:
     return PROMPT_TEMPLATE.format(not_found=NOT_FOUND, passages=numbered, question=question)
 
 
+def trim_partial_start(text: str, window: int = 150) -> str:
+    """Les passages se chevauchent et peuvent commencer au milieu d'un mot ou d'une phrase :
+    on repart du début de la phrase suivante (ou du mot suivant) quand c'est le cas."""
+    if not text or not text[0].islower():
+        return text
+    m = re.search(r"[.!?:;]\s+(?=\S)", text[:window])
+    if m:
+        return text[m.end():]
+    return text.split(" ", 1)[1] if " " in text else text
+
+
 def excerpt(text: str, limit: int = EXCERPT_CHARS) -> str:
-    text = " ".join(text.split())
+    text = trim_partial_start(" ".join(text.split()))
     return text if len(text) <= limit else text[: limit - 1].rsplit(" ", 1)[0] + "…"
 
 
@@ -117,6 +144,23 @@ def cited_indices(answer: str, n: int) -> list[int]:
         if 1 <= i <= n and i not in seen:
             seen.append(i)
     return seen
+
+
+def is_reworded_abstention(answer: str, n: int) -> bool:
+    """Le LLM reformule parfois la phrase d'abstention : sans aucune citation [n],
+    une réponse qui dit « pas trouvé » est traitée comme une abstention."""
+    return not cited_indices(answer, n) and "pas trouvé" in answer.lower()
+
+
+def source(p: Passage) -> dict:
+    return {"document": p.document, "page": p.page, "excerpt": excerpt(p.text)}
+
+
+def extractive_answer(passages: list[Passage], n: int = EXTRACTIVE_K) -> dict:
+    """Mode de secours sans LLM : les `n` meilleurs passages, numérotés comme les sources."""
+    kept = passages[:n]
+    lines = [f"[{i}] {excerpt(p.text)} ({p.document}, page {p.page})" for i, p in enumerate(kept, start=1)]
+    return {"answer": "\n\n".join([EXTRACTIVE_INTRO, *lines]), "sources": [source(p) for p in kept], "found": True}
 
 
 def answer_question(
@@ -132,14 +176,19 @@ def answer_question(
         return {"answer": NOT_FOUND, "sources": [], "found": False}
 
     llm = llm or get_llm()
-    answer = llm.generate(build_prompt(question, passages)).strip()
+    try:
+        answer = llm.generate(build_prompt(question, passages)).strip()
+    except LLMUnavailable as e:
+        log.warning("LLM indisponible, réponse extractive : %s", e)
+        return extractive_answer(passages)
     if NOT_FOUND in answer:
         return {"answer": NOT_FOUND, "sources": [], "found": False}
+    if is_reworded_abstention(answer, len(passages)):
+        # Ex. « Les documents ne couvrent pas la loi marocaine… je n'ai pas trouvé… » :
+        # on garde l'explication du LLM, sans sources.
+        return {"answer": answer, "sources": [], "found": False}
 
     # On garde les passages cités ; si le LLM n'a rien cité (ex. FakeLLM), on renvoie tous les passages utilisés.
     used = cited_indices(answer, len(passages)) or list(range(1, len(passages) + 1))
-    sources = [
-        {"document": passages[i - 1].document, "page": passages[i - 1].page, "excerpt": excerpt(passages[i - 1].text)}
-        for i in used
-    ]
+    sources = [source(passages[i - 1]) for i in used]
     return {"answer": answer, "sources": sources, "found": True}

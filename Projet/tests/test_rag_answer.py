@@ -86,3 +86,42 @@ def test_knowledge_endpoint_c5_format(monkeypatch):
 def test_knowledge_endpoint_rejects_blank_question(monkeypatch):
     r = make_client(monkeypatch).post("/api/assistant/knowledge", json={"question": "   "})
     assert r.status_code == 422
+
+
+class DownLLM:
+    def generate(self, prompt):
+        from src.assistant.llm import LLMUnavailable
+
+        raise LLMUnavailable("serveur arrêté")
+
+
+def test_falls_back_to_extractive_answer_when_llm_is_down():
+    from src.assistant.rag.answer import EXTRACTIVE_INTRO
+
+    res = answer_question("casque ?", retriever=retriever, llm=DownLLM())
+    assert res["found"] is True
+    assert res["answer"].startswith(EXTRACTIVE_INTRO)
+    assert "[1]" in res["answer"] and "[2]" in res["answer"]
+    assert [(s["document"], s["page"]) for s in res["sources"]] == [("HSE_L25.pdf", 23), ("directive.pdf", 3)]
+    assert "(HSE_L25.pdf, page 23)" in res["answer"]
+
+
+def test_extractive_mode_still_abstains_out_of_corpus():
+    res = answer_question("météo ?", retriever=lambda q, k: [Passage("x", "a.pdf", 1, 0.1)], llm=DownLLM())
+    assert res == {"answer": NOT_FOUND, "sources": [], "found": False}
+
+
+def test_excerpt_skips_partial_first_sentence():
+    from src.assistant.rag.answer import excerpt
+
+    assert excerpt("ot have to repeat it. The employer provides PPE.") == "The employer provides PPE."
+    assert excerpt("age forty lists the standards") == "forty lists the standards"
+    assert excerpt("Hard hats must be worn.") == "Hard hats must be worn."
+
+
+def test_reworded_abstention_without_citation_is_not_found():
+    text = "Les documents indexés ne couvrent pas la loi marocaine : je n'ai pas trouvé d'information."
+    res = answer_question("loi marocaine ?", retriever=retriever, llm=FakeLLM(reply=text))
+    assert res == {"answer": text, "sources": [], "found": False}
+    cited = "Le casque est obligatoire [1] ; rien n'est pas trouvé sur les gants."
+    assert answer_question("casque ?", retriever=retriever, llm=FakeLLM(reply=cited))["found"] is True

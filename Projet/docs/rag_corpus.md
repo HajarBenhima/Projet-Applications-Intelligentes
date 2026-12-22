@@ -90,3 +90,29 @@ Variantes comparées sur les 24 questions de `evaluation/rag_questions.jsonl` :
 - **Démarrage :** charger les modèles prend ~20 s ; `warmup()` (dans `answer.py`) est appelé au lancement du serveur, ensuite ~0,8 s par question.
 - Désactiver le reranker si besoin : `SAFETY_RAG_RERANK=0`.
 - ⚠️ Variante choisie sur les mêmes 24 questions que celles qui la mesurent : le gain est à confirmer sur de nouvelles questions lors de l'évaluation finale (S3).
+
+## LLM local et évaluation complète (22 décembre)
+
+**LLM retenu : `qwen3.5:4b` servi en local par Ollama** (aucune clé, aucun coût, aucune donnée envoyée à l'extérieur). Comparaison sur les mêmes questions, CPU Intel i9, température 0 :
+
+| Modèle | Temps par réponse | Observations |
+|---|---|---|
+| `qwen2.5:1.5b` | ~10 s | Réponses fausses (casque « obligatoire pour les motards ») |
+| `qwen2.5:3b` | 15–37 s | Ne cite pas toujours [n], ignore la consigne de longueur |
+| **`qwen3.5:4b`** ✅ | **~30–40 s** | Réponses courtes, citées, refuse correctement la question sur la loi marocaine |
+
+`python evaluation/eval_rag.py --with-llm` (24 questions, résultats et réponses dans `evaluation/results/rag_eval_llm.json`) :
+
+| Mesure | Recherche seule | Avec le LLM |
+|---|---|---|
+| hit@1 / hit@4 | 0,750 / 0,875 | — |
+| Abstention à tort (questions du corpus) | 0 / 16 | 0 / 16 |
+| Réponse citant une page attendue | — | **13 / 16 (0,81)** |
+| Réponse à tort (hors sujet + pièges) | 1 / 8 | **0 / 8** |
+
+- **Piège « loi marocaine » résolu :** la recherche l'accepte (similarité 0,69), mais le LLM répond que les documents ne couvrent pas le droit marocain. Comme il reformule la phrase d'abstention, une réponse **sans aucune citation** qui dit « pas trouvé » est traitée comme une abstention (`found = false`, sans sources, explication gardée).
+- **Échecs restants :** q12 et q15 viennent de la recherche (page attendue absente des 4 passages) ; pour q15, le LLM s'abstient au lieu d'inventer. Pour q13, la réponse est correcte mais cite une autre page que celle attendue.
+- **Prompt :** réponse en 2 à 5 phrases ; le pays non couvert n'est mentionné que si la question en nomme un (un exemple « Maroc » dans la consigne faisait apparaître le Maroc dans des réponses sans rapport : retiré).
+- **Mode de secours extractif :** si Ollama ne répond pas (arrêté, modèle absent, délai de 120 s dépassé), la réponse donne les 2 meilleurs extraits numérotés avec document et page, en < 1 s. Le format C5 ne change pas.
+- **Latence :** ~30–40 s par réponse sur CPU, ~2 s pour une abstention (le LLM n'est pas appelé). `warmup()` charge aussi le modèle au démarrage du serveur.
+- ⚠️ Même réserve que plus haut : 24 questions, qui ont aussi servi à régler le prompt.

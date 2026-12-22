@@ -356,6 +356,9 @@ Réponse (200) :
 - `sources` : passages réellement utilisés, avec le nom du document et la page (numérotée à partir de 1).
 - `excerpt` : court extrait (≤ 300 caractères) pour l'affichage dans la page Assistant.
 - **Abstention** : si aucun passage pertinent n'est trouvé, `found = false`, `sources = []` et `answer` = « Je n'ai pas trouvé cette information dans les documents indexés. »
+- Si le LLM explique qu'il n'a pas trouvé l'information sans citer de passage (par exemple pour la loi d'un pays non couvert), `found = false`, `sources = []` et `answer` garde son explication.
+- **Mode de secours** : si le LLM ne répond pas (Ollama arrêté, délai dépassé), `answer` commence par « Le modèle de langage n'est pas disponible pour le moment : voici les passages les plus pertinents des documents. », suivi des 2 meilleurs extraits numérotés [1], [2] ; `found = true` et `sources` contient ces 2 passages. Le format ne change pas.
+- Temps de réponse sur CPU : ~30–40 s avec le LLM local (afficher un indicateur de chargement) ; abstention et mode de secours : < 2 s.
 - Erreurs : `422` si `question` est vide.
 
 **Réponse fictive pour Firdaous :** l'exemple ci-dessus peut être copié tel quel dans `data/mock/`.
@@ -367,12 +370,12 @@ from src.assistant.rag.answer import warmup as rag_warmup
 from src.assistant.rag.api import router as knowledge_router
 
 app.include_router(knowledge_router)
-rag_warmup()   # au démarrage : charge l'index et les modèles une seule fois (~20 s), ensuite ~0,8 s par question
+rag_warmup()   # au démarrage : charge l'index, les modèles et le LLM local une seule fois
 ```
 
 Prérequis : avoir construit l'index (`python -m training.reproduce --steps rag`).
 
-**Livraison :** v1 fin S2 — ✅ route prête depuis le 16 déc. (recherche + reranker + abstention ; réponse rédigée par `FakeLLM` tant que le LLM n'est pas branché).
+**Livraison :** v1 fin S2 — ✅ route prête depuis le 16 déc., incluse dans `main.py` par Firdaous ; ✅ réponse rédigée par le LLM local (Ollama) depuis le 22 déc., avec mode extractif de secours.
 
 ---
 
@@ -408,11 +411,19 @@ Fichier : `src/assistant/llm.py`
 ```python
 from src.assistant.llm import get_llm
 
-llm = get_llm()            # FakeLLM tant que SAFETY_LLM=fake (défaut)
-text = llm.generate(prompt)  # str -> str
+from src.assistant.llm import LLMUnavailable, get_llm
+
+llm = get_llm()                  # selon SAFETY_LLM : "ollama" (application) ou "fake" (tests, défaut)
+try:
+    text = llm.generate(prompt)  # str -> str
+except LLMUnavailable:
+    ...                          # mode de secours propre à chaque assistant
 ```
 
 - Un seul point d'entrée : `generate(prompt: str) -> str`.
+- **LLM retenu : modèle local `qwen3.5:4b` servi par Ollama** (choix du 22 déc.). Aucune clé, aucun coût, aucune donnée ne sort de la machine ; fonctionne sur CPU (~30–40 s pour une réponse de quelques phrases). Comparé sur les questions du RAG à `qwen2.5:3b` (citations moins fiables) et `qwen2.5:1.5b` (réponses fausses).
+- Installation : installer Ollama, puis `ollama pull qwen3.5:4b`. Dans `.env` : `SAFETY_LLM=ollama` ; modèle, adresse et délai réglables (`SAFETY_OLLAMA_MODEL`, `SAFETY_OLLAMA_HOST`, `SAFETY_OLLAMA_TIMEOUT`).
+- Température 0, réponse limitée à 300 tokens, modèle gardé en mémoire 30 min ; `llm.warmup()` le charge au démarrage.
+- `LLMUnavailable` est levée si Ollama est arrêté, si le modèle n'est pas installé ou si le délai est dépassé. Le RAG passe alors en mode extractif (voir C5) ; le Data Assistant peut, par exemple, afficher directement le résultat de la requête.
 - `FakeLLM` : réponse déterministe, aucune clé ni réseau ; `FakeLLM(reply="...")` pour forcer une réponse dans les tests.
-- Le vrai LLM est choisi au checkpoint du 9 et branché dans `get_llm()` sans changer le code des assistants. La clé éventuelle va dans `.env` (jamais commitée).
 - Règles : aucun envoi d'image, le LLM ne décide jamais de la conformité.

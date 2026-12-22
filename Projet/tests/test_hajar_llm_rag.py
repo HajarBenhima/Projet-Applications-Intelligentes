@@ -58,3 +58,52 @@ def test_chunk_pdf_keeps_page_numbers(tmp_path):
     assert {c.page for c in chunks} == {1, 2}
     assert all(c.document == "guide.pdf" for c in chunks)
     assert "Page 2" in next(c.text for c in chunks if c.page == 2)
+
+
+def test_get_llm_ollama_and_unknown(monkeypatch):
+    from src.assistant.llm import OllamaLLM
+
+    monkeypatch.setenv("SAFETY_LLM", "ollama")
+    assert isinstance(get_llm(), OllamaLLM)
+    monkeypatch.setenv("SAFETY_LLM", "inconnu")
+    with pytest.raises(ValueError):
+        get_llm()
+
+
+def test_ollama_unreachable_raises_llm_unavailable():
+    from src.assistant.llm import LLMUnavailable, OllamaLLM
+
+    llm = OllamaLLM(host="http://127.0.0.1:9", timeout=2)
+    with pytest.raises(LLMUnavailable):
+        llm.generate("bonjour")
+
+
+def test_ollama_sends_chat_request_and_reads_reply(monkeypatch):
+    import json
+
+    import src.assistant.llm as llm_mod
+
+    sent = {}
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self, *a):
+            return json.dumps({"message": {"content": "Le casque est obligatoire [1]."}}).encode()
+
+    def fake_urlopen(request, timeout):
+        sent["url"] = request.full_url
+        sent["body"] = json.loads(request.data)
+        return Response()
+
+    monkeypatch.setattr(llm_mod.urllib.request, "urlopen", fake_urlopen)
+    reply = llm_mod.OllamaLLM(model="m", host="http://h:1/").generate("question")
+    assert reply == "Le casque est obligatoire [1]."
+    assert sent["url"] == "http://h:1/api/chat"
+    assert sent["body"]["model"] == "m" and sent["body"]["stream"] is False
+    assert sent["body"]["options"]["temperature"] == 0
+    assert sent["body"]["messages"] == [{"role": "user", "content": "question"}]

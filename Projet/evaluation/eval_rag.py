@@ -9,6 +9,8 @@ Mesures :
 - recherche : hit@1 et hit@k (une page attendue parmi les k premiers passages) ;
 - abstention : questions `in` rejetées à tort, questions `out`/`near` acceptées à tort ;
 - avec `--with-llm` : la réponse complète (C5) cite-t-elle au moins une page attendue ?
+  et, pour les questions `out`/`near` acceptées par la recherche, le LLM s'abstient-il ?
+  Les réponses sont gardées dans `evaluation/results/rag_eval_llm.json` pour relecture.
 
 Usage :
     python evaluation/eval_rag.py [--k 4] [--with-llm]
@@ -35,7 +37,7 @@ def is_expected(doc: str, page: int, expected: list[dict]) -> bool:
 def evaluate(questions: list[dict], retrieve, k: int = TOP_K, threshold: float = MIN_SIMILARITY, answer=None) -> dict:
     """`retrieve(question, k) -> list[Passage]` ; `answer(question) -> dict C5` (facultatif)."""
     details, counts = [], {"in": 0, "out": 0, "near": 0}
-    hit1 = hitk = false_abstain = false_accept = cited_ok = 0
+    hit1 = hitk = false_abstain = false_accept = cited_ok = final_accept = 0
     for q in questions:
         passages: list[Passage] = retrieve(q["question"], k)
         top = max((p.similarity for p in passages), default=0.0)
@@ -52,9 +54,14 @@ def evaluate(questions: list[dict], retrieve, k: int = TOP_K, threshold: float =
                 res = answer(q["question"])
                 ok = res["found"] and any(is_expected(s["document"], s["page"], q["expected"]) for s in res["sources"])
                 row["cited_expected_page"] = ok
+                row["answer"] = res["answer"]
                 cited_ok += ok
         else:
             false_accept += accepted
+            if answer is not None and accepted:
+                res = answer(q["question"])
+                row["answer"] = res["answer"]
+                final_accept += res["found"]
         details.append(row)
 
     n_in, n_rej = counts["in"], counts["out"] + counts["near"]
@@ -70,6 +77,9 @@ def evaluate(questions: list[dict], retrieve, k: int = TOP_K, threshold: float =
     }
     if answer is not None and n_in:
         summary["answers_citing_expected_page"] = round(cited_ok / n_in, 3)
+    if answer is not None and n_rej:
+        # Après le LLM : questions hors corpus qui reçoivent quand même une réponse (found=True).
+        summary["false_acceptance_rate_after_llm"] = round(final_accept / n_rej, 3)
     return {"summary": summary, "details": details}
 
 
@@ -83,7 +93,7 @@ def main() -> None:
 
     questions = [json.loads(l) for l in QUESTIONS.read_text(encoding="utf-8").splitlines() if l.strip()]
     result = evaluate(questions, chroma_retriever, args.k, answer=answer_question if args.with_llm else None)
-    out = Path("evaluation/results/rag_eval.json")
+    out = Path("evaluation/results/rag_eval_llm.json" if args.with_llm else "evaluation/results/rag_eval.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2, ensure_ascii=False))
     print(json.dumps(result["summary"], indent=2))
