@@ -1,6 +1,6 @@
 # Compte rendu · TP10 : MaintAI 1.0, mesuré, expliqué, documenté
 
-**Groupe :** G22  ·  **Membres :** Benhima Hajar, Ouafri Manal, Moufti Firdaous  ·  **Date :** 22 Dec 2026 6:00PM
+**Groupe :** G22  ·  **Membres :** Benhima Hajar  ·  **Date :** 22 Dec 2026 6:00PM
 
 > Remplissez chaque partie dans ce fichier, puis rendez-le avec la pull request du TP10.
 > Collez les sorties du terminal entre les lignes ``` (trois accents graves).
