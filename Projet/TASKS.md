@@ -288,9 +288,9 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Statut | Branche |
 |---|---|---|
-| Fine-tuning final + **mAP@50 / mAP@50-95 par classe** — **C1 final** | ⏳ | `feature/model-finetune` |
-| Script d'évaluation de la conformité (écrit sur prédictions fictives, puis lancé sur le pipeline) : **Recall**, précision, F1, matrice des 3 états, taux d'incertains | ⏳ | `feature/eval-compliance` |
-| Comparaison **baseline vs approche améliorée** (objectif +5 points de Recall) | ⏳ | `feature/eval-compliance` |
+| Fine-tuning final + **mAP@50 / mAP@50-95 par classe** — **C1 final** | ✅ v0 déclaré final (plafond atteint vers l'époque 40, déjà intégré par Manal) · mAP@50 0,901 · mAP@50-95 0,721 · par classe dans `docs/model_card.md` | `main` |
+| Script d'évaluation de la conformité (écrit sur prédictions fictives, puis lancé sur le pipeline) : **Recall**, précision, F1, matrice des 3 états, taux d'incertains | ✅ `evaluation/eval_compliance.py` + `evaluation/run_pipeline.py`, testés sur données fictives et essayés de bout en bout ; procédure dans `docs/compliance_eval.md` | `main` |
+| Comparaison **baseline vs approche améliorée** (objectif +5 points de Recall) | 🔄 scripts prêts, en attente du jeu de test annoté | `main` |
 | Évaluation RAG : petit jeu de questions (dont hors corpus), passage pertinent retrouvé, citations vérifiées | ✅ 24 questions · hit@1 0,75, hit@4 0,875 · avec le LLM : 13/16 réponses citent la bonne page, 0 abstention à tort, 0/8 réponse hors corpus (voir `docs/rag_corpus.md`) | `main` (`1b527e4`, `215050f`) |
 
 ### 🟩 Manal — Temps réel
@@ -320,7 +320,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Qui | Statut | Branche |
 |---|---|---|---|
-| Fiche de résultats du modèle final | Hajar | ⏳ | `feature/model-finetune` |
+| Fiche de résultats du modèle final | Hajar | ✅ `docs/model_card.md` | `main` |
 | Remplacer `zones_dev.yaml` par l'API zones et brancher le modèle final | Manal | ⏳ | `feature/integration-vision` |
 | Remplacer les fichiers fictifs par les vrais résultats C2 et la vraie réponse C5 | Firdaous | ⏳ | `feature/integration-app` |
 | Vérifier que **deux zones** aux règles différentes changent bien les résultats | Manal + Firdaous | ⏳ | — |
