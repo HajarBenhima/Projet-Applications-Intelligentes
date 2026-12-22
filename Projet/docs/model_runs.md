@@ -39,7 +39,7 @@ Personnes : YOLO11n COCO · casques et gilets : SafetyVision YOLOv8s v2 (voir `d
 | Run | Modèle | Époques | Données | mAP@50 test | mAP@50-95 test | Date | Remarque |
 |---|---|---|---|---|---|---|---|
 | essai CPU | YOLO11n | 1 | Construction-PPE | 0,47 | 0,24 | 10 déc. | Vérification de la chaîne seulement |
-| **v0** | YOLO11n | 60 | Construction-PPE (680 images) | **0,901** | **0,721** | 16 déc. | Colab T4 · meilleure époque (val) : 43 · livré comme C1 v0 → `models/ppe_best.pt` (version actuelle) |
+| **v0** | YOLO11n | 60 | Construction-PPE (680 images) | **0,901** | **0,721** | 16 déc. | Colab T4 · meilleure époque (val) : 43 · livré comme C1 v0 → `models/ppe_best.pt` · **déclaré C1 final le 22 déc.** (`docs/model_card.md`) |
 
 ## v0 — fine-tuné vs baseline (test, 200 images)
 

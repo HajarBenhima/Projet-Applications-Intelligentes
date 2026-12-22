@@ -51,7 +51,7 @@ model = YOLO(hf_hub_download("ayushgupta7777/safetyvision-yolov8", "v2/best.pt")
 
 Le script `training/baseline_predict.py` fait déjà la correspondance des classes et renvoie le format C1.
 
-**Livraisons :** v0 mi-S2 · final mi-S3.
+**Livraisons :** v0 mi-S2 · ✅ **final le 22 déc.** : v0 déclaré final, fichier inchangé (fiche : `docs/model_card.md`).
 
 ---
 
