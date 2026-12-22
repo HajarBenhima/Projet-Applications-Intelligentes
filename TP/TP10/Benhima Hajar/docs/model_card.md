@@ -1,6 +1,6 @@
 # Fiche du modèle : MaintAI, prédiction de panne
 
-Version : 1.0.0 · Date : 22/12/2026 · Équipe : [noms du groupe]
+Version : 1.0.0 · Date : 22/12/2026 · Équipe : Benhima Hajar, Ouafri Manal, Moufti Firdaous
 
 ## Ce que fait le modèle
 Le modèle reçoit un relevé de capteurs d'une machine et rend une probabilité de panne. Si elle dépasse le seuil, MaintAI lance une alerte. C'est le technicien ou le chef d'équipe qui décide d'intervenir ou non. Type de modèle : régression logistique sur variables standardisées (scikit-learn).

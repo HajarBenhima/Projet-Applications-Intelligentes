@@ -1,6 +1,6 @@
 # ADR 009 : le seuil d'alerte choisi par le coût
 
-Date : 22/12/2026 · Auteurs : [noms du groupe]
+Date : 22/12/2026 · Auteurs : Benhima Hajar, Ouafri Manal, Moufti Firdaous
 
 ## Contexte
 Le seuil 0,3 avait été choisi à l'œil au TP7. Le chef d'atelier veut moins de pannes imprévues et savoir ce que coûtent les erreurs. Une panne ratée coûte 10 000 DH, une fausse alerte 1 500 DH : les deux erreurs ne pèsent pas pareil.
