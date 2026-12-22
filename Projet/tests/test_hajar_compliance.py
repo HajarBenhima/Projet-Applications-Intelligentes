@@ -164,3 +164,32 @@ def test_eval_cli_end_to_end(tmp_path, monkeypatch, capsys):
     report = json.loads(out.read_text())
     assert report["comparison"] == {"recall_gain": 1.0, "target": 0.05, "target_met": True}
     assert "atteint" in capsys.readouterr().out
+
+
+def test_sh17_pre_annotation_rules():
+    from evaluation.prepare_sh17_test import case_of, pre_annotate
+
+    person = [0.3, 0.1, 0.6, 0.9]                       # personne vue en entier
+    helmet = ("helmet", [0.40, 0.10, 0.50, 0.18])
+    head = ("head", [0.40, 0.11, 0.50, 0.19])
+    vest = ("safety-vest", [0.32, 0.30, 0.58, 0.55])
+    low_helmet = ("helmet", [0.40, 0.80, 0.50, 0.88])  # casque tenu à la main, pas sur la tête
+    assert pre_annotate(person, [helmet, vest]) == ("worn", "worn")
+    assert pre_annotate(person, [head, vest]) == ("absent", "worn")
+    assert pre_annotate(person, [head, low_helmet]) == ("absent", "absent")
+    assert pre_annotate(person, []) == ("not_visible", "not_visible")
+    assert pre_annotate([0.3, 0.1, 0.6, 0.5], [head]) == ("absent", "not_visible")  # buste seulement
+    assert case_of("absent", "worn") == "no_helmet" and case_of("worn", "not_visible") == "uncertain"
+
+
+def test_checker_public_source_rules():
+    from evaluation.check_annotations import row_errors
+
+    row = ann("sh17_001_p1", "sh17_001.jpg", "absent", "worn")
+    row["consent"] = "public"
+    assert row_errors(row) == []
+    row["notes"] = "à vérifier ; cas proposé : no_helmet"
+    assert any("vérifiée" in e for e in row_errors(row))
+    member = ann("hajar_001_p1", "hajar_001.jpg", "worn", "worn")
+    member["consent"] = "public"
+    assert any("consent" in e for e in row_errors(member))

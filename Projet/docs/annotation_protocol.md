@@ -118,3 +118,23 @@ Le script vérifie les colonnes, les valeurs, les intervalles, l'accord, l'exist
 | **Avant le 21 déc** | Jeu de test figé : plus aucune modification après la première évaluation |
 
 Si l'objectif de 100 situations n'est pas atteint le 20, on réduit et on note le nombre réel dans le rapport (le CDC le prévoit : « à adapter aux données disponibles »).
+
+## 9. Sources publiques (proposé le 22 décembre)
+
+Sans casques ni gilets pour filmer, une partie du jeu de test vient d'un **dataset public jamais utilisé à l'entraînement**. Le CDC demande un jeu de test **indépendant annoté au niveau de la personne**, pas des images filmées par nous.
+
+**SH17** (Ahmad et al., 2024, *Journal of Safety Science and Resilience*) : photos Pexels de travailleurs, avec des boîtes `person`, `head`, `face`, `helmet`, `safety-vest`.
+
+- **Indépendant :** ni notre modèle (Construction-PPE) ni la baseline (5 datasets Roboflow, voir sa fiche Hugging Face) n'ont été entraînés dessus. SH17 ne doit donc **jamais** être ajouté à l'entraînement par la suite. Risque résiduel : une même photo Pexels pourrait se trouver dans un des datasets Roboflow de la baseline ; impossible à exclure entièrement, à mentionner dans le rapport.
+- **Autre domaine :** surtout des usines et des ateliers, alors que notre modèle a appris sur des chantiers. Le test est plus difficile, mais c'est une mesure honnête de la généralisation.
+- **Licence :** SH17 en CC BY-NC-SA 4.0 (usage académique, citation obligatoire) ; images sous licence Pexels. Les personnes photographiées ont posé pour des photos publiées librement : la colonne `consent` vaut `public`. Les sources de chaque image sont listées dans `evaluation/test_set/sources_sh17.csv` (pour l'annexe du rapport).
+
+**Préparation** (`python evaluation/prepare_sh17_test.py`) :
+
+1. les annotations du miroir Hugging Face `fathansanum/SH-17-Dataset` donnent une **pré-annotation** par personne : casque `worn` s'il est sur la tête, `absent` si la tête ou le visage est visible sans casque ; gilet `worn` s'il est sur le torse, `absent` si la personne est vue presque en entier ; sinon `not_visible` ;
+2. les **faux EPI** (casquette, bonnet, capuche ; vêtement jaune ou orange sans bandes) sont cherchés avec CLIP parmi les personnes sans casque ou sans gilet ;
+3. un tirage équilibré par cas (seed 42) est fait une seule fois ; les images originales (non déformées) sont téléchargées depuis Pexels dans `data/test_set/sh17/`, et une copie avec la boîte et les valeurs proposées dans `data/test_set/sh17_review/`.
+
+**Relecture obligatoire :** chaque ligne de `annotations_sh17.csv` est marquée « à vérifier ». Ouvrir l'image de relecture, corriger `helmet` / `vest` si besoin selon les règles du §4 (faux EPI → `absent`), puis retirer « à vérifier » des notes. `check_annotations.py` refuse le fichier tant qu'une ligne n'est pas vérifiée. La relecture se partage entre nous trois ; le contrôle croisé (§7) s'applique aussi.
+
+**Vidéos :** SH17 ne contient que des images. Pour la part vidéo (suivi, persistance des alertes), des clips libres de droits (Pexels Videos, Pixabay) peuvent être annotés selon le §6, avec `consent` = `public` et la source notée dans un `sources_<source>.csv`.

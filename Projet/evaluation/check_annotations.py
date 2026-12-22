@@ -19,7 +19,10 @@ COLUMNS = ["situation_id", "file", "source_type", "t_start_s", "t_end_s", "t_ref
            "x1", "y1", "x2", "y2", "helmet", "vest", "consent", "notes"]
 PPE = ("helmet", "vest")
 PPE_VALUES = {"worn", "absent", "not_visible"}
-ID_PATTERN = re.compile(r"^(hajar|manal|firdaous)_\d{3}_p\d+$")
+ID_PATTERN = re.compile(r"^(hajar|manal|firdaous|sh17)_\d{3}_p\d+$")
+# Sources publiques (protocole §9) : pas d'accord individuel, la licence du dataset s'applique.
+PUBLIC_SOURCES = ("sh17",)
+TO_CHECK = "à vérifier"
 FILE_EXT = {"image": {".jpg", ".jpeg", ".png"}, "video": {".mp4"}}
 ZONES_FILE = Path("config/zones_dev.yaml")
 
@@ -72,8 +75,13 @@ def row_errors(row: dict, media: Path | None = None) -> list[str]:
     for p in PPE:
         if row[p] not in PPE_VALUES:
             errs.append(f"{p} doit être worn, absent ou not_visible")
-    if row["consent"] != "yes":
+    public = row["situation_id"].startswith(PUBLIC_SOURCES)
+    if public and row["consent"] != "public":
+        errs.append("consent doit être public pour une image d'un dataset public")
+    if not public and row["consent"] != "yes":
         errs.append("consent doit être yes (accord écrit obtenu)")
+    if TO_CHECK in row["notes"]:
+        errs.append("pré-annotation pas encore vérifiée (retirer « à vérifier » des notes après relecture)")
     return errs
 
 
