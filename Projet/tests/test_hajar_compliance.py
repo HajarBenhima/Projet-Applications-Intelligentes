@@ -193,3 +193,48 @@ def test_checker_public_source_rules():
     member = ann("hajar_001_p1", "hajar_001.jpg", "worn", "worn")
     member["consent"] = "public"
     assert any("consent" in e for e in row_errors(member))
+
+
+def test_review_notes_and_selection():
+    from evaluation.review_annotations import apply_review, clean_notes, select
+
+    notes = "à vérifier ; cas proposé : no_helmet ; 3 personnes sur l'image"
+    assert clean_notes(notes, "hajar") == "cas proposé : no_helmet ; 3 personnes sur l'image ; relu : hajar"
+    assert clean_notes("cas proposé : x ; relu : manal", "hajar") == "cas proposé : x ; relu : hajar"
+    assert "boîte douteuse" in clean_notes(notes, None, doubtful=True)
+    row = ann("sh17_001_p1", "sh17_001.jpg", "worn", "worn")
+    out = apply_review({**row, "notes": notes}, "absent", "worn", "hajar")
+    assert (out["helmet"], out["vest"]) == ("absent", "worn") and "à vérifier" not in out["notes"]
+    rows = [{**row, "situation_id": f"sh17_00{i}_p1", "notes": "à vérifier" if i != 2 else "ok"} for i in (1, 2, 3)]
+    assert select(rows, None, None, include_done=False) == [0, 2]
+    assert select(rows, "sh17_002_p1", "sh17_003_p1", include_done=True) == [1, 2]
+
+
+def test_review_loop_with_simulated_keys(tmp_path, monkeypatch):
+    import cv2
+    import numpy as np
+
+    import evaluation.review_annotations as ra
+
+    media = tmp_path / "sh17"
+    media.mkdir()
+    rows = []
+    for i in (1, 2, 3):
+        cv2.imwrite(str(media / f"sh17_00{i}.jpg"), np.zeros((400, 300, 3), np.uint8))
+        r = ann(f"sh17_00{i}_p1", f"sh17_00{i}.jpg", "worn", "worn", box=[10, 10, 200, 380])
+        r["consent"], r["notes"] = "public", "à vérifier ; cas proposé : compliant"
+        rows.append(r)
+    path = tmp_path / "annotations_sh17.csv"
+    write_csv(path, rows)
+    # 1re : casque absent, gilet gardé · 2e : boîte douteuse · 3e : casque n, puis retour, puis quitter.
+    keys = iter([ord("a"), 13, ord("x"), ord("n"), ord("b"), ord("q")])
+    monkeypatch.setattr(cv2, "imshow", lambda *a: None)
+    monkeypatch.setattr(cv2, "namedWindow", lambda *a: None)
+    monkeypatch.setattr(cv2, "destroyAllWindows", lambda: None)
+    monkeypatch.setattr(cv2, "waitKey", lambda *a: next(keys, ord("q")))
+    done = ra.review(path, tmp_path, "hajar", [0, 1, 2])
+    out = ra.read_rows(path)
+    assert done == 2
+    assert (out[0]["helmet"], out[0]["vest"]) == ("absent", "worn") and out[0]["notes"].endswith("relu : hajar")
+    assert (out[1]["helmet"], out[1]["vest"]) == ("not_visible", "not_visible") and "boîte douteuse" in out[1]["notes"]
+    assert out[2]["notes"].startswith("à vérifier") and out[2]["helmet"] == "worn"  # quittée avant d'être enregistrée

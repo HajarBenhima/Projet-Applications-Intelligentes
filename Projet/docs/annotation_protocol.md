@@ -135,6 +135,8 @@ Sans casques ni gilets pour filmer, une partie du jeu de test vient d'un **datas
 2. les **faux EPI** (casquette, bonnet, capuche ; vêtement jaune ou orange sans bandes) sont cherchés avec CLIP parmi les personnes sans casque ou sans gilet ;
 3. un tirage équilibré par cas (seed 42) est fait une seule fois ; les images originales (non déformées) sont téléchargées depuis Pexels dans `data/test_set/sh17/`, et une copie avec la boîte et les valeurs proposées dans `data/test_set/sh17_review/`.
 
+**Outil de relecture :** `python evaluation/review_annotations.py evaluation/test_set/annotations_sh17.csv --reviewer <prénom> [--from sh17_001 --to sh17_024]`. Il affiche chaque image avec la boîte, demande le casque puis le gilet au clavier (`w` porté, `a` absent, `n` non visible, Entrée = garder, `x` boîte douteuse, `b` retour, `q` quitter) et enregistre chaque ligne aussitôt, en retirant « à vérifier » et en notant `relu : <prénom>`.
+
 **Relecture obligatoire :** chaque ligne de `annotations_sh17.csv` est marquée « à vérifier ». Ouvrir l'image de relecture, corriger `helmet` / `vest` si besoin selon les règles du §4 (faux EPI → `absent`), puis retirer « à vérifier » des notes. `check_annotations.py` refuse le fichier tant qu'une ligne n'est pas vérifiée. La relecture se partage entre nous trois ; le contrôle croisé (§7) s'applique aussi.
 
 **Vidéos :** SH17 ne contient que des images. Pour la part vidéo (suivi, persistance des alertes), des clips libres de droits (Pexels Videos, Pixabay) peuvent être annotés selon le §6, avec `consent` = `public` et la source notée dans un `sources_<source>.csv`.
