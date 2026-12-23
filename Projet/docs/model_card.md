@@ -14,6 +14,12 @@
 | Entrée | image BGR/RGB quelconque, redimensionnée à 640 px |
 | Sortie | liste C1 `{class, bbox: [x1, y1, x2, y2] en pixels, conf}` |
 
+## Usage prévu
+
+- **Prévu :** détecter personnes, casques de chantier et gilets haute visibilité sur des images et vidéos de chantier ou d'entrepôt, pour alimenter le contrôle de conformité de Safety (association EPI/personne, règles de zone, alertes vérifiées par un responsable HSE).
+- **Utilisateurs :** le pipeline vision de l'application ; les décisions sont relues par un humain (confirmer / rejeter / corriger).
+- **Hors usage :** sanction ou décision disciplinaire automatique ; identification des personnes ; autres EPI (gants, lunettes, harnais, chaussures) ; EPI médicaux ou de pompier ; caméras infrarouges ; personnes très éloignées (au-delà d'environ 10 m). Une absence de détection ne prouve pas l'absence d'un EPI : c'est le pipeline qui décide « non conforme » ou « incertain » selon la visibilité de la zone du corps.
+
 ## Pourquoi v0 est le modèle final
 
 - Il dépasse la baseline sur les trois classes, surtout sur le **casque** (+16,7 points de rappel), qui était son point faible.
@@ -57,6 +63,20 @@ Comparaison avec la baseline (SafetyVision YOLOv8s pour casques et gilets + YOLO
 | Temps par image (CPU i9, PyTorch) | 409 ms (2 modèles) | **121 ms** | ×3,4 plus rapide |
 
 Résultats bruts : `evaluation/results/detection_{baseline,finetuned}_test.json`.
+
+## Seuil de confiance
+
+Le modèle infère avec un seuil bas (`conf=0.10`) et c'est la **zone** qui fixe le seuil réel (`conf_threshold`, C3 ; 0,40 dans `chantier` et `entrepot`). Précision et rappel sur le test selon le seuil (IoU 0,5) :
+
+| Seuil | person P / R | helmet P / R | vest P / R |
+|---|---|---|---|
+| 0,10 | 0,843 / 0,927 | 0,759 / 0,833 | 0,858 / 0,927 |
+| 0,25 (évaluation) | 0,931 / 0,898 | 0,879 / 0,813 | 0,933 / 0,903 |
+| **0,40 (zones)** | **0,955 / 0,882** | **0,947 / 0,793** | **0,959 / 0,891** |
+| 0,50 | 0,974 / 0,869 | 0,970 / 0,765 | 0,974 / 0,888 |
+
+- **Effet sur la conformité :** un casque **raté** peut faire déclarer à tort « sans casque » (fausse alerte, que le HSE rejettera) ; un **faux** casque fait manquer une vraie non-conformité (le cas le plus grave pour le CDC). Monter le seuil réduit les faux casques (précision 0,947 à 0,40 contre 0,759 à 0,10) au prix de quelques casques ratés : 0,40 favorise donc le Recall des non-conformités.
+- Plage conseillée dans l'administration des zones : 0,25 à 0,60 (C3). Le seuil définitif sera confirmé par l'évaluation de la conformité (`docs/compliance_eval.md`).
 
 ## Utilisation
 

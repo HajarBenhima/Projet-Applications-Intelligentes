@@ -339,7 +339,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Tests pytest : format C1, RAG (extraction, citations, abstention) · script reproductible dataset → évaluation | Hajar | ✅ 40 tests (`76f95aa`, `ec74254`) · script reproductible `training/reproduce.py` (`ec74254`) |
 | Tests pytest : association, conformité, persistance, règle des images fixes · test de robustesse webcam | Manal | ⏳ |
 | Tests pytest : API métier (zones, alertes, validation, statistiques) · README d'installation et de lancement | Firdaous | ⏳ |
-| Rapport : Données, Modèle YOLO, Évaluation détection et conformité, RAG | Hajar | ⏳ |
+| Rapport : Données, Modèle YOLO, Évaluation détection et conformité, RAG | Hajar | 🔄 8 ADR (`docs/adr/` 001–008) · fiche du modèle complète (usage prévu, seuil) · route RAG documentée dans `/docs` · sections README, coût et risques prêtes (`docs/sections_hajar.md`) · chapitres à rédiger, chiffres de conformité après le contrôle croisé |
 | Rapport : Pipeline vision, Tracking, Conformité, Temps réel et performances | Manal | ⏳ |
 | Rapport : Architecture applicative, BDD, Application, Data Assistant | Firdaous | ⏳ |
 | Rapport : introduction, contexte, éthique et confidentialité, limites, conclusion | Ensemble | ⏳ |
