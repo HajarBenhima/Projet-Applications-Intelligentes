@@ -276,7 +276,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Statut |
 |---|---|
-| Chacune annote **sa part** du jeu de test au niveau de la personne, à terminer **avant le 21 déc** (sinon on réduit l'objectif et on le note) | 🔄 SH17 : 70/70 relues par Hajar le 23 déc. (chantier : 18 conformes, 48 non conformes, 4 incertains) · contrôle croisé de 10 situations à faire |
+| Chacune annote **sa part** du jeu de test au niveau de la personne, à terminer **avant le 21 déc** (sinon on réduit l'objectif et on le note) | 🔄 SH17 : 70/70 relues par Hajar le 23 déc. (chantier : 18 conformes, 48 non conformes, 4 incertains) · contrôle croisé de 10 situations fait par Firdaous le 23 déc. : état de référence 100 % d'accord en zone chantier (casque 90 %, gilet 80 %), 2 désaccords tranchés en faveur de la référence |
 
 **Livrable :** modèle v0 · pipeline complet sur image et vidéo · alertes validables dans l'app · RAG v1 cité.
 
@@ -343,7 +343,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | **Documentation de l'API** (`/docs` de FastAPI) : chaque route, ses entrées, ses réponses et ses codes d'erreur | Chacune pour ses routes | 🔄 Hajar ✅ `/api/assistant/knowledge` · Manal ⏳ `/api/analysis/*`, `/api/live/ws` · Firdaous ⏳ auth, zones, alertes… |
 | **Fiche du modèle** : usage prévu, données, mesures face à la baseline, seuil, limites | Hajar | ✅ `docs/model_card.md` |
 | **README** : installer, générer les données, entraîner, lancer, tester, dans cet ordre, **vérifié sur une machine propre** | Firdaous (sections de chacune) | 🔄 sections Hajar prêtes (`docs/sections_hajar.md`, partie A) · README à créer · test sur une machine propre à faire ensemble |
-| **Rapport final** : architecture, résultats face aux critères, limites, coût (calcul, appels au LLM), risques | Ensemble | 🔄 Hajar : coût et risques prêts (`docs/sections_hajar.md`, parties B et C), résultats détection et RAG prêts, **résultats de conformité après le contrôle croisé** · Manal ⏳ · Firdaous ⏳ |
+| **Rapport final** : architecture, résultats face aux critères, limites, coût (calcul, appels au LLM), risques | Ensemble | 🔄 Hajar : coût et risques prêts (`docs/sections_hajar.md`, parties B et C), résultats détection et RAG prêts, **résultats de conformité** (contrôle croisé fait) · Manal ⏳ · Firdaous ⏳ |
 | Slides de sa partie | Chacune | ⏳ |
 | Scénario de démo + plan B (vidéo enregistrée si la webcam échoue) + répétition | Ensemble | ⏳ |
 
