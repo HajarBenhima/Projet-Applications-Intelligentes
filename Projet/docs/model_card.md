@@ -92,7 +92,8 @@ result = model.predict(image, conf=0.10, imgsz=640, verbose=False)[0]
 ## Limites connues
 
 - **Même domaine :** le test vient du même dataset que l'entraînement. Une partie du gain en mAP@50-95 vient du style d'annotation des boîtes, pas seulement d'une meilleure détection. La baseline, elle, est évaluée hors de son domaine.
-- **Peu de données :** 680 images d'entraînement, surtout des chantiers en extérieur, de jour. Généralisation non mesurée en intérieur (entrepôt), de nuit ou sous un fort contre-jour.
-- **Faux EPI :** une casquette, un bonnet ou une veste jaune non réfléchissante peuvent être pris pour un casque ou un gilet ; ces cas sont prévus dans le jeu de test filmé.
+- **Hors domaine, le gilet ne tient pas (mesuré le 23 déc.) :** sur le jeu de test SH17 (70 situations, photos d'ateliers et de chantiers variés), le recall des non-conformités tombe à 0,708 en zone chantier contre 0,896 pour la baseline ; le casque progresse (+7,7 points) mais le gilet absent n'est retrouvé que dans 64 % des cas contre 97 % (`docs/compliance_eval.md`). Le gain en mAP sur le test du dataset ne se transpose donc pas hors domaine.
+- **Peu de données :** 680 images d'entraînement d'un seul dataset, surtout des chantiers en extérieur, de jour.
+- **Faux EPI :** un vêtement de couleur vive est souvent pris pour un gilet (polo rouge détecté à 0,81, tee-shirt orange à 0,72 sur SH17) ; un bob en tissu a été pris pour un casque. Piste : ajouter des exemples négatifs et des datasets plus variés.
 - **Petites personnes :** au-delà de ~10 m, le casque devient trop petit ; le pipeline classe alors la personne `uncertain` plutôt que non conforme.
 - **Licences :** le dataset est sous CC BY 4.0 (attribution dans le rapport). Les poids sont produits avec Ultralytics (AGPL-3.0) : usage académique dans ce projet.

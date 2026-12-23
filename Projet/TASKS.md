@@ -1,9 +1,9 @@
 # 📋 Plan de tâches — Safety (Applications Intelligentes)
 
 > **Projet :** détection et surveillance intelligente des EPI — trinôme **Benhima Hajar** + **Ouafri Manal** + **Moufti Firdaous**
-> **Durée :** ⏱️ **4 semaines**, du **lundi 7 au jeudi 31 décembre 2026** (S1 → S4). Réserver les jours de fêtes de chacune dès le premier checkpoint.
+> **Durée :** ⏱️ du **lundi 7 au samedi 26 décembre 2026**. ⚠️ **Rendu avancé au samedi 26 décembre** (annoncé par le professeur le 23 déc.) : le planning de fin est resserré ci-dessous. Réserver les jours de fêtes de chacune dès le premier checkpoint.
 > **Référence :** ce plan applique le cahier des charges (`docs/CDC-Safety.md`). En cas de doute, **le CDC fait foi**.
-> **Principe clé :** **les trois commencent le lundi 7 décembre, sans attendre personne.** Chaque piste démarre sur une brique qui ne dépend que d'elle-même, et remplace tout ce qui vient des autres par un **substitut** (modèle public, fichier fictif, faux LLM) jusqu'à la livraison réelle. Le seul moment où l'on travaille vraiment ensemble est **l'intégration, du 26 au 29 décembre**.
+> **Principe clé :** **les trois commencent le lundi 7 décembre, sans attendre personne.** Chaque piste démarre sur une brique qui ne dépend que d'elle-même, et remplace tout ce qui vient des autres par un **substitut** (modèle public, fichier fictif, faux LLM) jusqu'à la livraison réelle. Le seul moment où l'on travaille vraiment ensemble est **l'intégration, les 24 et 25 décembre**.
 > **Priorité absolue :** le MVP du CDC. Les extensions ne seront faites que s'il reste réellement du temps.
 
 ---
@@ -162,14 +162,16 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 ---
 
-## 📅 Planning sur 4 semaines (7 → 31 décembre)
+## 📅 Planning (7 → 26 décembre)
 
 | Semaine | 🟦 Hajar | 🟩 Manal | 🟪 Firdaous | 🤝 Ensemble |
 |---|---|---|---|---|
 | **S1** · 7–13 déc | Audit des datasets · modèle de baseline · split · `data.yaml` · fine-tuning v0 lancé · PDF du RAG · extraction + chunking | Détection et tracking des personnes (COCO + ByteTrack) · association EPI/personne · conformité sur `zones_dev.yaml` · vidéos de test | PostgreSQL + migrations · squelettes FastAPI et React · fichiers fictifs · comptes et rôles · zones (C3) | Brouillons des contrats (lun 7) · validation + choix du LLM (mer 9) · chacune filme sa part du jeu de test |
 | **S2** · 14–20 déc | **C1 v0** · baseline évaluée (mAP) · embeddings + ChromaDB + réponses citées · **C5** | Analyse temporelle · règle des images fixes · alertes + images justificatives · endpoints image/vidéo (**C2 v0**) · serveur WebSocket | Sessions · enregistrement des alertes · validation + historique · statistiques · pages Analyse et Alertes · requêtes du Data Assistant | Chacune annote sa part du jeu de test |
-| **S3** · 21–27 déc | Fine-tuning final (**C1**) · évaluation de la conformité · baseline vs amélioré · évaluation RAG | Composant webcam React · FPS, latence, fausses alertes/heure · stabilité du tracking | Dashboard + filtres · Data Assistant avec le LLM · page Assistant · questions test | **Intégration** (26–27 déc) |
-| **S4** · 28–31 déc | Tests · chapitres du rapport · slides | Tests · chapitres du rapport · slides | Tests · README · chapitres du rapport · slides | Fin de l'intégration (28–29) · rapport commun · démo · rendu le 31 |
+| **S3** · 21–23 déc | Fine-tuning final (**C1**) · évaluation RAG · **baseline vs amélioré** (23) · slides | Composant webcam React · FPS, latence, fausses alertes/heure · ADR 010+ · doc de ses routes | Dashboard + filtres · Data Assistant avec le LLM · page Assistant · routes zones dans `main.py` · README · ADR 020+ | Contrôle croisé du jeu de test ✅ (23) |
+| **Jeu 24** | Intégration · résultats dans le rapport | Intégration : API zones + modèle final | Intégration : vrais résultats C2/C5 dans les pages | **Intégration** : parcours de démo de bout en bout, bugs |
+| **Ven 25** | Rapport final assemblé · slides | Tests · slides | README testé sur une machine propre · slides | Répétition de la démo · plan B (vidéo enregistrée) |
+| **Sam 26** | | | | **Rendu** |
 
 ---
 
@@ -282,7 +284,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 ---
 
-## Phase 3 — Évaluation, temps réel & IA de l'app ⭐ (S3 · 21–25 déc)
+## Phase 3 — Évaluation, temps réel & IA de l'app ⭐ (21–23 déc)
 
 ### 🟦 Hajar — Évaluation
 
@@ -290,7 +292,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 |---|---|---|
 | Fine-tuning final + **mAP@50 / mAP@50-95 par classe** — **C1 final** | ✅ v0 déclaré final (plafond atteint vers l'époque 40, déjà intégré par Manal) · mAP@50 0,901 · mAP@50-95 0,721 · par classe dans `docs/model_card.md` | `main` |
 | Script d'évaluation de la conformité (écrit sur prédictions fictives, puis lancé sur le pipeline) : **Recall**, précision, F1, matrice des 3 états, taux d'incertains | ✅ `evaluation/eval_compliance.py` + `evaluation/run_pipeline.py`, testés sur données fictives et essayés de bout en bout ; procédure dans `docs/compliance_eval.md` | `main` |
-| Comparaison **baseline vs approche améliorée** (objectif +5 points de Recall) | 🔄 scripts prêts, en attente du jeu de test annoté | `main` |
+| Comparaison **baseline vs approche améliorée** (objectif +5 points de Recall) | ✅ faite le 23 déc. sur SH17 (`docs/compliance_eval.md`) : **objectif non atteint** — recall chantier 0,708 contre 0,896 pour la baseline (casque +7,7 pts, gilet −33 pts, vêtements colorés pris pour des gilets) | `main` |
 | Évaluation RAG : petit jeu de questions (dont hors corpus), passage pertinent retrouvé, citations vérifiées | ✅ 24 questions · hit@1 0,75, hit@4 0,875 · avec le LLM : 13/16 réponses citent la bonne page, 0 abstention à tort, 0/8 réponse hors corpus (voir `docs/rag_corpus.md`) | `main` (`1b527e4`, `215050f`) |
 
 ### 🟩 Manal — Temps réel
@@ -314,9 +316,9 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 ---
 
-## Phase 4 — Intégration du MVP ⭐⭐ (26–29 déc)
+## Phase 4 — Intégration du MVP ⭐⭐ (24–25 déc)
 
-> Seul moment où les trois pistes se rejoignent. Deux sessions de travail **ensemble** (26–27 et 28–29 déc). Après le 29, on ne corrige plus que des bugs.
+> Seul moment où les trois pistes se rejoignent. Travail **ensemble** le jeudi 24 (et le matin du 25). Après le 25 midi, on ne corrige plus que des bugs.
 
 | Tâche | Qui | Statut | Branche |
 |---|---|---|---|
@@ -332,7 +334,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 ---
 
-## Phase 5 — Tests, rapport & rendu (28–31 déc)
+## Phase 5 — Tests, rapport & rendu (25–26 déc)
 
 | Tâche | Qui | Statut |
 |---|---|---|
@@ -347,7 +349,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Slides de sa partie | Chacune | ⏳ |
 | Scénario de démo + plan B (vidéo enregistrée si la webcam échoue) + répétition | Ensemble | ⏳ |
 
-**Livrable :** version stable et relançable · rapport complet · démo prête · rendu le 31 décembre.
+**Livrable :** version stable et relançable · rapport complet · démo prête · **rendu le samedi 26 décembre**.
 
 ---
 
