@@ -238,3 +238,45 @@ def test_review_loop_with_simulated_keys(tmp_path, monkeypatch):
     assert (out[0]["helmet"], out[0]["vest"]) == ("absent", "worn") and out[0]["notes"].endswith("relu : hajar")
     assert (out[1]["helmet"], out[1]["vest"]) == ("not_visible", "not_visible") and "boîte douteuse" in out[1]["notes"]
     assert out[2]["notes"].startswith("à vérifier") and out[2]["helmet"] == "worn"  # quittée avant d'être enregistrée
+
+
+def test_cross_check_blind_copy_and_agreement():
+    from evaluation.cross_check import blind_copy, cohen_kappa, compare
+
+    ref = [ann(f"sh17_00{i}_p1", f"sh17_00{i}.jpg", h, v)
+           for i, (h, v) in enumerate([("worn", "worn"), ("absent", "worn"), ("worn", "absent"), ("absent", "absent")], 1)]
+    for r in ref:
+        r["notes"] = "relu : hajar ; casque de moto"
+    blind = blind_copy(ref, 3, seed=1)
+    assert len(blind) == 3 and all(b["helmet"] == "" and b["vest"] == "" and b["notes"] == "à vérifier" for b in blind)
+    with pytest.raises(ValueError):
+        compare(ref, blind, CHANTIER)
+    second = [{**r, "notes": "relu : manal"} for r in ref]
+    second[1] = {**second[1], "vest": "absent"}  # un désaccord sur le gilet
+    res = compare(ref, second, CHANTIER)
+    assert res["summary"]["helmet"] == {"agreement": 1.0, "kappa": 1.0}
+    assert res["summary"]["vest"]["agreement"] == 0.75
+    assert res["summary"]["reference_state"]["agreement"] == 1.0  # non conforme dans les deux cas
+    assert res["disagreements"] == [{"situation_id": "sh17_002_p1", "vest": ["worn", "absent"]}]
+    assert cohen_kappa(["a", "b"], ["a", "b"]) == 1.0
+
+
+def test_review_blank_values_require_a_choice(tmp_path, monkeypatch):
+    import cv2
+    import numpy as np
+
+    import evaluation.review_annotations as ra
+
+    (tmp_path / "sh17").mkdir()
+    cv2.imwrite(str(tmp_path / "sh17" / "sh17_001.jpg"), np.zeros((200, 200, 3), np.uint8))
+    r = {**ann("sh17_001_p1", "sh17_001.jpg", "", "", box=[10, 10, 150, 190]), "consent": "public", "notes": "à vérifier"}
+    path = tmp_path / "crosscheck_sh17.csv"
+    write_csv(path, [r])
+    keys = iter([13, ord("w"), 13, ord("a")])  # Entrée ignorée tant qu'aucune valeur n'est choisie
+    for name in ("imshow", "namedWindow"):
+        monkeypatch.setattr(cv2, name, lambda *a: None)
+    monkeypatch.setattr(cv2, "destroyAllWindows", lambda: None)
+    monkeypatch.setattr(cv2, "waitKey", lambda *a: next(keys, ord("q")))
+    assert ra.review(path, tmp_path, "manal", [0]) == 1
+    out = ra.read_rows(path)[0]
+    assert (out["helmet"], out["vest"], out["notes"]) == ("worn", "absent", "relu : manal")

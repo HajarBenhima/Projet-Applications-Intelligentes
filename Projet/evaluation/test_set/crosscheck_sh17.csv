@@ -1,0 +1,11 @@
+situation_id,file,source_type,t_start_s,t_end_s,t_ref_s,x1,y1,x2,y2,helmet,vest,consent,notes
+sh17_042_p1,sh17_042.jpg,image,,,,830,200,1379,898,,,public,à vérifier
+sh17_020_p1,sh17_020.jpg,image,,,,308,472,611,925,,,public,à vérifier
+sh17_051_p1,sh17_051.jpg,image,,,,123,252,1365,1065,,,public,à vérifier
+sh17_007_p1,sh17_007.jpg,image,,,,475,142,1340,870,,,public,à vérifier
+sh17_010_p1,sh17_010.jpg,image,,,,1092,85,1600,588,,,public,à vérifier
+sh17_013_p1,sh17_013.jpg,image,,,,215,520,1281,1809,,,public,à vérifier
+sh17_047_p1,sh17_047.jpg,image,,,,678,175,1106,802,,,public,à vérifier
+sh17_038_p1,sh17_038.jpg,image,,,,188,197,526,1060,,,public,à vérifier
+sh17_004_p1,sh17_004.jpg,image,,,,453,367,731,739,,,public,à vérifier
+sh17_059_p1,sh17_059.jpg,image,,,,310,110,1600,1065,,,public,à vérifier

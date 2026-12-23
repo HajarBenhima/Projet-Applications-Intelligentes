@@ -34,7 +34,7 @@ KEYS = {ord("w"): "worn", ord("a"): "absent", ord("n"): "not_visible"}
 ENTER = (13, 10)
 WINDOW = "Relecture Safety"
 MAX_SIZE = (1400, 850)  # taille maximale de l'image affichée
-FRENCH = {"worn": "porte", "absent": "absent", "not_visible": "non visible"}
+FRENCH = {"worn": "porte", "absent": "absent", "not_visible": "non visible", "": "?"}
 DOUBTFUL = "boîte douteuse"
 
 
@@ -99,7 +99,8 @@ def render(image, row: dict, step: str, helmet: str, vest: str, position: str):
                 (12, 30), font, 0.7, (255, 255, 255), 2, cv2.LINE_AA)
     question = "CASQUE sur la tete ?" if step == "helmet" else "GILET haute visibilite (bandes) ?"
     current = FRENCH[helmet if step == "helmet" else vest]
-    cv2.putText(canvas, f"{question}   w=porte  a=absent  n=non visible  Entree=garder ({current})",
+    keep = f"Entree=garder ({current})" if current != "?" else "(choisir w, a ou n)"
+    cv2.putText(canvas, f"{question}   w=porte  a=absent  n=non visible  {keep}",
                 (12, 60), font, 0.65, (0, 255, 255), 2, cv2.LINE_AA)
     cv2.putText(canvas, "x=boite douteuse   b=retour   q=quitter (deja enregistre)",
                 (12, 84), font, 0.55, (180, 180, 180), 1, cv2.LINE_AA)
@@ -116,7 +117,9 @@ def ask(image, row: dict, step: str, helmet: str, vest: str, position: str) -> s
         if key in KEYS:
             return KEYS[key]
         if key in ENTER:
-            return helmet if step == "helmet" else vest
+            current = helmet if step == "helmet" else vest
+            if current:  # contrôle croisé à l'aveugle : pas de valeur à garder
+                return current
         if key == ord("x"):
             return "doubtful"
         if key == ord("b"):

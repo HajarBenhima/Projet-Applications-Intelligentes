@@ -106,6 +106,8 @@ Le script vérifie les colonnes, les valeurs, les intervalles, l'accord, l'exist
 - Chacune relit **10 situations** annotées par une autre (Hajar → Manal, Manal → Firdaous, Firdaous → Hajar) sans voir ses valeurs, puis on compare.
 - Désaccords notés dans `notes` et tranchés à trois ; si on ne tranche pas, l'EPI concerné passe à `not_visible`.
 - Taux d'accord à indiquer dans le rapport.
+- **Outil :** `python evaluation/cross_check.py prepare <annotations>.csv --n 10` tire 10 situations et écrit `crosscheck_<source>.csv` sans valeurs ni notes ; la seconde personne l'annote avec `review_annotations.py` **sans ouvrir** le fichier de référence ni les images de relecture (qui montrent les valeurs proposées) ; `python evaluation/cross_check.py compare <annotations>.csv` donne l'accord et le kappa de Cohen par EPI et sur l'état de référence, et liste les désaccords (`evaluation/results/crosscheck_<source>.json`).
+- SH17 : tirage fait le 23 déc. (seed 7, 10 situations : 6 non conformes, 4 conformes en zone chantier).
 
 ## 8. Calendrier
 
