@@ -40,9 +40,9 @@ from src.assistant.rag.api import router as knowledge_router
 # --- Piste Firdaous : comptes et authentification, puis métier (zones C3, alertes, statistiques…) ---
 from src.api.routes.auth import router as auth_router
 from src.api.routes.users import router as users_router
+from src.api.routes.zones import router as zones_router
 from src.business.auth import require_hse, secret_key
 from src.business.db import get_engine
-# from src.api.routes.zones import router as zones_router          (à venir)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s : %(message)s")
 log = logging.getLogger("safety")
@@ -140,7 +140,7 @@ app.include_router(live_router, dependencies=HSE_ONLY)                          
 app.include_router(knowledge_router, dependencies=HSE_ONLY, responses=HSE_ERRORS)  # Hajar : /api/assistant/knowledge
 app.include_router(auth_router)                              # Firdaous : /api/auth/* (connexion)
 app.include_router(users_router)                             # Firdaous : /api/users (admin)
-# app.include_router(zones_router)                           # Firdaous : /api/zones (à venir)
+app.include_router(zones_router)                             # Firdaous : /api/zones (C3)
 
 
 @app.exception_handler(OperationalError)

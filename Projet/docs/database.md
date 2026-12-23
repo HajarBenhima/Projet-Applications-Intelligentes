@@ -206,6 +206,25 @@ Les alertes automatiques (`pending`) restent **toujours distinctes** des alertes
 
 ---
 
+## Enregistrement des objets du pipeline (C2 → C6)
+
+Module `src/business/recording.py`, appelé par le pipeline vision **par appel Python direct** (ADR 020). Les fonctions reçoivent les dictionnaires C2 tels que `VisionSession` les produit.
+
+| Moment | Appel | Effet en base |
+|---|---|---|
+| Début d'une vidéo ou d'une webcam | `start_session(session_id, source_type, zone_id, started_at, created_by=None)` | Session `processing` + copie des 6 règles C3 de la zone (`zone_rules`) |
+| Frame gardée (`out.stored`) | `record_results(out.results)` | Lignes `person_results` |
+| Alerte émise | `record_alert(alert)` | Ligne `alerts` en `pending` ; renvoie `False` si elle existait déjà |
+| Fin d'analyse | `finish_session(session.finish())` | Comptes du résumé, `ended_at`, `done` |
+| Erreur | `fail_session(session_id, message)` | `failed` + message |
+| Image fixe | `record_image_analysis(summary, results, alerts)` | Tout en **une seule transaction** |
+
+- Zone inconnue ou inactive : `ZoneNotFound` (C3). Session absente : `SessionNotFound`. Alerte non `pending`, ou d'une autre zone que sa session : `ValueError`.
+- **Idempotent** : rappeler `start_session` ou `record_alert` avec le même identifiant ne crée pas de doublon.
+- Sans session SQLAlchemy fournie (`db=`), chaque fonction ouvre la sienne et valide sa transaction.
+- Tests avec une vraie `VisionSession` : `tests/test_business_recording.py`.
+
+
 ## Points à valider avec Hajar et Manal
 
 1. **Manal** : la façon dont le pipeline transmet ses objets au métier (appel Python direct, déjà proposé dans C2). Il faut au minimum : création d'une session d'analyse, enregistrement des résultats, enregistrement d'une alerte, fin de session avec son résumé.
