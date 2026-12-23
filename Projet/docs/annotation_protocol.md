@@ -58,6 +58,7 @@ Pour chaque situation, et pour **chaque EPI** (`helmet`, `vest`), une seule vale
 Règles :
 - Casque tenu à la main ou posé au sol → `absent` (il n'est pas porté).
 - Gilet ouvert mais porté → `worn`. Gilet noué à la taille → `absent`.
+- **Gilet = vêtement haute visibilité** : fond fluo (jaune ou orange) **et** bandes réfléchissantes. Une veste de pompier, une combinaison ou une chemise sombre avec des bandes réfléchissantes est un vêtement de protection d'un autre métier, mais **pas** le gilet exigé sur un chantier → `absent`. (Règle fixée pendant la relecture du 23 décembre, voir §9.)
 - En vidéo, on note l'état **dominant** sur l'intervalle. Si on hésite entre `absent` et `not_visible`, on choisit `not_visible`.
 - **Annoter ce qu'un humain voit sur l'image, pas ce que le modèle détecte.** Ne jamais regarder les prédictions avant d'avoir annoté.
 
@@ -143,11 +144,11 @@ Sans casques ni gilets pour filmer, une partie du jeu de test vient d'un **datas
 
 **Relecture du 23 décembre (Hajar) :** 70 situations sur 70. La pré-annotation était juste pour 122 valeurs sur 140 (87 %) ; 15 situations corrigées (4 casques, 14 gilets). Les erreurs viennent surtout des tenues à bandes réfléchissantes sans fond fluo (pompiers, combinaisons, tunnel), comptées `absent`, et des personnes penchées dont la tête n'était pas trouvée. Deux candidats « faux EPI » de CLIP étaient faux (tête nue prise pour une capuche, masque de soudure pris pour un vêtement orange) ; les vrais (bob en tissu, casque de moto, gilet de sauvetage) sont notés dans `notes`. Référence en zone chantier : **18 conformes, 48 non conformes, 4 incertains** (zone entrepôt : 33 / 33 / 4). Contrôle croisé fait (voir ci-dessous).
 
-**Contrôle croisé du 23 décembre (Firdaous, à l'aveugle, 10 situations) :** accord casque 90 % (kappa 0,8), gilet 80 % (kappa 0,6), **état de référence en zone chantier 100 % (kappa 1,0)** ; en zone entrepôt 80 % (kappa 0,6). Deux désaccords, tous deux tranchés en faveur de la référence en revenant à l'image :
-- `sh17_038_p1` (casque et gilet inversés) : les valeurs de la seconde annotation (pas de casque, chemise à bandes) correspondent à l'homme de droite, pas à la personne encadrée (casque bleu, combinaison avec une seule bande sur la manche). C'est une erreur de personne, pas de jugement : on garde `worn` / `absent`.
-- `sh17_051_p1` (gilet) : veste de pompier sombre à bandes réfléchissantes, comptée comme gilet. La règle du §9 demande un fond fluo **et** des bandes : on garde `absent`.
+**Contrôle croisé du 23 décembre (Firdaous, à l'aveugle, 10 situations) :** accord casque 90 % (kappa 0,8), gilet 80 % (kappa 0,6), **état de référence en zone chantier 100 % (kappa 1,0)** ; en zone entrepôt 80 % (kappa 0,6). Deux désaccords, qui viennent de la **même hésitation** : un vêtement à bandes réfléchissantes sans fond fluo compte-t-il comme gilet ? La seconde annotatrice l'a signalé elle-même. La règle avait été fixée pendant la première relecture mais n'était pas encore écrite au §4 au moment du contrôle croisé : le désaccord vient donc du protocole, pas d'une erreur d'attention.
+- `sh17_051_p1` (gilet) : veste de pompier sombre à bandes réfléchissantes.
+- `sh17_038_p1` (gilet) : combinaison sombre avec une bande réfléchissante sur la manche. Sur cette image, le casque est aussi en désaccord (`absent` contre `worn`) alors que la personne encadrée porte un casque bleu bien visible ; sur une photo de quatre personnes, la boîte a probablement été mal repérée.
 
-Aucune valeur de référence n'a été changée. Les chiffres sont dans `evaluation/results/crosscheck_sh17.json`. Leçons pour le rapport : sur une image à plusieurs personnes, la boîte doit être bien visible pour la seconde personne ; la règle du gilet doit être relue avant d'annoter.
+Décision : on garde `absent` pour les deux gilets. La zone chantier exige un gilet haute visibilité, et c'est ce que le modèle a appris à détecter ; une veste de pompier protège, mais pour un autre risque. La règle est maintenant écrite au §4. Aucune valeur de référence n'a été changée. Les chiffres sont dans `evaluation/results/crosscheck_sh17.json`. Leçons pour le rapport : une règle décidée pendant la relecture doit être écrite dans le protocole avant le contrôle croisé ; sur une image à plusieurs personnes, la boîte doit être bien visible. Limite : les tenues à bandes sans fond fluo (pompiers, mécaniciens) sont un cas ambigu, et un autre site pourrait les accepter.
 
 **Règle retenue pendant la relecture :** un vêtement compte comme gilet seulement s'il a **à la fois un fond fluo et des bandes réfléchissantes** ; une veste jaune à bandes (livreur) compte, une tenue sombre à bandes (pompier) non.
 
