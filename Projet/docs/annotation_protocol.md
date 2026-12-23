@@ -139,4 +139,8 @@ Sans casques ni gilets pour filmer, une partie du jeu de test vient d'un **datas
 
 **Relecture obligatoire :** chaque ligne de `annotations_sh17.csv` est marquée « à vérifier ». Ouvrir l'image de relecture, corriger `helmet` / `vest` si besoin selon les règles du §4 (faux EPI → `absent`), puis retirer « à vérifier » des notes. `check_annotations.py` refuse le fichier tant qu'une ligne n'est pas vérifiée. La relecture se partage entre nous trois ; le contrôle croisé (§7) s'applique aussi.
 
+**Relecture du 23 décembre (Hajar) :** 70 situations sur 70. La pré-annotation était juste pour 122 valeurs sur 140 (87 %) ; 15 situations corrigées (4 casques, 14 gilets). Les erreurs viennent surtout des tenues à bandes réfléchissantes sans fond fluo (pompiers, combinaisons, tunnel), comptées `absent`, et des personnes penchées dont la tête n'était pas trouvée. Deux candidats « faux EPI » de CLIP étaient faux (tête nue prise pour une capuche, masque de soudure pris pour un vêtement orange) ; les vrais (bob en tissu, casque de moto, gilet de sauvetage) sont notés dans `notes`. Référence en zone chantier : **18 conformes, 48 non conformes, 4 incertains** (zone entrepôt : 33 / 33 / 4). Reste le contrôle croisé (§7) sur 10 situations.
+
+**Règle retenue pendant la relecture :** un vêtement compte comme gilet seulement s'il a **à la fois un fond fluo et des bandes réfléchissantes** ; une veste jaune à bandes (livreur) compte, une tenue sombre à bandes (pompier) non.
+
 **Vidéos :** SH17 ne contient que des images. Pour la part vidéo (suivi, persistance des alertes), des clips libres de droits (Pexels Videos, Pixabay) peuvent être annotés selon le §6, avec `consent` = `public` et la source notée dans un `sources_<source>.csv`.

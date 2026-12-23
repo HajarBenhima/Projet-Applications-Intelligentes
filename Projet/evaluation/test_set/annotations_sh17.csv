@@ -1,71 +1,71 @@
 situation_id,file,source_type,t_start_s,t_end_s,t_ref_s,x1,y1,x2,y2,helmet,vest,consent,notes
-sh17_001_p1,sh17_001.jpg,image,,,,568,1676,915,2398,worn,worn,public,à vérifier ; cas proposé : compliant
-sh17_002_p1,sh17_002.jpg,image,,,,1088,243,1376,626,worn,worn,public,"à vérifier ; cas proposé : compliant ; 9 personnes sur l'image, seule celle encadrée est annotée"
-sh17_003_p1,sh17_003.jpg,image,,,,730,283,1006,749,worn,worn,public,"à vérifier ; cas proposé : compliant ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_004_p1,sh17_004.jpg,image,,,,453,367,731,739,worn,worn,public,"à vérifier ; cas proposé : compliant ; 5 personnes sur l'image, seule celle encadrée est annotée"
-sh17_005_p1,sh17_005.jpg,image,,,,672,291,1222,1037,worn,worn,public,"à vérifier ; cas proposé : compliant ; 4 personnes sur l'image, seule celle encadrée est annotée"
-sh17_006_p1,sh17_006.jpg,image,,,,738,320,829,662,worn,worn,public,"à vérifier ; cas proposé : compliant ; 4 personnes sur l'image, seule celle encadrée est annotée"
-sh17_007_p1,sh17_007.jpg,image,,,,475,142,1340,870,worn,worn,public,à vérifier ; cas proposé : compliant
-sh17_008_p1,sh17_008.jpg,image,,,,68,949,832,2400,worn,worn,public,"à vérifier ; cas proposé : compliant ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_009_p1,sh17_009.jpg,image,,,,365,532,1185,2400,worn,worn,public,à vérifier ; cas proposé : compliant
-sh17_010_p1,sh17_010.jpg,image,,,,1092,85,1600,588,worn,worn,public,"à vérifier ; cas proposé : compliant ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_011_p1,sh17_011.jpg,image,,,,785,513,929,1003,worn,worn,public,"à vérifier ; cas proposé : compliant ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_012_p1,sh17_012.jpg,image,,,,528,354,979,1022,worn,worn,public,"à vérifier ; cas proposé : compliant ; 3 personnes sur l'image, seule celle encadrée est annotée"
-sh17_013_p1,sh17_013.jpg,image,,,,215,520,1281,1809,worn,worn,public,à vérifier ; cas proposé : compliant
-sh17_014_p1,sh17_014.jpg,image,,,,598,313,762,747,worn,worn,public,"à vérifier ; cas proposé : compliant ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_015_p1,sh17_015.jpg,image,,,,685,477,810,828,worn,worn,public,"à vérifier ; cas proposé : compliant ; 13 personnes sur l'image, seule celle encadrée est annotée"
-sh17_016_p1,sh17_016.jpg,image,,,,378,87,965,1066,worn,worn,public,à vérifier ; cas proposé : compliant
-sh17_017_p1,sh17_017.jpg,image,,,,468,941,998,2126,worn,worn,public,à vérifier ; cas proposé : compliant
-sh17_018_p1,sh17_018.jpg,image,,,,285,152,831,1066,absent,worn,public,"à vérifier ; cas proposé : no_helmet ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_019_p1,sh17_019.jpg,image,,,,380,363,1109,1064,absent,worn,public,à vérifier ; cas proposé : no_helmet
-sh17_020_p1,sh17_020.jpg,image,,,,308,472,611,925,absent,worn,public,"à vérifier ; cas proposé : no_helmet ; 4 personnes sur l'image, seule celle encadrée est annotée"
-sh17_021_p1,sh17_021.jpg,image,,,,895,112,1454,1067,absent,worn,public,"à vérifier ; cas proposé : no_helmet ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_022_p1,sh17_022.jpg,image,,,,658,477,974,878,absent,worn,public,"à vérifier ; cas proposé : no_helmet ; 3 personnes sur l'image, seule celle encadrée est annotée"
-sh17_023_p1,sh17_023.jpg,image,,,,550,101,1098,1063,absent,worn,public,à vérifier ; cas proposé : no_helmet
-sh17_024_p1,sh17_024.jpg,image,,,,235,202,1424,1066,absent,worn,public,à vérifier ; cas proposé : no_helmet
-sh17_025_p1,sh17_025.jpg,image,,,,72,391,314,905,absent,worn,public,"à vérifier ; cas proposé : no_helmet ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_026_p1,sh17_026.jpg,image,,,,702,397,886,914,absent,worn,public,"à vérifier ; cas proposé : no_helmet ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_027_p1,sh17_027.jpg,image,,,,680,348,889,926,absent,worn,public,"à vérifier ; cas proposé : no_helmet ; 6 personnes sur l'image, seule celle encadrée est annotée"
-sh17_028_p1,sh17_028.jpg,image,,,,328,245,611,689,absent,worn,public,à vérifier ; cas proposé : no_helmet
-sh17_029_p1,sh17_029.jpg,image,,,,388,262,746,686,absent,worn,public,à vérifier ; cas proposé : no_helmet
-sh17_030_p1,sh17_030.jpg,image,,,,5,50,1254,1067,worn,absent,public,à vérifier ; cas proposé : no_vest
-sh17_031_p1,sh17_031.jpg,image,,,,590,398,1265,2321,worn,absent,public,à vérifier ; cas proposé : no_vest
-sh17_032_p1,sh17_032.jpg,image,,,,482,65,1400,1067,worn,absent,public,à vérifier ; cas proposé : no_vest
-sh17_033_p1,sh17_033.jpg,image,,,,40,89,1285,1892,worn,absent,public,à vérifier ; cas proposé : no_vest
-sh17_034_p1,sh17_034.jpg,image,,,,620,89,1192,900,worn,absent,public,"à vérifier ; cas proposé : no_vest ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_035_p1,sh17_035.jpg,image,,,,410,686,988,2006,worn,absent,public,à vérifier ; cas proposé : no_vest
-sh17_036_p1,sh17_036.jpg,image,,,,475,408,1090,1067,worn,absent,public,"à vérifier ; cas proposé : no_vest ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_037_p1,sh17_037.jpg,image,,,,140,341,1425,2400,worn,absent,public,à vérifier ; cas proposé : no_vest
-sh17_038_p1,sh17_038.jpg,image,,,,188,197,526,1060,worn,absent,public,"à vérifier ; cas proposé : no_vest ; 4 personnes sur l'image, seule celle encadrée est annotée"
-sh17_039_p1,sh17_039.jpg,image,,,,778,78,1244,1019,worn,absent,public,"à vérifier ; cas proposé : no_vest ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_040_p1,sh17_040.jpg,image,,,,835,73,1511,1056,worn,absent,public,"à vérifier ; cas proposé : no_vest ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_041_p1,sh17_041.jpg,image,,,,560,302,900,1067,worn,absent,public,"à vérifier ; cas proposé : no_vest ; 4 personnes sur l'image, seule celle encadrée est annotée"
-sh17_042_p1,sh17_042.jpg,image,,,,830,200,1379,898,absent,absent,public,"à vérifier ; cas proposé : neither ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_043_p1,sh17_043.jpg,image,,,,605,92,1465,1066,absent,absent,public,à vérifier ; cas proposé : neither
-sh17_044_p1,sh17_044.jpg,image,,,,178,350,410,1066,absent,absent,public,"à vérifier ; cas proposé : neither ; 5 personnes sur l'image, seule celle encadrée est annotée"
-sh17_045_p1,sh17_045.jpg,image,,,,1282,105,1544,704,absent,absent,public,"à vérifier ; cas proposé : neither ; 5 personnes sur l'image, seule celle encadrée est annotée"
-sh17_046_p1,sh17_046.jpg,image,,,,400,0,612,674,absent,absent,public,"à vérifier ; cas proposé : neither ; 3 personnes sur l'image, seule celle encadrée est annotée"
-sh17_047_p1,sh17_047.jpg,image,,,,678,175,1106,802,absent,absent,public,"à vérifier ; cas proposé : neither ; 5 personnes sur l'image, seule celle encadrée est annotée"
-sh17_048_p1,sh17_048.jpg,image,,,,140,357,852,1920,absent,absent,public,à vérifier ; cas proposé : neither
-sh17_049_p1,sh17_049.jpg,image,,,,505,1024,1185,2383,absent,absent,public,"à vérifier ; cas proposé : neither ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_050_p1,sh17_050.jpg,image,,,,1190,247,1598,1067,absent,absent,public,"à vérifier ; cas proposé : neither ; 7 personnes sur l'image, seule celle encadrée est annotée"
-sh17_051_p1,sh17_051.jpg,image,,,,123,252,1365,1065,absent,absent,public,à vérifier ; cas proposé : neither
-sh17_052_p1,sh17_052.jpg,image,,,,80,503,569,1067,absent,not_visible,public,"à vérifier ; cas proposé : fake_helmet ; faux EPI possible (hood, CLIP 0.86) ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_053_p1,sh17_053.jpg,image,,,,642,1035,1332,2398,absent,absent,public,"à vérifier ; cas proposé : fake_helmet ; faux EPI possible (cap, CLIP 0.93) ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_054_p1,sh17_054.jpg,image,,,,562,465,807,1044,absent,worn,public,"à vérifier ; cas proposé : fake_helmet ; faux EPI possible (hood, CLIP 0.50) ; 4 personnes sur l'image, seule celle encadrée est annotée"
-sh17_055_p1,sh17_055.jpg,image,,,,760,337,970,1035,absent,absent,public,"à vérifier ; cas proposé : fake_helmet ; faux EPI possible (cap, CLIP 0.46) ; 4 personnes sur l'image, seule celle encadrée est annotée"
-sh17_056_p1,sh17_056.jpg,image,,,,870,457,1082,1066,absent,worn,public,"à vérifier ; cas proposé : fake_helmet ; faux EPI possible (hood, CLIP 0.58) ; 3 personnes sur l'image, seule celle encadrée est annotée"
-sh17_057_p1,sh17_057.jpg,image,,,,652,195,1246,759,worn,absent,public,"à vérifier ; cas proposé : fake_vest ; faux EPI possible (orange, CLIP 0.45)"
-sh17_058_p1,sh17_058.jpg,image,,,,595,640,1600,2133,worn,absent,public,"à vérifier ; cas proposé : fake_vest ; faux EPI possible (orange, CLIP 0.58)"
-sh17_059_p1,sh17_059.jpg,image,,,,310,110,1600,1065,worn,absent,public,"à vérifier ; cas proposé : fake_vest ; faux EPI possible (orange, CLIP 0.62)"
-sh17_060_p1,sh17_060.jpg,image,,,,420,280,912,1067,worn,absent,public,"à vérifier ; cas proposé : fake_vest ; faux EPI possible (yellow, CLIP 0.48) ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_061_p1,sh17_061.jpg,image,,,,638,298,1510,640,not_visible,not_visible,public,à vérifier ; cas proposé : uncertain
-sh17_062_p1,sh17_062.jpg,image,,,,1038,445,1306,912,worn,not_visible,public,"à vérifier ; cas proposé : uncertain ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_063_p1,sh17_063.jpg,image,,,,1115,343,1302,901,worn,not_visible,public,"à vérifier ; cas proposé : uncertain ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_064_p1,sh17_064.jpg,image,,,,112,297,284,751,worn,not_visible,public,"à vérifier ; cas proposé : uncertain ; 6 personnes sur l'image, seule celle encadrée est annotée"
-sh17_065_p1,sh17_065.jpg,image,,,,775,502,936,899,worn,not_visible,public,"à vérifier ; cas proposé : uncertain ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_066_p1,sh17_066.jpg,image,,,,980,65,1350,651,worn,not_visible,public,à vérifier ; cas proposé : uncertain
-sh17_067_p1,sh17_067.jpg,image,,,,705,208,1176,698,worn,not_visible,public,à vérifier ; cas proposé : uncertain
-sh17_068_p1,sh17_068.jpg,image,,,,1155,574,1600,2400,not_visible,not_visible,public,"à vérifier ; cas proposé : uncertain ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_069_p1,sh17_069.jpg,image,,,,542,367,721,693,worn,not_visible,public,"à vérifier ; cas proposé : uncertain ; 2 personnes sur l'image, seule celle encadrée est annotée"
-sh17_070_p1,sh17_070.jpg,image,,,,728,1324,1071,2308,worn,not_visible,public,"à vérifier ; cas proposé : uncertain ; 2 personnes sur l'image, seule celle encadrée est annotée"
+sh17_001_p1,sh17_001.jpg,image,,,,568,1676,915,2398,worn,worn,public,cas proposé : compliant ; relu : hajar
+sh17_002_p1,sh17_002.jpg,image,,,,1088,243,1376,626,worn,worn,public,"cas proposé : compliant ; 9 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_003_p1,sh17_003.jpg,image,,,,730,283,1006,749,worn,absent,public,"cas proposé : compliant ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar ; gilet de sauvetage, pas haute visibilité"
+sh17_004_p1,sh17_004.jpg,image,,,,453,367,731,739,worn,worn,public,"cas proposé : compliant ; 5 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_005_p1,sh17_005.jpg,image,,,,672,291,1222,1037,worn,worn,public,"cas proposé : compliant ; 4 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_006_p1,sh17_006.jpg,image,,,,738,320,829,662,worn,worn,public,"cas proposé : compliant ; 4 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_007_p1,sh17_007.jpg,image,,,,475,142,1340,870,worn,worn,public,cas proposé : compliant ; relu : hajar
+sh17_008_p1,sh17_008.jpg,image,,,,68,949,832,2400,worn,worn,public,"cas proposé : compliant ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_009_p1,sh17_009.jpg,image,,,,365,532,1185,2400,worn,worn,public,cas proposé : compliant ; relu : hajar
+sh17_010_p1,sh17_010.jpg,image,,,,1092,85,1600,588,worn,worn,public,"cas proposé : compliant ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_011_p1,sh17_011.jpg,image,,,,785,513,929,1003,worn,worn,public,"cas proposé : compliant ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_012_p1,sh17_012.jpg,image,,,,528,354,979,1022,worn,worn,public,"cas proposé : compliant ; 3 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_013_p1,sh17_013.jpg,image,,,,215,520,1281,1809,worn,worn,public,cas proposé : compliant ; relu : hajar
+sh17_014_p1,sh17_014.jpg,image,,,,598,313,762,747,worn,worn,public,"cas proposé : compliant ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_015_p1,sh17_015.jpg,image,,,,685,477,810,828,worn,worn,public,"cas proposé : compliant ; 13 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_016_p1,sh17_016.jpg,image,,,,378,87,965,1066,worn,worn,public,cas proposé : compliant ; relu : hajar
+sh17_017_p1,sh17_017.jpg,image,,,,468,941,998,2126,worn,worn,public,cas proposé : compliant ; relu : hajar
+sh17_018_p1,sh17_018.jpg,image,,,,285,152,831,1066,absent,worn,public,"cas proposé : no_helmet ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_019_p1,sh17_019.jpg,image,,,,380,363,1109,1064,absent,worn,public,cas proposé : no_helmet ; relu : hajar
+sh17_020_p1,sh17_020.jpg,image,,,,308,472,611,925,absent,worn,public,"cas proposé : no_helmet ; 4 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_021_p1,sh17_021.jpg,image,,,,895,112,1454,1067,absent,worn,public,"cas proposé : no_helmet ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_022_p1,sh17_022.jpg,image,,,,658,477,974,878,absent,worn,public,"cas proposé : no_helmet ; 3 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_023_p1,sh17_023.jpg,image,,,,550,101,1098,1063,absent,worn,public,cas proposé : no_helmet ; relu : hajar
+sh17_024_p1,sh17_024.jpg,image,,,,235,202,1424,1066,absent,worn,public,cas proposé : no_helmet ; relu : hajar
+sh17_025_p1,sh17_025.jpg,image,,,,72,391,314,905,absent,worn,public,"cas proposé : no_helmet ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_026_p1,sh17_026.jpg,image,,,,702,397,886,914,absent,worn,public,"cas proposé : no_helmet ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_027_p1,sh17_027.jpg,image,,,,680,348,889,926,absent,worn,public,"cas proposé : no_helmet ; 6 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_028_p1,sh17_028.jpg,image,,,,328,245,611,689,absent,worn,public,cas proposé : no_helmet ; relu : hajar
+sh17_029_p1,sh17_029.jpg,image,,,,388,262,746,686,absent,worn,public,cas proposé : no_helmet ; relu : hajar
+sh17_030_p1,sh17_030.jpg,image,,,,5,50,1254,1067,worn,absent,public,cas proposé : no_vest ; relu : hajar
+sh17_031_p1,sh17_031.jpg,image,,,,590,398,1265,2321,worn,absent,public,cas proposé : no_vest ; relu : hajar
+sh17_032_p1,sh17_032.jpg,image,,,,482,65,1400,1067,worn,absent,public,cas proposé : no_vest ; relu : hajar
+sh17_033_p1,sh17_033.jpg,image,,,,40,89,1285,1892,worn,absent,public,cas proposé : no_vest ; relu : hajar
+sh17_034_p1,sh17_034.jpg,image,,,,620,89,1192,900,worn,not_visible,public,"cas proposé : no_vest ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar ; photo noir et blanc, bande possible sous le foulard"
+sh17_035_p1,sh17_035.jpg,image,,,,410,686,988,2006,worn,absent,public,cas proposé : no_vest ; relu : hajar
+sh17_036_p1,sh17_036.jpg,image,,,,475,408,1090,1067,worn,worn,public,"cas proposé : no_vest ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_037_p1,sh17_037.jpg,image,,,,140,341,1425,2400,worn,absent,public,cas proposé : no_vest ; relu : hajar
+sh17_038_p1,sh17_038.jpg,image,,,,188,197,526,1060,worn,absent,public,"cas proposé : no_vest ; 4 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar ; combinaison avec bande réfléchissante sur la manche, pas de gilet haute visibilité"
+sh17_039_p1,sh17_039.jpg,image,,,,778,78,1244,1019,worn,absent,public,"cas proposé : no_vest ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_040_p1,sh17_040.jpg,image,,,,835,73,1511,1056,worn,absent,public,"cas proposé : no_vest ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_041_p1,sh17_041.jpg,image,,,,560,302,900,1067,absent,worn,public,"cas proposé : no_vest ; 4 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar ; livreur : casque de moto (faux EPI), veste jaune à bandes réfléchissantes"
+sh17_042_p1,sh17_042.jpg,image,,,,830,200,1379,898,absent,absent,public,"cas proposé : neither ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_043_p1,sh17_043.jpg,image,,,,605,92,1465,1066,absent,absent,public,"cas proposé : neither ; relu : hajar ; pompier : casque tenu sous le bras, veste à bandes réfléchissantes mais pas fluo"
+sh17_044_p1,sh17_044.jpg,image,,,,178,350,410,1066,absent,absent,public,"cas proposé : neither ; 5 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_045_p1,sh17_045.jpg,image,,,,1282,105,1544,704,absent,absent,public,"cas proposé : neither ; 5 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_046_p1,sh17_046.jpg,image,,,,400,0,612,674,not_visible,not_visible,public,"cas proposé : neither ; 3 personnes sur l'image, seule celle encadrée est annotée ; boîte douteuse ; relu : hajar"
+sh17_047_p1,sh17_047.jpg,image,,,,678,175,1106,802,absent,absent,public,"cas proposé : neither ; 5 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_048_p1,sh17_048.jpg,image,,,,140,357,852,1920,absent,absent,public,cas proposé : neither ; relu : hajar
+sh17_049_p1,sh17_049.jpg,image,,,,505,1024,1185,2383,absent,absent,public,"cas proposé : neither ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_050_p1,sh17_050.jpg,image,,,,1190,247,1598,1067,worn,absent,public,"cas proposé : neither ; 7 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar ; image floue, casque jaune bien visible"
+sh17_051_p1,sh17_051.jpg,image,,,,123,252,1365,1065,absent,absent,public,"cas proposé : neither ; relu : hajar ; pompier : casque tenu à la main, veste à bandes mais pas fluo (même personne que 043)"
+sh17_052_p1,sh17_052.jpg,image,,,,80,503,569,1067,absent,absent,public,"cas proposé : fake_helmet ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar ; tête nue, pas de capuche (CLIP s'est trompé) ; veste de travail sans bandes"
+sh17_053_p1,sh17_053.jpg,image,,,,642,1035,1332,2398,absent,absent,public,"cas proposé : fake_helmet ; faux EPI possible (cap, CLIP 0.93) ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar ; faux EPI : bob en tissu rouge au lieu d'un casque ; pull rayé, pas de gilet"
+sh17_054_p1,sh17_054.jpg,image,,,,562,465,807,1044,absent,worn,public,"cas proposé : fake_helmet ; faux EPI possible (hood, CLIP 0.50) ; 4 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_055_p1,sh17_055.jpg,image,,,,760,337,970,1035,absent,absent,public,"cas proposé : fake_helmet ; faux EPI possible (cap, CLIP 0.46) ; 4 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_056_p1,sh17_056.jpg,image,,,,870,457,1082,1066,absent,worn,public,"cas proposé : fake_helmet ; faux EPI possible (hood, CLIP 0.58) ; 3 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_057_p1,sh17_057.jpg,image,,,,652,195,1246,759,worn,absent,public,"cas proposé : fake_vest ; faux EPI possible (orange, CLIP 0.45) ; relu : hajar"
+sh17_058_p1,sh17_058.jpg,image,,,,595,640,1600,2133,worn,absent,public,"cas proposé : fake_vest ; relu : hajar ; soudeur : veste de travail bleue, pas de gilet ; l'orange vu par CLIP = masque de soudure et gants"
+sh17_059_p1,sh17_059.jpg,image,,,,310,110,1600,1065,worn,absent,public,"cas proposé : fake_vest ; faux EPI possible (orange, CLIP 0.62) ; relu : hajar"
+sh17_060_p1,sh17_060.jpg,image,,,,420,280,912,1067,worn,absent,public,"cas proposé : fake_vest ; faux EPI possible (yellow, CLIP 0.48) ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_061_p1,sh17_061.jpg,image,,,,638,298,1510,640,worn,absent,public,"cas proposé : uncertain ; relu : hajar ; posture penchée (à quatre pattes), casque jaune porté, débardeur rouge"
+sh17_062_p1,sh17_062.jpg,image,,,,1038,445,1306,912,worn,absent,public,"cas proposé : uncertain ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_063_p1,sh17_063.jpg,image,,,,1115,343,1302,901,worn,absent,public,"cas proposé : uncertain ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_064_p1,sh17_064.jpg,image,,,,112,297,284,751,worn,worn,public,"cas proposé : uncertain ; 6 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_065_p1,sh17_065.jpg,image,,,,775,502,936,899,worn,absent,public,"cas proposé : uncertain ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar ; tunnel, image sombre : tenue bordeaux à bandes réfléchissantes mais pas fluo"
+sh17_066_p1,sh17_066.jpg,image,,,,980,65,1350,651,worn,absent,public,cas proposé : uncertain ; relu : hajar
+sh17_067_p1,sh17_067.jpg,image,,,,705,208,1176,698,worn,absent,public,"cas proposé : uncertain ; relu : hajar ; découpage au chalumeau : casque blanc avec écran facial, veste verte sans bandes"
+sh17_068_p1,sh17_068.jpg,image,,,,1155,574,1600,2400,not_visible,not_visible,public,"cas proposé : uncertain ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar"
+sh17_069_p1,sh17_069.jpg,image,,,,542,367,721,693,worn,not_visible,public,"cas proposé : uncertain ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar ; personne à l'arrière-plan, très floue"
+sh17_070_p1,sh17_070.jpg,image,,,,728,1324,1071,2308,worn,absent,public,"cas proposé : uncertain ; 2 personnes sur l'image, seule celle encadrée est annotée ; relu : hajar ; salopette à bandes en bas des jambes, pas de gilet ; gilet fluo voisin à gauche (piège d'association)"

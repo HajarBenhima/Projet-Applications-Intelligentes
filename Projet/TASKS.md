@@ -232,7 +232,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Checkpoint du mercredi 9 : valider les contrats C1 à C7 | ⏳ |
 | Choisir le **LLM** (API ou local) et le modèle d'embeddings — même LLM pour les deux assistants | 🔄 proposé par Hajar : `qwen3.5:4b` en local avec Ollama, sans clé (voir C7) ; embeddings `paraphrase-multilingual-mpnet-base-v2` — à confirmer par Firdaous pour le Data Assistant |
 | Définir le protocole d'annotation du jeu de test (état de référence par **situation individuelle**) | 🔄 proposé par Hajar (`docs/annotation_protocol.md`, `2819e71`), à valider le 12 |
-| Chacune filme ou photographie **sa part** du jeu de test (avec accord) — objectif total 100 situations dont 40 non conformes | ⏳ |
+| Chacune filme ou photographie **sa part** du jeu de test (avec accord) — objectif total 100 situations dont 40 non conformes | 🔄 remplacé en partie par un dataset public (protocole §9) : 70 situations tirées de SH17 par Hajar ; vidéos publiques à choisir |
 | Présenter le protocole à l'encadrant | ⏳ |
 
 **Livrable :** dataset choisi · modèle de baseline noté · tracking + association + conformité sur personnes · BDD, comptes et zones · contrats validés.
@@ -276,7 +276,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Statut |
 |---|---|
-| Chacune annote **sa part** du jeu de test au niveau de la personne, à terminer **avant le 21 déc** (sinon on réduit l'objectif et on le note) | ⏳ |
+| Chacune annote **sa part** du jeu de test au niveau de la personne, à terminer **avant le 21 déc** (sinon on réduit l'objectif et on le note) | 🔄 SH17 : 70/70 relues par Hajar le 23 déc. (chantier : 18 conformes, 48 non conformes, 4 incertains) · contrôle croisé de 10 situations à faire |
 
 **Livrable :** modèle v0 · pipeline complet sur image et vidéo · alertes validables dans l'app · RAG v1 cité.
 
