@@ -1,9 +1,7 @@
 """Tests du schéma C6 (docs/database.md) sur un vrai PostgreSQL.
 
-Une base temporaire `safety_test_xxxxxxxx` est créée sur le serveur de DATABASE_URL,
-construite avec les migrations Alembic, puis supprimée à la fin. La base de travail
-n'est jamais touchée. Chaque test s'exécute dans une transaction annulée à la fin.
-
+Base temporaire construite avec les migrations Alembic (voir tests/pg_fixtures.py) ;
+chaque test s'exécute dans une transaction annulée à la fin.
 Ces tests sont ignorés (skip) si PostgreSQL n'est pas joignable : `docker compose up -d`.
 """
 
@@ -11,84 +9,22 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import pytest
 from alembic import command
-from alembic.config import Config
-from sqlalchemy import create_engine, inspect, select, text
-from sqlalchemy.engine import URL, make_url
-from sqlalchemy.exc import DBAPIError, IntegrityError, OperationalError
+from pg_fixtures import alembic_config, db, db_url, engine  # noqa: F401  (fixtures pytest)
+from sqlalchemy import inspect, select, text
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
-from src.business.db import database_url
 from src.business.models import Alert, AlertValidation, AnalysisSession, PersonResult, User, Zone
 
-ROOT = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 12, 20, 10, 0, tzinfo=timezone.utc)
 TABLES = {"users", "zones", "analysis_sessions", "person_results", "alerts", "alert_validations"}
 CHANTIER_RULES = {
     "zone_id": "chantier", "name": "Chantier - gros oeuvre", "required_ppe": ["helmet", "vest"],
     "conf_threshold": 0.4, "persistence_s": 2.0, "cooldown_s": 60.0,
 }
-
-
-# --- Base temporaire ---------------------------------------------------------------------
-
-
-def alembic_config(url: URL) -> Config:
-    cfg = Config(str(ROOT / "alembic.ini"))
-    cfg.set_main_option("script_location", str(ROOT / "src" / "business" / "migrations"))
-    # `%` doit être doublé dans la configuration Alembic (mot de passe avec caractères spéciaux)
-    cfg.set_main_option("sqlalchemy.url", url.render_as_string(hide_password=False).replace("%", "%%"))
-    cfg.attributes["configure_logger"] = False
-    return cfg
-
-
-@pytest.fixture(scope="module")
-def db_url():
-    try:
-        base = make_url(database_url())
-    except RuntimeError:
-        pytest.skip("DATABASE_URL non défini (copier .env.example en .env)")
-
-    admin = create_engine(base.set(database="postgres"), isolation_level="AUTOCOMMIT")
-    name = f"safety_test_{uuid.uuid4().hex[:8]}"
-    try:
-        with admin.connect() as conn:
-            conn.execute(text(f'CREATE DATABASE "{name}"'))
-    except OperationalError as exc:
-        admin.dispose()
-        pytest.skip(f"PostgreSQL injoignable ({exc.orig}) : lancer `docker compose up -d`")
-
-    url = base.set(database=name)
-    try:
-        command.upgrade(alembic_config(url), "head")
-        yield url
-    finally:
-        with admin.connect() as conn:
-            conn.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
-        admin.dispose()
-
-
-@pytest.fixture(scope="module")
-def engine(db_url):
-    eng = create_engine(db_url)
-    yield eng
-    eng.dispose()
-
-
-@pytest.fixture
-def db(engine):
-    """Session dans une transaction annulée à la fin du test : la base reste vide."""
-    with engine.connect() as conn:
-        trans = conn.begin()
-        session = Session(bind=conn, join_transaction_mode="create_savepoint")
-        try:
-            yield session
-        finally:
-            session.close()
-            trans.rollback()
 
 
 # --- Aides -------------------------------------------------------------------------------

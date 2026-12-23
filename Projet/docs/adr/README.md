@@ -22,3 +22,4 @@ Modèle : `000-modele.md`.
 | [006](006-seuil-abstention-rag.md) | Seuil d'abstention du RAG à 0,46 | Hajar | 10/12/2026 |
 | [007](007-llm-local-ollama.md) | LLM local qwen3.5:4b (Ollama) + mode extractif de secours | Hajar | 22/12/2026 |
 | [008](008-jeu-de-test-public-sh17.md) | Jeu de test indépendant tiré de SH17 | Hajar | 22/12/2026 |
+| [022](022-auth-cookie-httponly.md) | Authentification : JWT dans un cookie httpOnly, compte relu en base | Firdaous | 23/12/2026 |

@@ -30,7 +30,8 @@ def database_url() -> str:
 @lru_cache
 def get_engine() -> Engine:
     # pool_pre_ping : vérifie la connexion avant usage (base redémarrée, conteneur relancé…)
-    return create_engine(database_url(), pool_pre_ping=True)
+    # connect_timeout : une base arrêtée est signalée en 3 s au lieu de bloquer la requête
+    return create_engine(database_url(), pool_pre_ping=True, connect_args={"connect_timeout": 3})
 
 
 @lru_cache
