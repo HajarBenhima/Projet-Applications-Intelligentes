@@ -13,7 +13,8 @@ Règles :
 - RF100 `train` + `test` → notre `train`, RF100 `valid` → notre `val` ;
 - notre `test` (Construction-PPE) n'est pas touché : v1 reste comparable à v0 ;
 - toute image proche d'une image de notre test ou du jeu SH17 (`--exclude`) est
-  écartée (empreinte dHash, distance ≤ 6 bits) pour éviter une fuite.
+  écartée (empreinte dHash, distance ≤ 6 bits) pour éviter une fuite ; les deux
+  doublons SH17 connus (`KNOWN_TEST_DUPLICATES`) sont toujours écartés.
 
 Usage :
     python training/prepare_extra.py data/raw/rf100-construction-safety data/processed/safety-ppe \
@@ -35,6 +36,10 @@ TARGET_NAMES = {0: "person", 1: "helmet", 2: "vest"}
 SPLITS = {"train": "train", "test": "train", "valid": "val"}
 PREFIX = "rf100-"
 MAX_DISTANCE = 6
+# Images RF100 qui sont la même photo Pexels qu'une situation du jeu de test SH17
+# (trouvées le 24 déc. par dHash puis CLIP, vérifiées à l'œil). Écartées même sans
+# `--exclude`, car les images SH17 ne sont pas disponibles sur Colab.
+KNOWN_TEST_DUPLICATES = {"ppe_0288": "sh17_007", "ppe_0366": "sh17_050"}
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
 
 
@@ -106,7 +111,7 @@ def main() -> None:
             if not label.exists():
                 summary["missing_label"] += 1
                 continue
-            if is_near(dhash(img), references):
+            if img.stem.split("_jpg")[0] in KNOWN_TEST_DUPLICATES or is_near(dhash(img), references):
                 summary["near_duplicates_dropped"] += 1
                 continue
             text, counts = remap_label(label.read_text())

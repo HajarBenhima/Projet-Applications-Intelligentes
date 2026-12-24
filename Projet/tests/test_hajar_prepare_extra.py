@@ -57,3 +57,17 @@ def test_main_adds_splits_skips_leaks_and_keeps_test(tmp_path, monkeypatch):
     assert summary["missing_label"] == 1
     assert sorted(p.name for p in (dst / "images" / "test").iterdir()) == ["t1.jpg"]
     assert (dst / "labels" / "val" / "rf100-valid.txt").read_text() == "0 .5 .5 .3 .8\n"
+
+
+def test_known_sh17_duplicates_are_dropped_without_exclude(tmp_path, monkeypatch):
+    src, dst = tmp_path / "rf100", tmp_path / "ds"
+    make_image(dst / "images" / "test" / "t1.jpg", 9)
+    (src / "train" / "labels").mkdir(parents=True)
+    for stem, seed in (("ppe_0366_jpg.rf.abc", 1), ("ppe_0001_jpg.rf.def", 3)):
+        make_image(src / "train" / "images" / f"{stem}.jpg", seed)
+        (src / "train" / "labels" / f"{stem}.txt").write_text("3 .5 .5 .3 .8\n")
+    monkeypatch.setattr(sys, "argv", ["prepare_extra", str(src), str(dst)])
+    pe.main()
+    summary = json.loads((dst / "extra_summary.json").read_text())
+    assert summary["added"] == {"train": 1}
+    assert summary["near_duplicates_dropped"] == 1
