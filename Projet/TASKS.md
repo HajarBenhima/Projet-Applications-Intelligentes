@@ -292,7 +292,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 |---|---|---|
 | Fine-tuning final + **mAP@50 / mAP@50-95 par classe** — **C1 final** | ✅ v0 déclaré final (plafond atteint vers l'époque 40, déjà intégré par Manal) · mAP@50 0,901 · mAP@50-95 0,721 · par classe dans `docs/model_card.md` | `main` |
 | Script d'évaluation de la conformité (écrit sur prédictions fictives, puis lancé sur le pipeline) : **Recall**, précision, F1, matrice des 3 états, taux d'incertains | ✅ `evaluation/eval_compliance.py` + `evaluation/run_pipeline.py`, testés sur données fictives et essayés de bout en bout ; procédure dans `docs/compliance_eval.md` | `main` |
-| Comparaison **baseline vs approche améliorée** (objectif +5 points de Recall) | ✅ faite le 23 déc. sur SH17 (`docs/compliance_eval.md`) : **objectif non atteint** — recall chantier 0,708 contre 0,896 pour la baseline (casque +7,7 pts, gilet −33 pts, vêtements colorés pris pour des gilets) | `main` |
+| Comparaison **baseline vs approche améliorée** (objectif +5 points de Recall) | ✅ faite le 23 déc. sur SH17 (`docs/compliance_eval.md`) : **objectif non atteint** — recall chantier 0,708 contre 0,896 pour la baseline (casque +7,7 pts, gilet −33 pts, vêtements colorés pris pour des gilets) · run v1 le 24 déc. (exemples négatifs RF100) : gilet 0,818 mais casque 0,615, recall chantier 0,771, toujours sous la baseline ; non retenu | `main` |
 | Évaluation RAG : petit jeu de questions (dont hors corpus), passage pertinent retrouvé, citations vérifiées | ✅ 24 questions · hit@1 0,75, hit@4 0,875 · avec le LLM : 13/16 réponses citent la bonne page, 0 abstention à tort, 0/8 réponse hors corpus (voir `docs/rag_corpus.md`) | `main` (`1b527e4`, `215050f`) |
 
 ### 🟩 Manal — Temps réel

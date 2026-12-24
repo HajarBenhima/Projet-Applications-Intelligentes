@@ -90,8 +90,37 @@ Jeu de test : 70 situations (images publiques SH17, `docs/adr/008-jeu-de-test-pu
 - **Pourquoi l'écart avec le test du dataset** (mAP50 0,901 contre 0,836 pour la baseline) : le modèle affiné n'a vu qu'un seul dataset (Construction-PPE), où les gilets sont presque tous de vrais gilets fluo ; SH17 (photos Pexels, ateliers, pompiers, soudeurs) est hors domaine. La baseline SafetyVision a été entraînée sur cinq datasets Roboflow plus variés et généralise mieux sur le gilet.
 - **Ce que ce test ne mesure pas** : SH17 ne contient que des images fixes, donc l'analyse temporelle (le second apport de l'approche améliorée) n'intervient pas. L'écart mesuré vient uniquement du modèle.
 
+### Run v1, après l'analyse des erreurs (24 décembre)
+
+Pour corriger la confusion gilet / vêtement coloré, v1 repart de v0 et ajoute RF100 construction-safety (1 085 images, personnes en chemise ou tee-shirt de couleur sans gilet annoté ; `docs/model_runs.md`). Les 2 images RF100 identiques à des situations SH17 ont été écartées.
+
+⚠️ **v1 a été conçu après avoir vu les erreurs de v0 sur SH17.** Ses chiffres sur SH17 sont donc optimistes : ce n'est plus un test à l'aveugle. **Le résultat officiel reste celui de v0** (tableaux ci-dessus).
+
+| Zone chantier | Baseline | v0 (officiel) | v1 |
+|---|---|---|---|
+| **Recall des non-conformités** | **0,896** | 0,708 | 0,771 |
+| Précision | 0,896 | **0,919** | 0,881 |
+| F1 | **0,896** | 0,800 | 0,822 |
+| Taux d'incertains | 0,114 | 0,171 | 0,143 |
+| Recall casque absent | 0,731 | **0,808** | 0,615 |
+| Recall gilet absent | **0,970** | 0,636 | 0,818 |
+
+| Zone entrepôt | Baseline | v0 (officiel) | v1 |
+|---|---|---|---|
+| **Recall des non-conformités** | **0,970** | 0,636 | 0,818 |
+| Précision | **0,865** | 0,840 | 0,818 |
+| F1 | **0,914** | 0,724 | 0,818 |
+
+Sur le test du dataset (200 images Construction-PPE), v1 reste au niveau de v0 : mAP50 0,898 contre 0,901, mAP50-95 0,707 contre 0,721 (`evaluation/results/detection_v1_test.json`).
+
+**Lecture :**
+- Les exemples négatifs marchent pour le **gilet** : +18 points de recall par rapport à v0 (0,636 → 0,818), sans perte sur le test du dataset.
+- Mais le **casque recule** (0,808 → 0,615) : v1 voit plus souvent un casque là où il n'y en a pas. C'est un nouvel effet de bord des données ajoutées, à analyser.
+- **Ni v0 ni v1 n'atteignent la baseline sur SH17.** L'objectif de +5 points de Recall n'est pas atteint.
+- v1 n'est pas retenu comme C1 : son gain est mesuré sur un jeu déjà consulté, et il dégrade le casque.
+
 ### Ce qu'on en fait
 
 - Les seuils n'ont pas été réglés sur ce jeu de test (ce serait tricher). Les chiffres ci-dessus sont ceux du rapport.
-- Piste d'amélioration, non réalisée faute de temps (rendu le 26 décembre) : ré-entraîner avec des datasets plus variés (ceux de SafetyVision) et des exemples négatifs de vêtements colorés, puis mesurer sur un **nouveau** jeu de test, pas sur SH17 qui a déjà servi.
+- Piste d'amélioration en partie testée (v1 ci-dessus) : les exemples négatifs corrigent une partie du gilet. La suite serait d'équilibrer les données pour ne pas perdre le casque, puis de mesurer sur un **nouveau** jeu de test, pas sur SH17 qui a déjà servi.
 - Pour la démo et l'application, le choix du modèle se discute : le modèle affiné est meilleur sur le casque et plus rapide sur CPU (121 ms contre 409 ms), la baseline est meilleure sur le gilet hors domaine.

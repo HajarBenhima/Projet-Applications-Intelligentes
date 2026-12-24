@@ -40,7 +40,7 @@ Personnes : YOLO11n COCO · casques et gilets : SafetyVision YOLOv8s v2 (voir `d
 |---|---|---|---|---|---|---|---|
 | essai CPU | YOLO11n | 1 | Construction-PPE | 0,47 | 0,24 | 10 déc. | Vérification de la chaîne seulement |
 | **v0** | YOLO11n | 60 | Construction-PPE (680 images) | **0,901** | **0,721** | 16 déc. | Colab T4 · meilleure époque (val) : 43 · livré comme C1 v0 → `models/ppe_best.pt` · **déclaré C1 final le 22 déc.** (`docs/model_card.md`) |
-| v1 | YOLO11n, repart de v0 | 40 | Construction-PPE + RF100 construction-safety (1 206 images, CC BY 4.0) | à mesurer | — | 24 déc. | Lancé après l'analyse des erreurs sur SH17 (vêtements colorés pris pour des gilets, `docs/compliance_eval.md`) · `notebooks/finetune_yolo_v1_colab.ipynb` · données : `training/prepare_extra.py` (1 085 images ajoutées au train, 119 au val ; 2 images RF100 écartées car ce sont les mêmes photos que `sh17_007` et `sh17_050` du jeu de test, trouvées par dHash + CLIP sur les 1 206 images) |
+| v1 | YOLO11n, repart de v0 | 40 | Construction-PPE + RF100 construction-safety (1 206 images, CC BY 4.0) | 0,898 | 0,707 | 24 déc. | **Non retenu comme C1** : sur SH17, recall gilet 0,636 → 0,818 mais casque 0,808 → 0,615 ; mesuré sur un jeu déjà consulté (`docs/compliance_eval.md`) · Lancé après l'analyse des erreurs sur SH17 (vêtements colorés pris pour des gilets, `docs/compliance_eval.md`) · `notebooks/finetune_yolo_v1_colab.ipynb` · données : `training/prepare_extra.py` (1 085 images ajoutées au train, 119 au val ; 2 images RF100 écartées car ce sont les mêmes photos que `sh17_007` et `sh17_050` du jeu de test, trouvées par dHash + CLIP sur les 1 206 images) |
 
 ## v0 — fine-tuné vs baseline (test, 200 images)
 
