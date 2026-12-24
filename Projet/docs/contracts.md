@@ -253,7 +253,7 @@ except ZoneNotFound:
 
 **Points à valider avec Hajar et Manal :** l'appel direct `list_zones()` / `get_zone()` à la place du fichier YAML, le refus d'une zone inactive, et la copie des règles dans chaque session d'analyse (liée à C6).
 
-**Livraison :** API zones et zones initiales fin S1 (en retard, visée le 22 déc.).
+**Livraison :** ✅ 23 déc. — `src/business/zones.py` (fonctions pour le pipeline), `src/api/routes/zones.py` (API), zones initiales par la migration `0002`. Tests : `tests/test_business_zones.py`.
 
 ---
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { API_URL, getHealth } from "./api/client";
+import { getHealth } from "./api/client";
 import "./App.css";
 
 const LABELS = { ready: "prêt", not_loaded: "non chargé", error: "erreur" };
@@ -50,8 +50,8 @@ export default function App() {
 
         {error && (
           <p className="status status-error">
-            API injoignable ({error}). Vérifiez que le serveur tourne : <code>uvicorn src.api.main:app</code> sur{" "}
-            <code>{API_URL}</code>.
+            API injoignable ({error}). Vérifiez que le serveur tourne : <code>uvicorn src.api.main:app --reload</code>
+            (port 8000).
           </p>
         )}
 

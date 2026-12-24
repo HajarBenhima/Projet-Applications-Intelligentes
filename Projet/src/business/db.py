@@ -30,11 +30,13 @@ def database_url() -> str:
 @lru_cache
 def get_engine() -> Engine:
     # pool_pre_ping : vérifie la connexion avant usage (base redémarrée, conteneur relancé…)
-    return create_engine(database_url(), pool_pre_ping=True)
+    # connect_timeout : une base arrêtée est signalée en 3 s au lieu de bloquer la requête
+    return create_engine(database_url(), pool_pre_ping=True, connect_args={"connect_timeout": 3})
 
 
 @lru_cache
-def _session_factory() -> sessionmaker[Session]:
+def session_factory() -> sessionmaker[Session]:
+    """Fabrique de sessions SQLAlchemy (pour les fonctions appelées hors d'une requête, ex. le pipeline)."""
     return sessionmaker(bind=get_engine(), expire_on_commit=False)
 
 
@@ -44,5 +46,5 @@ def get_db() -> Iterator[Session]:
     (« Session » désigne ici une connexion de travail à la base, à ne pas confondre
     avec une session d'analyse.)
     """
-    with _session_factory()() as db:
+    with session_factory()() as db:
         yield db
