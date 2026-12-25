@@ -163,18 +163,26 @@ def test_fausses_alertes_par_motif_et_zone(db, data):
     ]
 
 
-def test_evolution_par_jour_au_fuseau_du_maroc(db, data):
-    # A4, A5, A6 à 23:30 UTC le 21/12 = 00:30 le 22/12 à Casablanca (UTC+1)
+def test_evolution_par_jour_au_maroc(db, data):
+    # Le Maroc est à UTC+0 depuis le 20/09/2026 : A4, A5, A6 (23:30 UTC le 21/12) restent le 21/12
     assert stats.alerts_per_day(db, ALL) == [
         {"day": "2026-12-20", "total": 3, "validated": 2, "pending": 0, "rejected": 1},
-        {"day": "2026-12-21", "total": 2, "validated": 1, "pending": 0, "rejected": 1},
-        {"day": "2026-12-22", "total": 3, "validated": 1, "pending": 2, "rejected": 0},
+        {"day": "2026-12-21", "total": 5, "validated": 2, "pending": 2, "rejected": 1},
     ]
 
 
+def test_evolution_par_jour_regles_historiques_du_maroc(db, data):
+    # Avant le 20/09/2026, le Maroc était à UTC+1 : 23:30 UTC le 10/07 = 00:30 le 11/07.
+    # Vérifie que la base de fuseaux à jour (paquet tzdata) est utilisée, pas celle du système ou de PostgreSQL.
+    alert(db, data["s1"], "chantier", 9, "helmet", datetime(2026, 7, 10, 23, 30, tzinfo=timezone.utc))
+    assert stats.alerts_per_day(db, ALL)[0] == {"day": "2026-07-11", "total": 1, "validated": 0, "pending": 1,
+                                                 "rejected": 0}
+
+
 def test_evolution_par_jour_fuseau_reglable(db, data, monkeypatch):
-    monkeypatch.setenv("SAFETY_TIMEZONE", "UTC")
-    assert [d["day"] for d in stats.alerts_per_day(db, ALL)] == ["2026-12-20", "2026-12-21"]
+    monkeypatch.setenv("SAFETY_TIMEZONE", "Europe/Paris")       # UTC+1 en hiver
+    assert [(d["day"], d["total"]) for d in stats.alerts_per_day(db, ALL)] == [
+        ("2026-12-20", 3), ("2026-12-21", 2), ("2026-12-22", 3)]
 
 
 def test_comparaison_des_zones(db, data):
@@ -246,7 +254,7 @@ def test_route_dashboard(client, data):
     body = client.get("/api/stats").json()
     assert body["people"]["persons"] == 15 and body["alerts"]["validated"] == 4 and body["alerts"]["persons_validated"] == 3
     assert body["missing_ppe"][0]["ppe"] == "vest" and body["timezone"] == "Africa/Casablanca"
-    assert len(body["per_zone"]) == 2 and len(body["alerts_per_day"]) == 3
+    assert len(body["per_zone"]) == 2 and len(body["alerts_per_day"]) == 2
     filtered = client.get("/api/stats", params={"zone_id": "chantier", "ppe": "helmet"}).json()
     assert filtered["filters"] == {"start": None, "end": None, "zone_id": "chantier", "ppe": "helmet"}
     assert filtered["alerts"]["total"] == 3

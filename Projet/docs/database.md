@@ -185,7 +185,7 @@ Calculées par `src/business/stats.py` (lecture seule), utilisées par `GET /api
 | Alertes par statut | `pending`, `confirmed`, `corrected`, `rejected` ; validées = confirmées + corrigées |
 | **Personnes avec une alerte validée** | Personnes différentes (session, `track_id`) ayant au moins une alerte validée. Une personne sans casque ni gilet a **2 alertes** (une par EPI, validables séparément) mais compte pour **1 personne** |
 | Fausses alertes | Alertes `rejected`, groupées par motif de la **dernière** décision et par zone |
-| Évolution | Alertes par journée, dans le fuseau `SAFETY_TIMEZONE` (défaut Africa/Casablanca) |
+| Évolution | Alertes par journée, dans le fuseau `SAFETY_TIMEZONE` (défaut Africa/Casablanca), calculé en Python avec le paquet `tzdata` à jour (le Maroc est à UTC+0 depuis le 20/09/2026), pas avec la base de fuseaux de PostgreSQL |
 | Comparaison des zones | Personnes, taux de conformité et alertes de chaque zone |
 | Historique des alertes | `GET /api/alerts`, triée par `timestamp` |
 

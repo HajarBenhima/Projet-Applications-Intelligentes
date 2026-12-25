@@ -27,5 +27,6 @@ psycopg[binary]>=3.2   # pilote PostgreSQL (DATABASE_URL en postgresql+psycopg:/
 python-dotenv>=1.0     # lecture de .env (alembic, scripts)
 bcrypt>=4.1            # chiffrement des mots de passe (docs/auth.md)
 PyJWT>=2.8             # jeton de connexion signé, rangé dans un cookie httpOnly
+tzdata>=2026.6         # fuseaux à jour (Maroc à UTC+0 depuis le 20/09/2026) ; indispensable sous Windows
 
 # Mac Intel uniquement : torch==2.2.2, torchvision==0.17.2, numpy<2 et bcrypt<5

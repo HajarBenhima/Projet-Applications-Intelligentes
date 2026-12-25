@@ -26,7 +26,10 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from datetime import datetime
+from functools import lru_cache
+from importlib import resources
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -49,6 +52,25 @@ class StatsFilters:
 def timezone_name() -> str:
     """Fuseau utilisé pour découper les journées (`SAFETY_TIMEZONE`, défaut Africa/Casablanca)."""
     return os.getenv("SAFETY_TIMEZONE", DEFAULT_TIMEZONE)
+
+
+def local_zone() -> ZoneInfo:
+    """Fuseau `SAFETY_TIMEZONE`, lu dans le paquet Python `tzdata`.
+
+    Les règles des fuseaux changent : le Maroc est revenu à UTC+0 le 20/09/2026 (décret 2.26.530).
+    Le paquet `tzdata` (version minimale dans requirements.txt) est à jour, alors que les fichiers du
+    système ou de PostgreSQL peuvent être anciens ; toutes les journées sont donc calculées en Python.
+    """
+    return _zone(timezone_name())
+
+
+@lru_cache(maxsize=8)
+def _zone(name: str) -> ZoneInfo:
+    try:
+        with resources.files("tzdata").joinpath("zoneinfo", *name.split("/")).open("rb") as f:
+            return ZoneInfo.from_file(f, key=name)
+    except (ModuleNotFoundError, FileNotFoundError, IsADirectoryError, ValueError):
+        return ZoneInfo(name)       # sans le paquet tzdata : base du système
 
 
 def _rate(part: int, total: int) -> float | None:
@@ -171,16 +193,18 @@ def false_alerts(db: Session, f: StatsFilters) -> list[dict[str, Any]]:
 
 def alerts_per_day(db: Session, f: StatsFilters) -> list[dict[str, Any]]:
     """Évolution des alertes jour par jour (journées du fuseau `SAFETY_TIMEZONE`)."""
-    day = func.date(func.timezone(timezone_name(), Alert.timestamp)).label("day")
-    rows = db.execute(
-        select(day, func.count(),
-               func.count().filter(Alert.status.in_(VALIDATED)),
-               func.count().filter(Alert.status == "pending"),
-               func.count().filter(Alert.status == "rejected"))
-        .where(*_alert_conditions(f)).group_by(day).order_by(day)
-    ).tuples().all()
-    return [{"day": d.isoformat(), "total": int(t), "validated": int(v), "pending": int(p), "rejected": int(r)}
-            for d, t, v, p, r in rows]
+    # Regroupement en Python avec `local_zone()` : ne dépend pas de la base de fuseaux de PostgreSQL.
+    tz = local_zone()
+    days: dict[str, dict[str, Any]] = {}
+    for ts, status in db.execute(select(Alert.timestamp, Alert.status).where(*_alert_conditions(f))).tuples():
+        d = ts.astimezone(tz).date().isoformat()
+        c = days.setdefault(d, {"day": d, "total": 0, "validated": 0, "pending": 0, "rejected": 0})
+        c["total"] += 1
+        if status in VALIDATED:
+            c["validated"] += 1
+        elif status in ("pending", "rejected"):
+            c[status] += 1
+    return [days[d] for d in sorted(days)]
 
 
 def per_zone(db: Session, f: StatsFilters) -> list[dict[str, Any]]:
