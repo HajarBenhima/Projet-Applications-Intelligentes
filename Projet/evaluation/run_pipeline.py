@@ -60,7 +60,7 @@ def keep(d: dict, keys: tuple[str, ...]) -> dict:
     return {k: d[k] for k in keys if k in d}
 
 
-def build_analyzers(approach: str, zone):
+def build_analyzers(approach: str, zone, weights: Path = FINETUNED_WEIGHTS):
     """Crée une fois les modèles, puis renvoie une fonction `analyzer(image_mode)`."""
     from src.vision.detector import PersonDetector, load_model
     from src.vision.pipeline import FrameAnalyzer
@@ -68,9 +68,9 @@ def build_analyzers(approach: str, zone):
     from src.vision.tracker import PersonTracker
 
     if approach == "improved":
-        if not FINETUNED_WEIGHTS.exists():
-            sys.exit(f"Modèle introuvable : {FINETUNED_WEIGHTS}")
-        ppe = PPEDetector(load_ppe_model(FINETUNED_WEIGHTS))
+        if not weights.exists():
+            sys.exit(f"Modèle introuvable : {weights}")
+        ppe = PPEDetector(load_ppe_model(weights))
     else:
         from huggingface_hub import hf_hub_download
 
@@ -113,6 +113,8 @@ def main() -> None:
     ap.add_argument("--media", type=Path, default=Path("data/test_set"))
     ap.add_argument("--approach", choices=APPROACHES, required=True)
     ap.add_argument("--zone", default="chantier")
+    ap.add_argument("--weights", type=Path, default=FINETUNED_WEIGHTS,
+                    help="poids de l'approche améliorée (défaut : C1 final)")
     ap.add_argument("--out", type=Path, help="défaut : evaluation/results/predictions_<approche>_<zone>.json")
     args = ap.parse_args()
 
@@ -128,7 +130,7 @@ def main() -> None:
     if missing:
         sys.exit(f"{len(missing)} fichier(s) introuvable(s) sous {args.media}, ex. {missing[0]}")
 
-    analyzer = build_analyzers(args.approach, zone)
+    analyzer = build_analyzers(args.approach, zone, args.weights)
     out_files = {}
     t0 = time.time()
     with tempfile.TemporaryDirectory() as evidence_dir:

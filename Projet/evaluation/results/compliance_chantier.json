@@ -1,0 +1,1898 @@
+{
+  "zone": "chantier",
+  "results": {
+    "baseline": {
+      "summary": {
+        "n_situations": 70,
+        "reference": {
+          "compliant": 18,
+          "non_compliant": 48,
+          "uncertain": 4
+        },
+        "recall": 0.896,
+        "precision": 0.896,
+        "f1": 0.896,
+        "tp": 43,
+        "fn": 5,
+        "fp": 5,
+        "uncertain_rate": 0.114,
+        "missed_rate": 0.057,
+        "ppe_recall": {
+          "helmet": 0.731,
+          "vest": 0.97
+        },
+        "confusion": {
+          "compliant": {
+            "compliant": 9,
+            "non_compliant": 2,
+            "uncertain": 4,
+            "missed": 3
+          },
+          "non_compliant": {
+            "compliant": 1,
+            "non_compliant": 43,
+            "uncertain": 3,
+            "missed": 1
+          },
+          "uncertain": {
+            "compliant": 0,
+            "non_compliant": 3,
+            "uncertain": 1,
+            "missed": 0
+          }
+        }
+      },
+      "details": [
+        {
+          "situation_id": "sh17_001_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_002_p1",
+          "reference": "compliant",
+          "state": "missed",
+          "flagged_ppe": [],
+          "track_id": null
+        },
+        {
+          "situation_id": "sh17_003_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_004_p1",
+          "reference": "compliant",
+          "state": "missed",
+          "flagged_ppe": [],
+          "track_id": null
+        },
+        {
+          "situation_id": "sh17_005_p1",
+          "reference": "compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_006_p1",
+          "reference": "compliant",
+          "state": "missed",
+          "flagged_ppe": [],
+          "track_id": null
+        },
+        {
+          "situation_id": "sh17_007_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_008_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_009_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_010_p1",
+          "reference": "compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_011_p1",
+          "reference": "compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_012_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_013_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_014_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_015_p1",
+          "reference": "compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 6
+        },
+        {
+          "situation_id": "sh17_016_p1",
+          "reference": "compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_017_p1",
+          "reference": "compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_018_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_019_p1",
+          "reference": "non_compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_020_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_021_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_022_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_023_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_024_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_025_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_026_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_027_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_028_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_029_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_030_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_031_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_032_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_033_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_034_p1",
+          "reference": "uncertain",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_035_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_036_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_037_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_038_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_039_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_040_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_041_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_042_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_043_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_044_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_045_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 5
+        },
+        {
+          "situation_id": "sh17_046_p1",
+          "reference": "uncertain",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_047_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 4
+        },
+        {
+          "situation_id": "sh17_048_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_049_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_050_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 9
+        },
+        {
+          "situation_id": "sh17_051_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_052_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_053_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_054_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_055_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_056_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_057_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_058_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_059_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_060_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_061_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_062_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_063_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_064_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_065_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_066_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_067_p1",
+          "reference": "non_compliant",
+          "state": "missed",
+          "flagged_ppe": [],
+          "track_id": null
+        },
+        {
+          "situation_id": "sh17_068_p1",
+          "reference": "uncertain",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_069_p1",
+          "reference": "uncertain",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_070_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        }
+      ]
+    },
+    "v0": {
+      "summary": {
+        "n_situations": 70,
+        "reference": {
+          "compliant": 18,
+          "non_compliant": 48,
+          "uncertain": 4
+        },
+        "recall": 0.708,
+        "precision": 0.919,
+        "f1": 0.8,
+        "tp": 34,
+        "fn": 14,
+        "fp": 3,
+        "uncertain_rate": 0.171,
+        "missed_rate": 0.057,
+        "ppe_recall": {
+          "helmet": 0.808,
+          "vest": 0.636
+        },
+        "confusion": {
+          "compliant": {
+            "compliant": 12,
+            "non_compliant": 1,
+            "uncertain": 2,
+            "missed": 3
+          },
+          "non_compliant": {
+            "compliant": 4,
+            "non_compliant": 34,
+            "uncertain": 9,
+            "missed": 1
+          },
+          "uncertain": {
+            "compliant": 1,
+            "non_compliant": 2,
+            "uncertain": 1,
+            "missed": 0
+          }
+        }
+      },
+      "details": [
+        {
+          "situation_id": "sh17_001_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_002_p1",
+          "reference": "compliant",
+          "state": "missed",
+          "flagged_ppe": [],
+          "track_id": null
+        },
+        {
+          "situation_id": "sh17_003_p1",
+          "reference": "non_compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_004_p1",
+          "reference": "compliant",
+          "state": "missed",
+          "flagged_ppe": [],
+          "track_id": null
+        },
+        {
+          "situation_id": "sh17_005_p1",
+          "reference": "compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_006_p1",
+          "reference": "compliant",
+          "state": "missed",
+          "flagged_ppe": [],
+          "track_id": null
+        },
+        {
+          "situation_id": "sh17_007_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_008_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_009_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_010_p1",
+          "reference": "compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_011_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_012_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_013_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_014_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_015_p1",
+          "reference": "compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 6
+        },
+        {
+          "situation_id": "sh17_016_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_017_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_018_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_019_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_020_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_021_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_022_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_023_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_024_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_025_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_026_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_027_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_028_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_029_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_030_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_031_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_032_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_033_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_034_p1",
+          "reference": "uncertain",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_035_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_036_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_037_p1",
+          "reference": "non_compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_038_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_039_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_040_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_041_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_042_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_043_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_044_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_045_p1",
+          "reference": "non_compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 5
+        },
+        {
+          "situation_id": "sh17_046_p1",
+          "reference": "uncertain",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_047_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 4
+        },
+        {
+          "situation_id": "sh17_048_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_049_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_050_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 9
+        },
+        {
+          "situation_id": "sh17_051_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_052_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_053_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_054_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_055_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_056_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_057_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_058_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_059_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_060_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_061_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_062_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_063_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_064_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_065_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_066_p1",
+          "reference": "non_compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_067_p1",
+          "reference": "non_compliant",
+          "state": "missed",
+          "flagged_ppe": [],
+          "track_id": null
+        },
+        {
+          "situation_id": "sh17_068_p1",
+          "reference": "uncertain",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_069_p1",
+          "reference": "uncertain",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_070_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        }
+      ]
+    },
+    "v1": {
+      "summary": {
+        "n_situations": 70,
+        "reference": {
+          "compliant": 18,
+          "non_compliant": 48,
+          "uncertain": 4
+        },
+        "recall": 0.771,
+        "precision": 0.881,
+        "f1": 0.822,
+        "tp": 37,
+        "fn": 11,
+        "fp": 5,
+        "uncertain_rate": 0.143,
+        "missed_rate": 0.057,
+        "ppe_recall": {
+          "helmet": 0.615,
+          "vest": 0.818
+        },
+        "confusion": {
+          "compliant": {
+            "compliant": 11,
+            "non_compliant": 2,
+            "uncertain": 2,
+            "missed": 3
+          },
+          "non_compliant": {
+            "compliant": 3,
+            "non_compliant": 37,
+            "uncertain": 7,
+            "missed": 1
+          },
+          "uncertain": {
+            "compliant": 0,
+            "non_compliant": 3,
+            "uncertain": 1,
+            "missed": 0
+          }
+        }
+      },
+      "details": [
+        {
+          "situation_id": "sh17_001_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_002_p1",
+          "reference": "compliant",
+          "state": "missed",
+          "flagged_ppe": [],
+          "track_id": null
+        },
+        {
+          "situation_id": "sh17_003_p1",
+          "reference": "non_compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_004_p1",
+          "reference": "compliant",
+          "state": "missed",
+          "flagged_ppe": [],
+          "track_id": null
+        },
+        {
+          "situation_id": "sh17_005_p1",
+          "reference": "compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_006_p1",
+          "reference": "compliant",
+          "state": "missed",
+          "flagged_ppe": [],
+          "track_id": null
+        },
+        {
+          "situation_id": "sh17_007_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_008_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_009_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_010_p1",
+          "reference": "compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_011_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_012_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_013_p1",
+          "reference": "compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_014_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_015_p1",
+          "reference": "compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 6
+        },
+        {
+          "situation_id": "sh17_016_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_017_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_018_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_019_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_020_p1",
+          "reference": "non_compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_021_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_022_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_023_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_024_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_025_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_026_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_027_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_028_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_029_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_030_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_031_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_032_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_033_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_034_p1",
+          "reference": "uncertain",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_035_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_036_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_037_p1",
+          "reference": "non_compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_038_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_039_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_040_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_041_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_042_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_043_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_044_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_045_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 5
+        },
+        {
+          "situation_id": "sh17_046_p1",
+          "reference": "uncertain",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_047_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 4
+        },
+        {
+          "situation_id": "sh17_048_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_049_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_050_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 9
+        },
+        {
+          "situation_id": "sh17_051_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_052_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_053_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_054_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_055_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 3
+        },
+        {
+          "situation_id": "sh17_056_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_057_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_058_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_059_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_060_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_061_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_062_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_063_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_064_p1",
+          "reference": "compliant",
+          "state": "compliant",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_065_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_066_p1",
+          "reference": "non_compliant",
+          "state": "uncertain",
+          "flagged_ppe": [],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_067_p1",
+          "reference": "non_compliant",
+          "state": "missed",
+          "flagged_ppe": [],
+          "track_id": null
+        },
+        {
+          "situation_id": "sh17_068_p1",
+          "reference": "uncertain",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "helmet",
+            "vest"
+          ],
+          "track_id": 2
+        },
+        {
+          "situation_id": "sh17_069_p1",
+          "reference": "uncertain",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 1
+        },
+        {
+          "situation_id": "sh17_070_p1",
+          "reference": "non_compliant",
+          "state": "non_compliant",
+          "flagged_ppe": [
+            "vest"
+          ],
+          "track_id": 2
+        }
+      ]
+    }
+  },
+  "comparison": null
+}

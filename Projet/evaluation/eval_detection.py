@@ -172,6 +172,7 @@ def main() -> None:
     ap.add_argument("--split", default="test")
     ap.add_argument("--conf", type=float, default=0.001, help="seuil minimal pour le calcul du mAP")
     ap.add_argument("--data", type=Path, default=DATASET)
+    ap.add_argument("--out", type=Path, help="défaut : evaluation/results/detection_<modèle>_<split>.json")
     args = ap.parse_args()
 
     images = sorted((args.data / "images" / args.split).glob("*.jpg"))
@@ -191,7 +192,7 @@ def main() -> None:
         raise SystemExit(f"sortie non conforme à C1 pour {len(bad)} images, ex. : {next(iter(bad.items()))}")
 
     result = {"model": args.model, "split": args.split, "n_images": len(images), **evaluate(preds, ground_truth)}
-    out = Path("evaluation/results") / f"detection_{args.model}_{args.split}.json"
+    out = args.out or Path("evaluation/results") / f"detection_{args.model}_{args.split}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2))
     print(json.dumps(result, indent=2))

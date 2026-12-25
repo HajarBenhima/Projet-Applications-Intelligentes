@@ -1,9 +1,9 @@
 # 📋 Plan de tâches — Safety (Applications Intelligentes)
 
 > **Projet :** détection et surveillance intelligente des EPI — trinôme **Benhima Hajar** + **Ouafri Manal** + **Moufti Firdaous**
-> **Durée :** ⏱️ **4 semaines**, du **lundi 7 au jeudi 31 décembre 2026** (S1 → S4). Réserver les jours de fêtes de chacune dès le premier checkpoint.
+> **Durée :** ⏱️ du **lundi 7 au samedi 26 décembre 2026**. ⚠️ **Rendu avancé au samedi 26 décembre** (annoncé par le professeur le 23 déc.) : le planning de fin est resserré ci-dessous. Réserver les jours de fêtes de chacune dès le premier checkpoint.
 > **Référence :** ce plan applique le cahier des charges (`docs/CDC-Safety.md`). En cas de doute, **le CDC fait foi**.
-> **Principe clé :** **les trois commencent le lundi 7 décembre, sans attendre personne.** Chaque piste démarre sur une brique qui ne dépend que d'elle-même, et remplace tout ce qui vient des autres par un **substitut** (modèle public, fichier fictif, faux LLM) jusqu'à la livraison réelle. Le seul moment où l'on travaille vraiment ensemble est **l'intégration, du 26 au 29 décembre**.
+> **Principe clé :** **les trois commencent le lundi 7 décembre, sans attendre personne.** Chaque piste démarre sur une brique qui ne dépend que d'elle-même, et remplace tout ce qui vient des autres par un **substitut** (modèle public, fichier fictif, faux LLM) jusqu'à la livraison réelle. Le seul moment où l'on travaille vraiment ensemble est **l'intégration, les 24 et 25 décembre**.
 > **Priorité absolue :** le MVP du CDC. Les extensions ne seront faites que s'il reste réellement du temps.
 
 ---
@@ -162,14 +162,16 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 ---
 
-## 📅 Planning sur 4 semaines (7 → 31 décembre)
+## 📅 Planning (7 → 26 décembre)
 
 | Semaine | 🟦 Hajar | 🟩 Manal | 🟪 Firdaous | 🤝 Ensemble |
 |---|---|---|---|---|
 | **S1** · 7–13 déc | Audit des datasets · modèle de baseline · split · `data.yaml` · fine-tuning v0 lancé · PDF du RAG · extraction + chunking | Détection et tracking des personnes (COCO + ByteTrack) · association EPI/personne · conformité sur `zones_dev.yaml` · vidéos de test | PostgreSQL + migrations · squelettes FastAPI et React · fichiers fictifs · comptes et rôles · zones (C3) | Brouillons des contrats (lun 7) · validation + choix du LLM (mer 9) · chacune filme sa part du jeu de test |
 | **S2** · 14–20 déc | **C1 v0** · baseline évaluée (mAP) · embeddings + ChromaDB + réponses citées · **C5** | Analyse temporelle · règle des images fixes · alertes + images justificatives · endpoints image/vidéo (**C2 v0**) · serveur WebSocket | Sessions · enregistrement des alertes · validation + historique · statistiques · pages Analyse et Alertes · requêtes du Data Assistant | Chacune annote sa part du jeu de test |
-| **S3** · 21–27 déc | Fine-tuning final (**C1**) · évaluation de la conformité · baseline vs amélioré · évaluation RAG | Composant webcam React · FPS, latence, fausses alertes/heure · stabilité du tracking | Dashboard + filtres · Data Assistant avec le LLM · page Assistant · questions test | **Intégration** (26–27 déc) |
-| **S4** · 28–31 déc | Tests · chapitres du rapport · slides | Tests · chapitres du rapport · slides | Tests · README · chapitres du rapport · slides | Fin de l'intégration (28–29) · rapport commun · démo · rendu le 31 |
+| **S3** · 21–23 déc | Fine-tuning final (**C1**) · évaluation RAG · **baseline vs amélioré** (23) · slides | Composant webcam React · FPS, latence, fausses alertes/heure · ADR 010+ · doc de ses routes | Dashboard + filtres · Data Assistant avec le LLM · page Assistant · routes zones dans `main.py` · README · ADR 020+ | Contrôle croisé du jeu de test ✅ (23) |
+| **Jeu 24** | Intégration · résultats dans le rapport | Intégration : API zones + modèle final | Intégration : vrais résultats C2/C5 dans les pages | **Intégration** : parcours de démo de bout en bout, bugs |
+| **Ven 25** | Rapport final assemblé · slides | Tests · slides | README testé sur une machine propre · slides | Répétition de la démo · plan B (vidéo enregistrée) |
+| **Sam 26** | | | | **Rendu** |
 
 ---
 
@@ -184,8 +186,8 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Vérifier l'accès à Google Colab (GPU) et l'espace de stockage des poids · créer `training/` | Hajar | ✅ Colab T4 OK, poids sur Google Drive (`Safety/`) | `main` (`c9696e3`) |
 | Environnement vision (Ultralytics, OpenCV) · créer `src/vision/` | Manal | ✅ | `main` (`fe76216`) |
 | `.gitignore` (poids, datasets, vidéos, `.env`) · PostgreSQL en Docker · squelette FastAPI (`/health`) · squelette React | Firdaous | ⏳ | `feature/setup-app` |
-| Chacune ajoute **ses propres dépendances** dans `requirements.txt` (une ligne de commentaire par piste) | Toutes | 🔄 Hajar ✅ · Manal ✅ | `main` (`c9696e3`, `fe76216`) |
-| Écrire le brouillon de son contrat dans `docs/contracts.md` (C1, C5, C7 : Hajar · C2, C4 : Manal · C3, C6 : Firdaous) | Toutes | 🔄 Hajar ✅ C1, C5, C7 · Manal ✅ C2, C4 | `main` (`5f903cd`, `169fccd`) |
+| Chacune ajoute **ses propres dépendances** dans `requirements.txt` (une ligne de commentaire par piste) | Toutes | ✅ Hajar · Manal · Firdaous (section « application, métier et base de données ») | `main` (`c9696e3`, `fe76216`) |
+| Écrire le brouillon de son contrat dans `docs/contracts.md` (C1, C5, C7 : Hajar · C2, C4 : Manal · C3, C6 : Firdaous) | Toutes | ✅ Hajar C1, C5, C7 · Manal C2, C4 · Firdaous C3, C6 | `main` (`5f903cd`, `169fccd`) |
 
 ---
 
@@ -231,8 +233,8 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 |---|---|
 | Checkpoint du mercredi 9 : valider les contrats C1 à C7 | ⏳ |
 | Choisir le **LLM** (API ou local) et le modèle d'embeddings — même LLM pour les deux assistants | 🔄 proposé par Hajar : `qwen3.5:4b` en local avec Ollama, sans clé (voir C7) ; embeddings `paraphrase-multilingual-mpnet-base-v2` — à confirmer par Firdaous pour le Data Assistant |
-| Définir le protocole d'annotation du jeu de test (état de référence par **situation individuelle**) | 🔄 proposé par Hajar (`docs/annotation_protocol.md`, `2819e71`), à valider le 12 |
-| Chacune filme ou photographie **sa part** du jeu de test (avec accord) — objectif total 100 situations dont 40 non conformes | 🔄 remplacé en partie par un dataset public (protocole §9) : 70 situations tirées de SH17 par Hajar ; vidéos publiques à choisir |
+| Définir le protocole d'annotation du jeu de test (état de référence par **situation individuelle**) | ✅ `docs/annotation_protocol.md` — appliqué à la relecture des 70 situations et au contrôle croisé (23 déc.) ; règle du gilet haute visibilité ajoutée au §4 |
+| Chacune filme ou photographie **sa part** du jeu de test (avec accord) — objectif total 100 situations dont 40 non conformes | ✅ remplacé par un dataset public (protocole §9, ADR 008) : **70 situations** tirées de SH17 par Hajar, dont 48 non conformes en zone chantier · objectif réduit (pas de vidéos, faute de temps) et noté comme limite dans le rapport |
 | Présenter le protocole à l'encadrant | ⏳ |
 
 **Livrable :** dataset choisi · modèle de baseline noté · tracking + association + conformité sur personnes · BDD, comptes et zones · contrats validés.
@@ -276,13 +278,13 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Statut |
 |---|---|
-| Chacune annote **sa part** du jeu de test au niveau de la personne, à terminer **avant le 21 déc** (sinon on réduit l'objectif et on le note) | 🔄 SH17 : 70/70 relues par Hajar le 23 déc. (chantier : 18 conformes, 48 non conformes, 4 incertains) · contrôle croisé de 10 situations à faire |
+| Chacune annote **sa part** du jeu de test au niveau de la personne, à terminer **avant le 21 déc** (sinon on réduit l'objectif et on le note) | ✅ SH17 : 70/70 relues par Hajar le 23 déc. (chantier : 18 conformes, 48 non conformes, 4 incertains) · contrôle croisé de 10 situations fait par Firdaous le 23 déc. : état de référence 100 % d'accord en zone chantier (casque 90 %, gilet 80 %), 2 désaccords tranchés en faveur de la référence |
 
 **Livrable :** modèle v0 · pipeline complet sur image et vidéo · alertes validables dans l'app · RAG v1 cité.
 
 ---
 
-## Phase 3 — Évaluation, temps réel & IA de l'app ⭐ (S3 · 21–25 déc)
+## Phase 3 — Évaluation, temps réel & IA de l'app ⭐ (21–23 déc)
 
 ### 🟦 Hajar — Évaluation
 
@@ -290,7 +292,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 |---|---|---|
 | Fine-tuning final + **mAP@50 / mAP@50-95 par classe** — **C1 final** | ✅ v0 déclaré final (plafond atteint vers l'époque 40, déjà intégré par Manal) · mAP@50 0,901 · mAP@50-95 0,721 · par classe dans `docs/model_card.md` | `main` |
 | Script d'évaluation de la conformité (écrit sur prédictions fictives, puis lancé sur le pipeline) : **Recall**, précision, F1, matrice des 3 états, taux d'incertains | ✅ `evaluation/eval_compliance.py` + `evaluation/run_pipeline.py`, testés sur données fictives et essayés de bout en bout ; procédure dans `docs/compliance_eval.md` | `main` |
-| Comparaison **baseline vs approche améliorée** (objectif +5 points de Recall) | 🔄 scripts prêts, en attente du jeu de test annoté | `main` |
+| Comparaison **baseline vs approche améliorée** (objectif +5 points de Recall) | ✅ faite le 23 déc. sur SH17 (`docs/compliance_eval.md`) : **objectif non atteint** — recall chantier 0,708 contre 0,896 pour la baseline (casque +7,7 pts, gilet −33 pts, vêtements colorés pris pour des gilets) · run v1 le 24 déc. (exemples négatifs RF100) : gilet 0,818 mais casque 0,615, recall chantier 0,771, toujours sous la baseline ; non retenu | `main` |
 | Évaluation RAG : petit jeu de questions (dont hors corpus), passage pertinent retrouvé, citations vérifiées | ✅ 24 questions · hit@1 0,75, hit@4 0,875 · avec le LLM : 13/16 réponses citent la bonne page, 0 abstention à tort, 0/8 réponse hors corpus (voir `docs/rag_corpus.md`) | `main` (`1b527e4`, `215050f`) |
 
 ### 🟩 Manal — Temps réel
@@ -314,9 +316,9 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 ---
 
-## Phase 4 — Intégration du MVP ⭐⭐ (26–29 déc)
+## Phase 4 — Intégration du MVP ⭐⭐ (24–25 déc)
 
-> Seul moment où les trois pistes se rejoignent. Deux sessions de travail **ensemble** (26–27 et 28–29 déc). Après le 29, on ne corrige plus que des bugs.
+> Seul moment où les trois pistes se rejoignent. Travail **ensemble** le jeudi 24 (et le matin du 25). Après le 25 midi, on ne corrige plus que des bugs.
 
 | Tâche | Qui | Statut | Branche |
 |---|---|---|---|
@@ -332,22 +334,22 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 ---
 
-## Phase 5 — Tests, rapport & rendu (28–31 déc)
+## Phase 5 — Tests, rapport & rendu (25–26 déc)
 
 | Tâche | Qui | Statut |
 |---|---|---|
 | Tests pytest : format C1, RAG (extraction, citations, abstention) · script reproductible dataset → évaluation | Hajar | ✅ 40 tests (`76f95aa`, `ec74254`) · script reproductible `training/reproduce.py` (`ec74254`) |
 | Tests pytest : association, conformité, persistance, règle des images fixes · test de robustesse webcam | Manal | ⏳ |
 | Tests pytest : API métier (zones, alertes, validation, statistiques) · README d'installation et de lancement | Firdaous | ⏳ |
-| **ADR** (`docs/adr/`) : chaque décision importante, avec ses options et ses chiffres — numéros 001–009 Hajar · 010–019 Manal · 020–029 Firdaous | Chacune | 🔄 Hajar ✅ 001–008 · Manal ⏳ · Firdaous ⏳ |
-| **Documentation de l'API** (`/docs` de FastAPI) : chaque route, ses entrées, ses réponses et ses codes d'erreur | Chacune pour ses routes | 🔄 Hajar ✅ `/api/assistant/knowledge` · Manal ⏳ `/api/analysis/*`, `/api/live/ws` · Firdaous ⏳ auth, zones, alertes… |
+| **ADR** (`docs/adr/`) : chaque décision importante, avec ses options et ses chiffres — numéros 001–009 Hajar · 010–019 Manal · 020–029 Firdaous | Chacune | 🔄 Hajar ✅ 001–009 · Manal ⏳ · Firdaous 🔄 020, 022 |
+| **Documentation de l'API** (`/docs` de FastAPI) : chaque route, ses entrées, ses réponses et ses codes d'erreur | Chacune pour ses routes | 🔄 Hajar ✅ `/api/assistant/knowledge` · Manal ⏳ `/api/analysis/*`, `/api/live/ws` · Firdaous 🔄 auth et zones ✅, alertes… |
 | **Fiche du modèle** : usage prévu, données, mesures face à la baseline, seuil, limites | Hajar | ✅ `docs/model_card.md` |
 | **README** : installer, générer les données, entraîner, lancer, tester, dans cet ordre, **vérifié sur une machine propre** | Firdaous (sections de chacune) | 🔄 sections Hajar prêtes (`docs/sections_hajar.md`, partie A) · README à créer · test sur une machine propre à faire ensemble |
-| **Rapport final** : architecture, résultats face aux critères, limites, coût (calcul, appels au LLM), risques | Ensemble | 🔄 Hajar : coût et risques prêts (`docs/sections_hajar.md`, parties B et C), résultats détection et RAG prêts, **résultats de conformité après le contrôle croisé** · Manal ⏳ · Firdaous ⏳ |
+| **Rapport final** : architecture, résultats face aux critères, limites, coût (calcul, appels au LLM), risques | Ensemble | 🔄 Hajar ✅ résultats face aux critères, coût et risques (`docs/sections_hajar.md`, parties B, C et D ; détails dans `docs/compliance_eval.md`) · Manal ⏳ · Firdaous ⏳ · assemblage le 25 |
 | Slides de sa partie | Chacune | ⏳ |
 | Scénario de démo + plan B (vidéo enregistrée si la webcam échoue) + répétition | Ensemble | ⏳ |
 
-**Livrable :** version stable et relançable · rapport complet · démo prête · rendu le 31 décembre.
+**Livrable :** version stable et relançable · rapport complet · démo prête · **rendu le samedi 26 décembre**.
 
 ---
 
