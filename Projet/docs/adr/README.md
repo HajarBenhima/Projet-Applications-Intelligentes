@@ -26,5 +26,6 @@ Modèle : `000-modele.md`.
 | [020](020-backend-unique-appels-directs.md) | Backend FastAPI unique, appels Python directs entre vision et métier | Firdaous | 23/12/2026 |
 | [022](022-auth-cookie-httponly.md) | Authentification : JWT dans un cookie httpOnly, compte relu en base | Firdaous | 23/12/2026 |
 | [023](023-validation-des-alertes.md) | Validation des alertes : confirmer, rejeter avec motif, corriger l'EPI ; historique en ajout seul | Firdaous | 24/12/2026 |
+| [024](024-data-assistant-regles-et-llm.md) | Data Assistant : règles d'abord, LLM en secours sur une liste fermée, phrase contrôlée | Firdaous | 25/12/2026 |
 | [025](025-conservation-des-images.md) | Images justificatives : 1 an, conservation pour incident, accès protégé | Firdaous | 24/12/2026 |
 | [026](026-definition-des-statistiques.md) | Statistiques partagées par le dashboard et le Data Assistant ; taux par EPI, journées au fuseau local | Firdaous | 25/12/2026 |

@@ -42,6 +42,7 @@ from src.api.routes.auth import router as auth_router
 from src.api.routes.users import router as users_router
 from src.api.routes.zones import router as zones_router
 from src.api.routes.alerts import router as alerts_router
+from src.api.routes.assistant_data import router as data_assistant_router
 from src.api.routes.stats import router as stats_router
 from src.business.auth import require_hse, secret_key
 from src.business.db import get_engine
@@ -145,6 +146,7 @@ app.include_router(users_router)                             # Firdaous : /api/u
 app.include_router(zones_router)                             # Firdaous : /api/zones (C3)
 app.include_router(alerts_router)                            # Firdaous : /api/alerts (validation, images)
 app.include_router(stats_router)                             # Firdaous : /api/stats (dashboard)
+app.include_router(data_assistant_router)                    # Firdaous : /api/assistant/data (Data Assistant)
 
 
 @app.exception_handler(OperationalError)
