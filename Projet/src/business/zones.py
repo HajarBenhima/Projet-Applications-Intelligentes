@@ -86,7 +86,7 @@ def zone_rules(zone: Zone) -> dict[str, Any]:
 
 def _with_author(db: Session, zones: list[Zone]) -> list[dict[str, Any]]:
     ids = {z.updated_by for z in zones if z.updated_by is not None}
-    names = dict(db.execute(select(User.id, User.username).where(User.id.in_(ids)))) if ids else {}
+    names = dict(db.execute(select(User.id, User.username).where(User.id.in_(ids))).tuples().all()) if ids else {}
     return [zone_to_dict(z, names.get(z.updated_by)) for z in zones]
 
 

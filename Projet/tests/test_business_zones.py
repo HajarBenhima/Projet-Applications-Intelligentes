@@ -158,6 +158,16 @@ def test_put_remplace_tous_les_champs(client, users):
     assert body["updated_by"] == "admin1"
 
 
+def test_auteur_affiche_apres_modification(client, users):
+    """La liste et le détail affichent l'identifiant du compte qui a modifié la zone."""
+    login(client, "admin1")
+    rules = {k: v for k, v in ATELIER.items() if k != "zone_id"}
+    client.put("/api/zones/chantier", json={**rules, "active": True})
+    listed = {z["zone_id"]: z["updated_by"] for z in client.get("/api/zones").json()}
+    assert listed == {"chantier": "admin1", "entrepot": None}
+    assert client.get("/api/zones/chantier").json()["updated_by"] == "admin1"
+
+
 def test_put_incomplet_ou_zone_id_different(client, users):
     login(client, "admin1")
     rules = {k: v for k, v in ATELIER.items() if k != "zone_id"}
