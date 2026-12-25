@@ -203,6 +203,11 @@ class Alert(Base):
     video_time_s: Mapped[float] = mapped_column(Double)
     evidence_path: Mapped[str] = mapped_column(Text)
     evidence_deleted_at: Mapped[datetime | None] = mapped_column(TZ)
+    # Conservation pour incident (ADR 025) : image exclue de la purge tant que la conservation n'est pas levée
+    evidence_hold_reason: Mapped[str | None] = mapped_column(Text)
+    evidence_hold_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    evidence_hold_at: Mapped[datetime | None] = mapped_column(TZ)
+    evidence_hold_released_at: Mapped[datetime | None] = mapped_column(TZ)
     status: Mapped[str] = mapped_column(Text, server_default=text("'pending'"))
     corrected_ppe: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
@@ -221,6 +226,25 @@ class Alert(Base):
         CheckConstraint(f"corrected_ppe IS NULL OR {one_of('corrected_ppe', PPE)}", name="corrected_ppe"),
         CheckConstraint("(status = 'corrected') = (corrected_ppe IS NOT NULL)", name="corrected_iff_ppe"),
         CheckConstraint("corrected_ppe IS NULL OR corrected_ppe <> ppe", name="corrected_ppe_differs"),
+        CheckConstraint(
+            "(evidence_hold_at IS NULL) = (evidence_hold_reason IS NULL) "
+            "AND (evidence_hold_at IS NULL) = (evidence_hold_by IS NULL)",
+            name="hold_fields",
+        ),
+        CheckConstraint(
+            "evidence_hold_reason IS NULL OR char_length(btrim(evidence_hold_reason)) BETWEEN 1 AND 500",
+            name="hold_reason",
+        ),
+        CheckConstraint(
+            "evidence_hold_released_at IS NULL "
+            "OR (evidence_hold_at IS NOT NULL AND evidence_hold_released_at >= evidence_hold_at)",
+            name="hold_release",
+        ),
+        # Une image sous conservation ne peut pas être supprimée (vérifié par la base elle-même)
+        CheckConstraint(
+            "evidence_deleted_at IS NULL OR evidence_hold_at IS NULL OR evidence_hold_released_at IS NOT NULL",
+            name="no_delete_while_held",
+        ),
         Index("ix_alerts_timestamp", "timestamp"),
         Index("ix_alerts_zone_timestamp", "zone_id", "timestamp"),
         Index("ix_alerts_status", "status"),

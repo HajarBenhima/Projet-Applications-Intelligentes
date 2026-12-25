@@ -41,6 +41,7 @@ from src.assistant.rag.api import router as knowledge_router
 from src.api.routes.auth import router as auth_router
 from src.api.routes.users import router as users_router
 from src.api.routes.zones import router as zones_router
+from src.api.routes.alerts import router as alerts_router
 from src.business.auth import require_hse, secret_key
 from src.business.db import get_engine
 
@@ -141,6 +142,7 @@ app.include_router(knowledge_router, dependencies=HSE_ONLY, responses=HSE_ERRORS
 app.include_router(auth_router)                              # Firdaous : /api/auth/* (connexion)
 app.include_router(users_router)                             # Firdaous : /api/users (admin)
 app.include_router(zones_router)                             # Firdaous : /api/zones (C3)
+app.include_router(alerts_router)                            # Firdaous : /api/alerts (validation, images)
 
 
 @app.exception_handler(OperationalError)

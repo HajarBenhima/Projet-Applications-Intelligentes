@@ -24,3 +24,5 @@ Modèle : `000-modele.md`.
 | [008](008-jeu-de-test-public-sh17.md) | Jeu de test indépendant tiré de SH17 | Hajar | 22/12/2026 |
 | [020](020-backend-unique-appels-directs.md) | Backend FastAPI unique, appels Python directs entre vision et métier | Firdaous | 23/12/2026 |
 | [022](022-auth-cookie-httponly.md) | Authentification : JWT dans un cookie httpOnly, compte relu en base | Firdaous | 23/12/2026 |
+| [023](023-validation-des-alertes.md) | Validation des alertes : confirmer, rejeter avec motif, corriger l'EPI ; historique en ajout seul | Firdaous | 24/12/2026 |
+| [025](025-conservation-des-images.md) | Images justificatives : 1 an, conservation pour incident, accès protégé | Firdaous | 24/12/2026 |

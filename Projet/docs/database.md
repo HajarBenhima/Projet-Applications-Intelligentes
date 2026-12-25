@@ -115,6 +115,10 @@ zones ◄──── analysis_sessions ◄──── person_results
 | `video_time_s` | `double precision` | ≥ 0 | |
 | `evidence_path` | `text` | non nul | Chemin de l'image justificative (C2) |
 | `evidence_deleted_at` | `timestamptz` | nul tant que l'image existe | Date de suppression de l'image |
+| `evidence_hold_reason` | `text` | 1 à 500 caractères, rempli avec `evidence_hold_at` | Motif de la conservation pour incident |
+| `evidence_hold_by` | `integer` | → `users.id` | Compte HSE qui a demandé la conservation |
+| `evidence_hold_at` | `timestamptz` | | Date de mise sous conservation |
+| `evidence_hold_released_at` | `timestamptz` | ≥ `evidence_hold_at` | Date de levée de la conservation |
 | `status` | `text` | `pending`, `confirmed`, `rejected` ou `corrected`, défaut `pending` | **Statut actuel** (= dernière décision) |
 | `corrected_ppe` | `text` | `helmet` ou `vest`, nul sauf si `corrected` | EPI réellement manquant |
 | `created_at` | `timestamptz` | défaut maintenant | Enregistrement en base |
@@ -122,6 +126,7 @@ zones ◄──── analysis_sessions ◄──── person_results
 **Contraintes de cohérence :**
 - `status = corrected` ⇔ `corrected_ppe` est renseigné, et `corrected_ppe ≠ ppe` ;
 - `zone_id` est le même que celui de la session (vérifié par l'application).
+- Une image sous conservation (`evidence_hold_at` rempli, `evidence_hold_released_at` vide) ne peut pas être supprimée : `evidence_deleted_at` reste vide (contrainte `no_delete_while_held`, migration `0003`).
 
 **Index :** `timestamp`, `(zone_id, timestamp)`, `status` et `ppe`, pour les filtres du dashboard.
 
@@ -186,12 +191,13 @@ Les alertes automatiques (`pending`) restent **toujours distinctes** des alertes
 
 ---
 
-## Images justificatives (CDC §9)
+## Images justificatives (CDC §9, ADR 025)
 
 - Le fichier JPEG est écrit par le pipeline dans `data/evidence/<session_id>/<alert_id>.jpg` (C2). La base ne stocke que le **chemin**.
-- **Accès restreint** : les images sont servies uniquement par une route de l'API réservée aux comptes connectés, jamais comme fichiers publics.
-- **Durée de conservation** : 30 jours par défaut (`SAFETY_EVIDENCE_RETENTION_DAYS`). Une tâche de purge supprime le fichier et renseigne `evidence_deleted_at`. **L'alerte et son historique sont conservés.**
-- **Suppression manuelle** possible par le responsable HSE, avec le même effet.
+- **Accès restreint** : uniquement par `GET /api/alerts/{id}/evidence`, réservé au rôle `hse`, sans cache navigateur, et seulement si le fichier se trouve dans le dossier des images (`SAFETY_EVIDENCE_DIR`, défaut `data/evidence`) : un chemin modifié en base ne peut pas exposer un autre fichier.
+- **Durée de conservation** : **365 jours** par défaut (`SAFETY_EVIDENCE_RETENTION_DAYS`). `python -m src.business.purge_evidence` supprime le fichier et renseigne `evidence_deleted_at`. **L'alerte et son historique sont conservés.**
+- **Conservation pour incident** : le HSE exclut une image de la purge, avec un motif obligatoire (`PUT /api/alerts/{id}/evidence/hold`), puis lève la conservation (`DELETE …/evidence/hold`).
+- **Suppression manuelle** par le HSE (`DELETE /api/alerts/{id}/evidence`), refusée si l'image est conservée.
 
 ## Données initiales
 
