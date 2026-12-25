@@ -171,7 +171,9 @@ zones ◄──── analysis_sessions ◄──── person_results
 
 ---
 
-## Définition des statistiques (dashboard et Data Assistant)
+## Définition des statistiques (dashboard et Data Assistant, ADR 026)
+
+Calculées par `src/business/stats.py` (lecture seule), utilisées par `GET /api/stats` et par le Data Assistant.
 
 | Indicateur | Calcul |
 |---|---|
@@ -179,13 +181,18 @@ zones ◄──── analysis_sessions ◄──── person_results
 | Conformes / non conformes / incertaines | Sommes de `n_compliant`, `n_non_compliant`, `n_uncertain` |
 | **Taux de conformité** | `n_compliant / (n_compliant + n_non_compliant)`. **Les incertains sont exclus du taux et affichés à part** (CDC §6 : « cas incertains comptabilisés séparément ») |
 | **EPI les plus manquants** | Alertes `confirmed` et `corrected`, par EPI effectif = `corrected_ppe` s'il existe, sinon `ppe`. Les alertes `pending` sont affichées **à part**, les `rejected` sont exclues |
-| Historique des alertes | Table `alerts` avec son statut, triée par `timestamp` |
-| Fausses alertes | Alertes `rejected`, groupées par `reject_reason` et par zone |
+| **Taux de non-conformité par EPI** | Personnes différentes (session, `track_id`) avec une alerte validée pour cet EPI ÷ `n_persons` des sessions dont les règles (`zone_rules`) rendaient cet EPI obligatoire |
+| Alertes par statut | `pending`, `confirmed`, `corrected`, `rejected` ; validées = confirmées + corrigées |
+| **Personnes avec une alerte validée** | Personnes différentes (session, `track_id`) ayant au moins une alerte validée. Une personne sans casque ni gilet a **2 alertes** (une par EPI, validables séparément) mais compte pour **1 personne** |
+| Fausses alertes | Alertes `rejected`, groupées par motif de la **dernière** décision et par zone |
+| Évolution | Alertes par journée, dans le fuseau `SAFETY_TIMEZONE` (défaut Africa/Casablanca) |
+| Comparaison des zones | Personnes, taux de conformité et alertes de chaque zone |
+| Historique des alertes | `GET /api/alerts`, triée par `timestamp` |
 
 **Filtres :**
-- **date** : `started_at` des sessions et `timestamp` des alertes ;
+- **date** : `started_at` des sessions et `timestamp` des alertes, période `[start, end[` ;
 - **zone** : `zone_id` ;
-- **type d'EPI** : EPI effectif.
+- **type d'EPI** : EPI effectif, appliqué **aux indicateurs issus des alertes** (les résumés de session ne détaillent pas les EPI ; la réponse le précise dans `ppe_filter_applies_to`).
 
 Les alertes automatiques (`pending`) restent **toujours distinctes** des alertes vérifiées (CDC §9).
 
