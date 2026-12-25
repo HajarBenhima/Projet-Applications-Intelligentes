@@ -232,7 +232,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Tâche | Statut |
 |---|---|
 | Checkpoint du mercredi 9 : valider les contrats C1 à C7 | ⏳ |
-| Choisir le **LLM** (API ou local) et le modèle d'embeddings — même LLM pour les deux assistants | 🔄 proposé par Hajar : `qwen3.5:4b` en local avec Ollama, sans clé (voir C7) ; embeddings `paraphrase-multilingual-mpnet-base-v2` — à confirmer par Firdaous pour le Data Assistant |
+| Choisir le **LLM** (API ou local) et le modèle d'embeddings — même LLM pour les deux assistants | ✅ `qwen3.5:4b` en local avec Ollama, sans clé (C7, ADR 007) — le même pour les deux assistants : le Data Assistant de Firdaous appelle `get_llm()` de C7 (25 déc.) ; embeddings `paraphrase-multilingual-mpnet-base-v2` |
 | Définir le protocole d'annotation du jeu de test (état de référence par **situation individuelle**) | ✅ `docs/annotation_protocol.md` — appliqué à la relecture des 70 situations et au contrôle croisé (23 déc.) ; règle du gilet haute visibilité ajoutée au §4 |
 | Chacune filme ou photographie **sa part** du jeu de test (avec accord) — objectif total 100 situations dont 40 non conformes | ✅ remplacé par un dataset public (protocole §9, ADR 008) : **70 situations** tirées de SH17 par Hajar, dont 48 non conformes en zone chantier · objectif réduit (pas de vidéos, faute de temps) et noté comme limite dans le rapport |
 | Présenter le protocole à l'encadrant | ⏳ |
@@ -341,8 +341,8 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Tests pytest : format C1, RAG (extraction, citations, abstention) · script reproductible dataset → évaluation | Hajar | ✅ 40 tests (`76f95aa`, `ec74254`) · script reproductible `training/reproduce.py` (`ec74254`) |
 | Tests pytest : association, conformité, persistance, règle des images fixes · test de robustesse webcam | Manal | ⏳ |
 | Tests pytest : API métier (zones, alertes, validation, statistiques) · README d'installation et de lancement | Firdaous | ⏳ |
-| **ADR** (`docs/adr/`) : chaque décision importante, avec ses options et ses chiffres — numéros 001–009 Hajar · 010–019 Manal · 020–029 Firdaous | Chacune | 🔄 Hajar ✅ 001–009 · Manal ⏳ · Firdaous 🔄 020, 022 |
-| **Documentation de l'API** (`/docs` de FastAPI) : chaque route, ses entrées, ses réponses et ses codes d'erreur | Chacune pour ses routes | 🔄 Hajar ✅ `/api/assistant/knowledge` · Manal ⏳ `/api/analysis/*`, `/api/live/ws` · Firdaous 🔄 auth et zones ✅, alertes… |
+| **ADR** (`docs/adr/`) : chaque décision importante, avec ses options et ses chiffres — numéros 001–009 Hajar · 010–019 Manal · 020–029 Firdaous | Chacune | 🔄 Hajar ✅ 001–009 · Manal ⏳ · Firdaous ✅ 020, 022–026 |
+| **Documentation de l'API** (`/docs` de FastAPI) : chaque route, ses entrées, ses réponses et ses codes d'erreur | Chacune pour ses routes | 🔄 Hajar ✅ `/api/assistant/knowledge` · Manal ⏳ `/api/analysis/*`, `/api/live/ws` · Firdaous ✅ auth, zones, alertes, statistiques, Data Assistant |
 | **Fiche du modèle** : usage prévu, données, mesures face à la baseline, seuil, limites | Hajar | ✅ `docs/model_card.md` |
 | **README** : installer, générer les données, entraîner, lancer, tester, dans cet ordre, **vérifié sur une machine propre** | Firdaous (sections de chacune) | 🔄 sections Hajar prêtes (`docs/sections_hajar.md`, partie A) · README à créer · test sur une machine propre à faire ensemble |
 | **Rapport final** : architecture, résultats face aux critères, limites, coût (calcul, appels au LLM), risques | Ensemble | 🔄 Hajar ✅ résultats face aux critères, coût et risques (`docs/sections_hajar.md`, parties B, C et D ; détails dans `docs/compliance_eval.md`) · Manal ⏳ · Firdaous ⏳ · assemblage le 25 |
