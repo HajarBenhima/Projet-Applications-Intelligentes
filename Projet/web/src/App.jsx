@@ -1,79 +1,45 @@
-import { useEffect, useState } from "react";
-import { getHealth } from "./api/client";
-import "./App.css";
+import { Suspense, lazy } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { useAuth } from "./auth/context";
+import Layout from "./components/Layout";
+import { MENUS } from "./lib/menus";
+import RequireRole from "./components/RequireRole";
+import { Loading } from "./components/ui";
+import LoginPage from "./pages/LoginPage";
 
-const LABELS = { ready: "prêt", not_loaded: "non chargé", error: "erreur" };
-const COMPONENTS = { vision: "Vision (détection, suivi)", rag: "Assistant documentaire (RAG)" };
+// Pages chargées à la première visite (le dashboard embarque la bibliothèque de graphiques).
+const AlertsPage = lazy(() => import("./pages/AlertsPage"));
+const AnalysisPage = lazy(() => import("./pages/AnalysisPage"));
+const AssistantPage = lazy(() => import("./pages/AssistantPage"));
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const UsersPage = lazy(() => import("./pages/UsersPage"));
+const ZonesPage = lazy(() => import("./pages/ZonesPage"));
 
 export default function App() {
-  const [health, setHealth] = useState(null);
-  const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [reloadKey, setReloadKey] = useState(0); // change à chaque clic sur « Actualiser »
-
-  useEffect(() => {
-    let cancelled = false; // évite qu'une ancienne réponse écrase la plus récente
-
-    getHealth()
-      .then((data) => {
-        if (!cancelled) {
-          setHealth(data);
-          setError(null);
-        }
-      })
-      .catch((e) => {
-        if (!cancelled) {
-          setHealth(null);
-          setError(e.message);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadKey]);
-
-  const refresh = () => {
-    setLoading(true);
-    setReloadKey((key) => key + 1);
-  };
+  const { user, checked } = useAuth();
+  if (!checked) return <div className="content"><Loading text="Connexion au serveur…" /></div>;
+  const home = user ? MENUS[user.role]?.[0]?.to ?? "/connexion" : "/connexion";
 
   return (
-    <main className="page">
-      <h1>Safety — surveillance des EPI</h1>
-
-      <section className="card">
-        <h2>État du serveur</h2>
-
-        {error && (
-          <p className="status status-error">
-            API injoignable ({error}). Vérifiez que le serveur tourne : <code>uvicorn src.api.main:app --reload</code>
-            (port 8000).
-          </p>
-        )}
-
-        {health && (
-          <>
-            <p className={`status status-${health.status}`}>
-              {health.status === "ok" ? "Tous les composants sont prêts" : "Fonctionnement dégradé"}
-            </p>
-            <ul>
-              {Object.entries(health.components).map(([name, state]) => (
-                <li key={name}>
-                  {COMPONENTS[name] ?? name} : <strong className={`state-${state}`}>{LABELS[state] ?? state}</strong>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-
-        <button onClick={refresh} disabled={loading}>
-          {loading ? "Vérification…" : "Actualiser"}
-        </button>
-      </section>
-    </main>
+    <Suspense fallback={<div className="content"><Loading /></div>}>
+    <Routes>
+      <Route path="/connexion" element={<LoginPage />} />
+      <Route element={<RequireRole />}>
+        <Route element={<Layout />}>
+          <Route element={<RequireRole role="hse" />}>
+            <Route path="/analyse" element={<AnalysisPage />} />
+            <Route path="/alertes" element={<AlertsPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/assistant" element={<AssistantPage />} />
+          </Route>
+          <Route element={<RequireRole role="admin" />}>
+            <Route path="/zones" element={<ZonesPage />} />
+            <Route path="/utilisateurs" element={<UsersPage />} />
+          </Route>
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to={home} replace />} />
+    </Routes>
+    </Suspense>
   );
 }

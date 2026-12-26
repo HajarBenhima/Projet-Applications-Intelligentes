@@ -231,11 +231,12 @@ def _remove_file(alert: Alert) -> None:
 
 def hold_evidence(db: Session, alert_id: str | uuid.UUID, user: User, reason: str) -> dict[str, Any]:
     """Met l'image sous conservation pour incident : exclue de la purge, suppression refusée."""
+    user_id = user.id      # lu avant toute modification : son rechargement ne doit pas enregistrer une alerte à moitié remplie
     alert = get_alert_row(db, alert_id)
     if alert.evidence_deleted_at is not None:
         raise EvidenceUnavailable("Image déjà supprimée : impossible de la conserver")
     alert.evidence_hold_reason = reason.strip()
-    alert.evidence_hold_by = user.id
+    alert.evidence_hold_by = user_id
     alert.evidence_hold_at = _now()
     alert.evidence_hold_released_at = None
     db.commit()

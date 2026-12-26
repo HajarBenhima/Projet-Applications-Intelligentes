@@ -1,8 +1,10 @@
 :root {
-  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  font-family: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
-  color: #1f2933;
-  background: #f4f6f8;
+  color: #1e293b;
+  background: #fff;
+  font-feature-settings: "tnum";
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
@@ -14,7 +16,7 @@ body {
 }
 
 code {
-  background: #e6e9ed;
+  background: #eef1f5;
   padding: 0.1em 0.35em;
   border-radius: 4px;
   font-size: 0.9em;
