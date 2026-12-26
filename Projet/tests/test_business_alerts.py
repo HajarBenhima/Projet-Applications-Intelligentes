@@ -282,6 +282,15 @@ def test_la_base_refuse_de_supprimer_une_image_conservee(db, users, tmp_path):
     nested.rollback()
 
 
+
+def test_conservation_avec_un_compte_a_recharger(db, users, tmp_path):
+    # Compte expiré (après un commit dans la même session) : son rechargement ne doit pas enregistrer
+    # une alerte à moitié remplie, refusée par la règle de cohérence `hold_fields`.
+    alert_id, _ = make_alert(db, tmp_path)
+    db.expire(users["hse"])
+    held = alerts.hold_evidence(db, alert_id, users["hse"], "Enquête")
+    assert held["evidence_held"] is True and held["evidence_hold"]["held_by"] == "hse1"
+
 # --- Purge (durée de conservation) -----------------------------------------------------------------
 
 
