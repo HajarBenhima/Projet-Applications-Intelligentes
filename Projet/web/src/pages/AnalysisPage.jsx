@@ -1,4 +1,4 @@
-import { BellRing, CircleCheck, CircleX, Image as ImageIcon, TriangleAlert, UserRound, Video, Webcam } from "lucide-react";
+import { BellRing, CircleCheck, CircleX, Image as ImageIcon, TriangleAlert, Upload, UserRound, Video, Webcam } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { analyzeImage, analyzeVideo, getAnalysis, listZones } from "../api/client";
@@ -64,7 +64,6 @@ export default function AnalysisPage() {
 
   return (
     <section>
-      <h1>Analyse</h1>
       <div className="tabs">
         {[
           ["image", "Image", ImageIcon],
@@ -91,16 +90,20 @@ export default function AnalysisPage() {
               ))}
             </select>
           </label>
-          <label>
-            {mode === "image" ? "Image (JPG, PNG)" : "Vidéo (MP4)"}
-            <input
-              key={mode}
-              type="file"
-              accept={mode === "image" ? ".jpg,.jpeg,.png" : ".mp4"}
-              onChange={chooseFile}
-              required
-            />
-          </label>
+          <div className="field">
+            <span className="field-label">{mode === "image" ? "Image" : "Vidéo"}</span>
+            <label className={file ? "file-pick has-file" : "file-pick"}>
+              <input
+                key={mode}
+                type="file"
+                accept={mode === "image" ? ".jpg,.jpeg,.png" : ".mp4"}
+                onChange={chooseFile}
+              />
+              <Upload aria-hidden="true" />
+              <span className="file-name">{file ? file.name : `Choisir ${mode === "image" ? "une image" : "une vidéo"}`}</span>
+              <small>{mode === "image" ? "JPG ou PNG" : "MP4"}</small>
+            </label>
+          </div>
           <button type="submit" disabled={!file || !zone || sending}>
             {sending ? "Envoi…" : "Analyser"}
           </button>

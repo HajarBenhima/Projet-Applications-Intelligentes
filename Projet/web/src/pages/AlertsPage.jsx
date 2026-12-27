@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import {
   deleteEvidence, evidenceUrl, getAlert, holdEvidence, listAlerts, listZones, releaseEvidence, validateAlert,
 } from "../api/client";
-import { ErrorMessage, Loading, StatusBadge } from "../components/ui";
+import { ErrorMessage, EvidenceThumb, Loading, StatusBadge } from "../components/ui";
 import { PPE_LABELS, REJECT_REASONS, STATUS_LABELS, formatDate, periodToQuery, ppeLabel } from "../lib/labels";
 import { useLoad } from "../lib/useLoad";
 
@@ -40,7 +40,6 @@ export default function AlertsPage() {
 
   return (
     <section>
-      <h1>Alertes</h1>
       <div className="card filters">
         <label>
           Statut
@@ -85,7 +84,15 @@ export default function AlertsPage() {
           {alerts.loading && !alerts.data && <Loading />}
           {alerts.data && (
             <>
-              <p className="muted">{alerts.data.total} alerte(s)</p>
+              <div className="card-head">
+                <div>
+                  <h2>Liste des alertes</h2>
+                  <p className="card-sub">
+                    {alerts.data.total} alerte{alerts.data.total > 1 ? "s" : ""}
+                    {filters.status ? ` au statut « ${STATUS_LABELS[filters.status]} »` : " au total"}
+                  </p>
+                </div>
+              </div>
               {alerts.data.items.length > 0 ? (
                 <table className="clickable">
                   <thead>
@@ -107,11 +114,7 @@ export default function AlertsPage() {
                         onClick={() => setSelected(a.alert_id)}
                       >
                         <td>
-                          {a.evidence_available ? (
-                            <img className="thumb" src={evidenceUrl(a.alert_id)} alt="" loading="lazy" />
-                          ) : (
-                            <span className="thumb thumb-empty">—</span>
-                          )}
+                          <EvidenceThumb key={a.alert_id} alertId={a.alert_id} available={a.evidence_available} />
                         </td>
                         <td>{formatDate(a.timestamp)}</td>
                         <td className="col-optional">{zoneName(a.zone_id)}</td>
@@ -191,7 +194,7 @@ function AlertDetail({ alertId, zoneName, onClose, onChanged }) {
       {a && (
         <>
           {a.evidence_available ? (
-            <img className="evidence" src={`${evidenceUrl(a.alert_id)}?v=${version}`} alt="Image justificative" />
+            <EvidenceImage key={`${a.alert_id}-${version}`} src={`${evidenceUrl(a.alert_id)}?v=${version}`} />
           ) : (
             <p className="message">
               Image justificative supprimée{a.evidence_deleted_at ? ` le ${formatDate(a.evidence_deleted_at)}` : ""}.
@@ -336,4 +339,11 @@ function EvidenceTools({ alert, busy, act }) {
       ) : null}
     </div>
   );
+}
+
+// Image justificative en grand ; message clair si le fichier n'est plus sur le disque.
+function EvidenceImage({ src }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <p className="message">Image justificative introuvable sur le serveur.</p>;
+  return <img className="evidence" src={src} alt="Image justificative" onError={() => setFailed(true)} />;
 }

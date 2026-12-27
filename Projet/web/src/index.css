@@ -1,8 +1,11 @@
+@import "@fontsource-variable/plus-jakarta-sans/wght.css";
+
 :root {
-  font-family: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+  font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
   line-height: 1.5;
-  color: #1e293b;
-  background: #fff;
+  color: #0e1630;
+  background: #f4f5fa;
   font-feature-settings: "tnum";
   -webkit-font-smoothing: antialiased;
 }
@@ -13,11 +16,12 @@
 
 body {
   margin: 0;
+  min-width: 320px;
 }
 
 code {
-  background: #eef1f5;
-  padding: 0.1em 0.35em;
-  border-radius: 4px;
+  background: #eceef6;
+  padding: 0.1em 0.4em;
+  border-radius: 6px;
   font-size: 0.9em;
 }

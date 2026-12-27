@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { createUser, listUsers, updateUser } from "../api/client";
 import { useAuth } from "../auth/context";
-import { ErrorMessage, Loading } from "../components/ui";
+import { ActivePill, ErrorMessage, Loading } from "../components/ui";
 import { ROLE_LABELS, formatDate } from "../lib/labels";
 import { useLoad } from "../lib/useLoad";
 
@@ -47,16 +47,16 @@ export default function UsersPage() {
 
   return (
     <section>
-      <h1>Utilisateurs</h1>
       <form className="card form-row" onSubmit={create}>
+        <h2 className="form-title">Nouveau compte</h2>
         <label>
           Identifiant
           <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
         </label>
         <label>
-          Mot de passe <small className="muted">(10 caractères minimum)</small>
+          Mot de passe
           <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
-            minLength={10} autoComplete="new-password" required />
+            minLength={10} autoComplete="new-password" placeholder="10 caractères minimum" required />
         </label>
         <label>
           Rôle
@@ -70,6 +70,12 @@ export default function UsersPage() {
       <ErrorMessage error={error ?? users.error} />
 
       <div className="card">
+        <div className="card-head">
+          <div>
+            <h2>Comptes</h2>
+            {users.data && <p className="card-sub">{users.data.length} compte{users.data.length > 1 ? "s" : ""}</p>}
+          </div>
+        </div>
         {users.loading && !users.data && <Loading />}
         {users.data && (
           <table>
@@ -79,9 +85,9 @@ export default function UsersPage() {
             <tbody>
               {users.data.map((u) => (
                 <tr key={u.id} className={u.active ? "" : "inactive"}>
-                  <td>{u.username}{u.id === me.id && <span className="muted"> (vous)</span>}</td>
+                  <td><strong>{u.username}</strong>{u.id === me.id && <span className="muted"> (vous)</span>}</td>
                   <td>{ROLE_LABELS[u.role] ?? u.role}</td>
-                  <td>{u.active ? "Actif" : "Désactivé"}</td>
+                  <td><ActivePill active={u.active} on="Actif" off="Désactivé" /></td>
                   <td>{formatDate(u.created_at)}</td>
                   <td>
                     <div className="actions">

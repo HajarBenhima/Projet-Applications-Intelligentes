@@ -63,7 +63,6 @@ export default function AssistantPage() {
   const config = TABS[tab];
   return (
     <section>
-      <h1>Assistant</h1>
       <div className="tabs">
         {Object.entries(TABS).map(([key, t]) => (
           <button key={key} className={tab === key ? "tab active" : "tab"} onClick={() => setTab(key)}>

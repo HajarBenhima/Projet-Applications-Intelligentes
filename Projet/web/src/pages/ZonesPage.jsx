@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { createZone, deleteZone, listZones, updateZone } from "../api/client";
-import { ErrorMessage, Loading } from "../components/ui";
+import { Plus } from "lucide-react";
+import { ActivePill, ErrorMessage, Loading } from "../components/ui";
 import { PPE_LABELS, formatDate, ppeLabel } from "../lib/labels";
 import { useLoad } from "../lib/useLoad";
 
@@ -32,10 +33,6 @@ export default function ZonesPage() {
 
   return (
     <section>
-      <div className="page-head">
-        <h1>Zones</h1>
-        <button onClick={() => { setEditing("new"); setMessage(null); }}>Nouvelle zone</button>
-      </div>
       {message && <p className="message message-ok">{message}</p>}
       <ErrorMessage error={error ?? zones.error} />
 
@@ -54,6 +51,15 @@ export default function ZonesPage() {
       )}
 
       <div className="card">
+        <div className="card-head">
+          <div>
+            <h2>Zones configurées</h2>
+            {zones.data && <p className="card-sub">{zones.data.length} zone{zones.data.length > 1 ? "s" : ""}, dont {zones.data.filter((z) => z.active).length} active{zones.data.filter((z) => z.active).length > 1 ? "s" : ""}</p>}
+          </div>
+          <button onClick={() => { setEditing("new"); setMessage(null); }} disabled={editing === "new"}>
+            <Plus aria-hidden="true" /> Nouvelle zone
+          </button>
+        </div>
         {zones.loading && !zones.data && <Loading />}
         {zones.data && (
           <table>
@@ -74,10 +80,10 @@ export default function ZonesPage() {
                 <tr key={z.zone_id} className={z.active ? "" : "inactive"}>
                   <td><strong>{z.name}</strong><div className="muted small">{z.zone_id}</div></td>
                   <td>{z.required_ppe.map(ppeLabel).join(", ")}</td>
-                  <td>{z.conf_threshold}</td>
-                  <td>{z.persistence_s} s</td>
-                  <td>{z.cooldown_s} s</td>
-                  <td>{z.active ? "Active" : "Inactive"}</td>
+                  <td className="num">{String(z.conf_threshold).replace(".", ",")}</td>
+                  <td className="num">{z.persistence_s} s</td>
+                  <td className="num">{z.cooldown_s} s</td>
+                  <td><ActivePill active={z.active} /></td>
                   <td className="small">{formatDate(z.updated_at)}{z.updated_by && <div className="muted">par {z.updated_by}</div>}</td>
                   <td>
                     <div className="actions">

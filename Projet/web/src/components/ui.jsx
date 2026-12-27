@@ -1,3 +1,6 @@
+import { ImageOff } from "lucide-react";
+import { useState } from "react";
+import { evidenceUrl } from "../api/client";
 import { STATUS_LABELS, STATE_LABELS } from "../lib/labels";
 
 export function ErrorMessage({ error }) {
@@ -35,7 +38,7 @@ export function StatCard({ label, value, hint, tone = "blue", icon: Icon }) {
   );
 }
 
-// Taux en anneau (0 à 1, ou null sans données).
+// Taux en anneau (0 à 1, ou null sans données). tone : ok, bad, warn ou brand (dégradé orange).
 export function Ring({ rate, label, tone = "ok", size = 132 }) {
   const r = 52;
   const c = 2 * Math.PI * r;
@@ -44,6 +47,11 @@ export function Ring({ rate, label, tone = "ok", size = 132 }) {
     <div className="ring" style={{ width: size }}>
       <svg viewBox="0 0 120 120" width={size} height={size} role="img"
         aria-label={`${label} : ${rate === null || rate === undefined ? "aucune donnée" : `${Math.round(value * 100)} %`}`}>
+        <defs>
+          <linearGradient id="ring-brand" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#ffb547" /><stop offset="0.6" stopColor="#ff7a1a" /><stop offset="1" stopColor="#ff5a5f" />
+          </linearGradient>
+        </defs>
         <circle cx="60" cy="60" r={r} className="ring-track" />
         <circle cx="60" cy="60" r={r} className={`ring-value ring-${tone}`} strokeDasharray={`${c * value} ${c}`}
           transform="rotate(-90 60 60)" />
@@ -54,4 +62,44 @@ export function Ring({ rate, label, tone = "ok", size = 132 }) {
       </svg>
     </div>
   );
+}
+
+// Petit anneau de taux (cartes de zone).
+export function MiniRing({ rate }) {
+  const r = 26;
+  const c = 2 * Math.PI * r;
+  const known = rate !== null && rate !== undefined;
+  return (
+    <div className="mini-ring" role="img" aria-label={known ? `${Math.round(rate * 100)} % de conformité` : "aucune donnée"}>
+      <svg viewBox="0 0 64 64">
+        <defs>
+          <linearGradient id="mini-brand" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#ffb547" /><stop offset="1" stopColor="#ff5a5f" />
+          </linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r={r} stroke="#eceef6" />
+        {known && <circle cx="32" cy="32" r={r} stroke="url(#mini-brand)" strokeDasharray={`${c * rate} 999`} />}
+      </svg>
+      <b>{known ? `${Math.round(rate * 100)} %` : "—"}</b>
+    </div>
+  );
+}
+
+// Vignette d'image justificative. Si l'image n'est plus disponible (supprimée, durée de conservation
+// dépassée), une pastille neutre remplace l'icône d'image cassée du navigateur.
+export function EvidenceThumb({ alertId, available = true, className = "thumb", alt = "" }) {
+  const [failed, setFailed] = useState(false);
+  if (!available || failed) {
+    return (
+      <span className={`${className} thumb-empty`} title="Image non disponible">
+        <ImageOff aria-hidden="true" />
+      </span>
+    );
+  }
+  return <img className={className} src={evidenceUrl(alertId)} alt={alt} loading="lazy" onError={() => setFailed(true)} />;
+}
+
+// État actif / inactif (zones, comptes).
+export function ActivePill({ active, on = "Active", off = "Inactive" }) {
+  return <span className={`state-pill ${active ? "is-on" : "is-off"}`}>{active ? on : off}</span>;
 }

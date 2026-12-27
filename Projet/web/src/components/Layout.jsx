@@ -1,11 +1,31 @@
 import { LogOut } from "lucide-react";
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { listAlerts } from "../api/client";
 import { useAuth } from "../auth/context";
 import { ROLE_LABELS } from "../lib/labels";
 import { MENUS } from "../lib/menus";
 import Logo from "./Logo";
 
 const today = () => new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const MENU_TITLES = { hse: "Espace HSE", admin: "Administration" };
+
+// Nombre d'alertes en attente, affiché à côté de « Alertes » (rechargé à chaque changement de page).
+function usePendingCount(enabled, pathname) {
+  const [count, setCount] = useState(null);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let cancelled = false;
+    listAlerts({ status: "pending", page_size: 1 }).then(
+      (page) => !cancelled && setCount(page.total),
+      () => !cancelled && setCount(null),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, pathname]);
+  return count;
+}
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -13,6 +33,7 @@ export default function Layout() {
   const { pathname } = useLocation();
   const menu = MENUS[user.role] ?? [];
   const current = menu.find((item) => pathname.startsWith(item.to));
+  const pending = usePendingCount(user.role === "hse", pathname);
 
   const signOut = async () => {
     await logout();
@@ -21,36 +42,38 @@ export default function Layout() {
 
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <Logo />
-          <nav className="menu">
-            {menu.map(({ to, label, icon: Icon }) => (
-              <NavLink key={to} to={to} className={({ isActive }) => (isActive ? "active" : "")}>
-                <Icon aria-hidden="true" /> {label}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="account">
-            <span className="avatar" aria-hidden="true">{user.username.slice(0, 1).toUpperCase()}</span>
-            <div className="account-name">
-              <strong>{user.username}</strong>
-              <small>{ROLE_LABELS[user.role] ?? user.role}</small>
-            </div>
-            <button className="icon-button" onClick={signOut} title="Déconnexion" aria-label="Déconnexion">
-              <LogOut />
-            </button>
+      <aside className="sidebar">
+        <Logo />
+        <nav className="menu" aria-label="Menu principal">
+          <p className="menu-title">{MENU_TITLES[user.role]}</p>
+          {menu.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} className={({ isActive }) => (isActive ? "active" : "")}>
+              <Icon aria-hidden="true" /> {label}
+              {to === "/alertes" && pending > 0 && (
+                <span className="menu-count" aria-label={`${pending} en attente`}>{pending}</span>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="account">
+          <span className="avatar" aria-hidden="true">{user.username.slice(0, 1).toUpperCase()}</span>
+          <div className="account-name">
+            <strong>{user.username}</strong>
+            <small>{ROLE_LABELS[user.role] ?? user.role}</small>
           </div>
+          <button className="icon-button" onClick={signOut} title="Déconnexion" aria-label="Déconnexion">
+            <LogOut />
+          </button>
         </div>
-      </header>
+      </aside>
       <div className="main">
-        <div className="page-header">
+        <header className="page-header">
           <div>
-            <p className="greeting">Bonjour, {user.username}</p>
-            <p className="date">{today()}</p>
+            <h1>{current?.label ?? "Safety"}</h1>
+            {current && <p className="page-subtitle">{current.subtitle}</p>}
           </div>
-          {current && <p className="page-subtitle">{current.subtitle}</p>}
-        </div>
+          <p className="date">{today()}</p>
+        </header>
         <main className="content">
           <Outlet />
         </main>
