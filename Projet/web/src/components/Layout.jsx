@@ -8,7 +8,6 @@ import { MENUS } from "../lib/menus";
 import { setThemePreference, useTheme } from "../lib/theme";
 import Logo from "./Logo";
 
-const today = () => new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 const PROFILE_PAGE = { label: "Mon profil", subtitle: "Compte, préférences et sécurité" };
 
@@ -89,7 +88,7 @@ export default function Layout() {
             <h1>{current?.label ?? "Safety"}</h1>
             {current && <p className="page-subtitle">{current.subtitle}</p>}
           </div>
-          {ownActions ? <div className="page-actions" ref={setActionsEl} /> : <p className="date">{today()}</p>}
+          {ownActions && <div className="page-actions" ref={setActionsEl} />}
         </header>}
         <main className="content">
           <Outlet context={{ actionsEl: ownActions ? actionsEl : null }} />
