@@ -298,7 +298,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Tâche | Statut | Branche |
 |---|---|---|
 | Composant React **vue webcam en direct** (indicateur visible d'analyse, Person 1, Person 2…) | ⏳ | `feature/live-view` |
-| Mesures : **FPS**, latence des alertes (< 3 s), fausses alertes/heure, session stable de 5 min | ⏳ | `feature/live-perf` |
+| Mesures : **FPS**, latence des alertes (< 3 s), fausses alertes/heure, session stable de 5 min | ✅ `tools/live_perf.py` (client WebSocket C4) · session webcam de 5 min ✅ : 14,5 img/s, 1re alerte en 2,2 s, 0 erreur (`docs/vision.md` § 4 septies) · corrigés : boîtes « morceau de personne », remise d'un EPI en 10 s · fausses alertes ✅ `tools/false_alerts.py` : 2 sur 75 s de vidéos de personnes équipées, même cause (casque noir vu de dos, signalé pour le modèle) | `feature/live-perf` |
 | Stabilité du tracking : changements d'identifiant sur les vidéos de test (IDF1/HOTA si annoté) | ⏳ | `feature/vision-eval` |
 
 ### 🟪 Firdaous — Dashboard & assistants
