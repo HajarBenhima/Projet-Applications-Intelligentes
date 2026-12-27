@@ -14,6 +14,12 @@ Deux corrections par-dessus ByteTrack :
    il y a MOINS de TRACK_MEMORY_S secondes, il reprend l'ancien numéro.
    Seules la position et la durée sont utilisées : aucune caractéristique
    d'apparence (pas de réidentification, conforme au CDC).
+3. Boîtes « morceau de personne » : très près de la webcam, le détecteur renvoie parfois,
+   en plus de la boîte de la personne, une boîte sur une partie de son corps (constaté le
+   27 décembre : boîte de la moitié droite du corps, de même hauteur, entièrement contenue
+   dans la première). ByteTrack en fait une deuxième personne ; si la vraie piste se perd,
+   la personne change de numéro et reçoit de nouvelles alertes. Ces boîtes sont écartées
+   avant la numérotation.
 """
 
 from __future__ import annotations
@@ -33,10 +39,36 @@ TRACKER_CFG = "bytetrack.yaml"
 TRACK_MEMORY_S = 6.0
 # Recollage : distance maximale entre les centres, en fraction du plus grand côté des deux boîtes.
 STITCH_MAX_DISTANCE = 0.75
+# Boîte « morceau de personne » : presque entièrement dans une autre boîte, de même hauteur,
+# mais nettement plus étroite. Une vraie personne plus loin dans la pièce est plus petite en
+# hauteur : elle n'est pas concernée.
+PART_MIN_INSIDE = 0.95
+PART_MIN_HEIGHT_RATIO = 0.85
+PART_MAX_WIDTH_RATIO = 0.80
 
 
 def person_label(track_id: int) -> str:
     return f"Person {track_id}"
+
+
+def _is_part_of(inner: list[float], outer: list[float]) -> bool:
+    """`inner` est-elle une boîte sur une partie du corps de la personne `outer` ?"""
+    iw, ih = inner[2] - inner[0], inner[3] - inner[1]
+    ow, oh = outer[2] - outer[0], outer[3] - outer[1]
+    if iw <= 0 or ih <= 0 or ow <= 0 or oh <= 0:
+        return False
+    inter_w = min(inner[2], outer[2]) - max(inner[0], outer[0])
+    inter_h = min(inner[3], outer[3]) - max(inner[1], outer[1])
+    if inter_w <= 0 or inter_h <= 0:
+        return False
+    inside = inter_w * inter_h / (iw * ih)
+    return inside >= PART_MIN_INSIDE and ih >= PART_MIN_HEIGHT_RATIO * oh and iw <= PART_MAX_WIDTH_RATIO * ow
+
+
+def drop_part_boxes(persons: list[dict]) -> list[dict]:
+    """Écarte les boîtes qui ne couvrent qu'une partie d'une autre personne détectée."""
+    return [p for p in persons
+            if not any(q is not p and _is_part_of(p["bbox"], q["bbox"]) for q in persons)]
 
 
 def _center(b: list[float]) -> tuple[float, float]:
@@ -84,7 +116,7 @@ class PersonTracker:
             verbose=False,
         )[0]
         # Les détections que ByteTrack n'a pas (encore) confirmées n'ont pas d'identifiant : on les ignore.
-        persons = [p for p in result_to_c1(result) if "track_id" in p]
+        persons = drop_part_boxes([p for p in result_to_c1(result) if "track_id" in p])
         self._assign_display_ids(persons, time_s)
         return persons
 

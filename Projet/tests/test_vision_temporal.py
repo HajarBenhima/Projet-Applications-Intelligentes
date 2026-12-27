@@ -69,6 +69,14 @@ def test_new_alert_only_if_ppe_put_back_then_removed_after_cooldown():
     assert times[1] - times[0] >= CHANTIER.cooldown_s  # la 2e attend la fin du délai de 60 s
 
 
+def test_hands_on_head_seen_as_helmet_for_a_few_seconds_do_not_realert():
+    # Webcam du 27 décembre : des mains sur la tête prises pour un casque pendant 2 à 5 s.
+    removed, hands = [person(missing=["helmet"])], [person()]
+    frames = ([removed] * (10 * FPS) + [hands] * (5 * FPS) + [removed] * (70 * FPS)
+              + [hands] * (3 * FPS) + [removed] * (70 * FPS))
+    assert len(run(TemporalAnalyzer(CHANTIER), frames)) == 1
+
+
 def test_alert_confidence_is_mean_person_confidence():
     frames = [[person(missing=["vest"], conf=0.6 + 0.1 * (i % 2))] for i in range(15)]
     [(_, a)] = run(TemporalAnalyzer(CHANTIER), frames)
@@ -132,6 +140,28 @@ def test_tracker_does_not_stitch_after_memory_or_to_a_visible_person():
     assert tracker.update(None, 10.0)[0]["track_id"] == 2
     # Person 2 est visible : la nouvelle piste voisine ne peut pas lui être recollée.
     assert [p["track_id"] for p in tracker.update(None, 10.1)] == [2, 3]
+
+
+def test_tracker_ignores_part_of_body_box_and_keeps_the_number():
+    # Boîtes relevées sur la webcam (27 décembre) : la personne très près de l'objectif, et une
+    # deuxième boîte sur la moitié droite de son corps, de même hauteur, contenue dans la première.
+    body, part = [94, 0, 640, 473], [415, 4, 638, 474]
+    model = FakeModel([
+        fake_result([(0, body, 0.9)], ids=[1]),
+        fake_result([(0, body, 0.9), (0, part, 0.6)], ids=[1, 2]),
+        fake_result([(0, part, 0.7)], ids=[2]),  # la vraie piste se perd, seul le morceau reste
+    ])
+    tracker = PersonTracker(model)
+    assert [p["track_id"] for p in tracker.update(None, 0.0)] == [1]
+    assert [p["track_id"] for p in tracker.update(None, 0.1)] == [1]   # pas de « Person 2 »
+    assert [p["track_id"] for p in tracker.update(None, 0.2)] == [1]   # recollée : même numéro
+    assert tracker.n_tracks == 1
+
+
+def test_tracker_keeps_a_real_person_standing_behind():
+    # Une personne au fond de la pièce, plus petite, dans le cadre de la personne au premier plan.
+    model = FakeModel([fake_result([(0, [94, 0, 640, 473], 0.9), (0, [300, 120, 380, 330], 0.8)], ids=[1, 2])])
+    assert [p["track_id"] for p in PersonTracker(model).update(None, 0.0)] == [1, 2]
 
 
 def test_tracker_memory_is_converted_from_seconds_to_frames():
