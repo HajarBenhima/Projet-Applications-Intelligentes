@@ -23,6 +23,16 @@ Modèle : `000-modele.md`.
 | [007](007-llm-local-ollama.md) | LLM local qwen3.5:4b (Ollama) + mode extractif de secours | Hajar | 22/12/2026 |
 | [008](008-jeu-de-test-public-sh17.md) | Jeu de test indépendant tiré de SH17 | Hajar | 22/12/2026 |
 | [009](009-modele-retenu-apres-sh17.md) | v0 reste le modèle C1 après l'évaluation sur SH17 (v1 non retenu) | Hajar | 24/12/2026 |
+| [010](010-personnes-yolo-coco.md) | Personnes détectées par YOLO11n COCO, EPI par le modèle C1 | Manal | 07/12/2026 |
+| [011](011-openvino-640.md) | Inférence OpenVINO en 640 px sur CPU | Manal | 07/12/2026 |
+| [012](012-bytetrack-memoire-en-secondes.md) | ByteTrack avec une mémoire de 6 s quelle que soit la cadence | Manal | 07/12/2026 |
+| [013](013-recollage-des-pistes.md) | Recollage des pistes par position et durée, sans réidentification | Manal | 07/12/2026 |
+| [014](014-association-par-regions.md) | Association EPI/personne par régions du corps, taille minimale en pixels du modèle | Manal | 07/12/2026 |
+| [015](015-trois-etats-incertain.md) | Trois états, « incertain » plutôt que « non conforme » dans le doute | Manal | 07/12/2026 |
+| [016](016-persistance-des-alertes.md) | Alerte sur absence persistante (80 % sur `persistence_s`), règle à part pour les images fixes | Manal | 07/12/2026 |
+| [017](017-boites-morceau-de-personne.md) | Boîtes « morceau de personne » écartées avant le suivi | Manal | 27/12/2026 |
+| [018](018-remise-epi-10s.md) | Un EPI n'est considéré comme remis qu'après 10 s | Manal | 27/12/2026 |
+| [019](019-websocket-une-image-a-la-fois.md) | Webcam par WebSocket, une image à la fois | Manal | 08/12/2026 |
 | [020](020-backend-unique-appels-directs.md) | Backend FastAPI unique, appels Python directs entre vision et métier | Firdaous | 23/12/2026 |
 | [022](022-auth-cookie-httponly.md) | Authentification : JWT dans un cookie httpOnly, compte relu en base | Firdaous | 23/12/2026 |
 | [023](023-validation-des-alertes.md) | Validation des alertes : confirmer, rejeter avec motif, corriger l'EPI ; historique en ajout seul | Firdaous | 24/12/2026 |

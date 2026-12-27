@@ -44,6 +44,9 @@ Mesures avec `tools/bench_vision.py` : une image de webcam 640×480, médiane su
   - Règle ajoutée : un nouvel identifiant qui apparaît à moins de 0,75 × la taille de la boîte de l'endroit où une personne a été perdue, **depuis moins de 6 s**, reprend son numéro (et donc son historique d'alertes).
   - Seules la position et la durée sont utilisées, sans aucune caractéristique d'apparence : ce n'est pas de la réidentification.
   - **Limite :** si une autre personne entre au même endroit dans les 6 s, elle hérite du numéro, et une de ses alertes peut être retardée. Ce cas est jugé rare, et à mesurer sur les vidéos de test.
+- **Boîtes « morceau de personne ».** Session webcam de 5 min du 27 décembre (`tools/live_perf.py`) : la personne a changé de numéro (1 → 3) **sans sortir du champ**, avec 2 alertes en double. Le relevé image par image d'une session de 90 s, avec les mêmes mouvements, a montré la cause probable : très près de la webcam, le détecteur renvoie, en plus de la boîte de la personne (`[94, 0, 640, 473]`), une boîte sur la moitié droite de son corps (`[415, 4, 638, 474]`), de même hauteur et entièrement contenue dans la première. ByteTrack en fait une deuxième personne (2 s, dont 3 images « non conforme ») ; si la vraie piste se perd, c'est elle qui reste.
+  - Règle ajoutée : une boîte contenue à au moins 95 % dans une autre, d'au moins 85 % de sa hauteur et d'au plus 80 % de sa largeur, est écartée avant la numérotation. Si la grande boîte se perd, le morceau restant est recollé au même numéro.
+  - Une vraie personne au fond de la pièce reste comptée : elle est plus petite en hauteur que la personne au premier plan. L'élimination classique des doublons du détecteur (NMS, IoU ≥ 0,7) ne suffisait pas : ici l'IoU des deux boîtes n'est que de 0,40.
 - Les identifiants sont remis à zéro à chaque session. Aucune réidentification : une personne qui revient après 6 s reçoit un nouveau numéro. Les comptes de personnes sont donc des **estimations**.
 
 ## 3. Association EPI/personne (`src/vision/association.py`)
@@ -101,14 +104,16 @@ Un EPI détecté avec une confiance faible rend la personne incertaine, pas non 
 | Frames minimales dans la fenêtre | 3 | Pas d'alerte sur une ou deux frames isolées |
 | Frames « incertaines » | ne comptent **pas** comme manquantes | Dans le doute, pas d'alerte (faux positifs, CDC §3) |
 | Une seule alerte | par personne et par EPI | CDC §4 |
-| Nouvelle alerte pour le même couple | seulement si l'EPI a été remis (≥ 80 % de la fenêtre), puis retiré, **et** au moins `cooldown_s` après la précédente | Pas de répétition (critère d'acceptation) |
+| Nouvelle alerte pour le même couple | seulement si l'EPI a été remis (vu dans ≥ 80 % des frames pendant **10 s**), puis retiré, **et** au moins `cooldown_s` après la précédente | Pas de répétition (critère d'acceptation). 10 s et non 2 s : voir ci-dessous |
 | Confiance de l'alerte | moyenne de la confiance de la personne sur les frames où l'EPI manque | Champ `confidence` de C2 |
 
 L'historique d'une personne absente depuis 60 s est oublié.
 
+**Remise d'un EPI : 10 s (27 décembre).** Au départ, l'EPI était considéré comme remis dès qu'il était vu pendant la fenêtre de persistance (2 s). Session webcam de 5 min, personne sans casque : les **mains posées sur la tête** ont été prises pour un casque par le modèle pendant 2,6 s, 5 s puis 14 s. À chaque fois, le système a cru le casque remis, puis a émis une nouvelle alerte casque dès la fin du délai de 60 s : 3 alertes en double pour la même infraction. Un casque vraiment remis reste sur la tête bien plus longtemps qu'un geste : la remise exige maintenant 10 s. Rejouée avec cette règle, la même session donne 7 alertes au lieu de 9. Le cas des mains gardées 14 s sur la tête reste une erreur du modèle (casque détecté à tort), signalée pour le modèle EPI.
+
 **Image fixe :** il n'y a pas de persistance possible, donc on exige une confiance de la personne ≥ `conf_threshold` + 0,10 (0,50 en chantier). En dessous, la personne non conforme devient **incertaine** et aucune alerte n'est créée (CDC §4 : « sinon l'état incertain est affiché »).
 
-**Vérification :** 11 tests (`tests/test_vision_temporal.py`). Sur une vidéo de 5 s avec 4 piétons sans EPI, il y a exactement 8 alertes (4 personnes × 2 EPI), toutes à 2,0 s, puis aucune répétition.
+**Vérification :** 17 tests (`tests/test_vision_temporal.py`, analyse temporelle, images fixes et suivi). Sur une vidéo de 5 s avec 4 piétons sans EPI, il y a exactement 8 alertes (4 personnes × 2 EPI), toutes à 2,0 s, puis aucune répétition.
 
 ## 4 quater. Sortie au format C2 (`src/vision/alerts.py`, `src/vision/session.py`)
 
@@ -141,6 +146,37 @@ L'historique d'une personne absente depuis 60 s est oublié.
 - **Mesure (7 décembre, OpenVINO, i7-1355U, images de 640 px) :** 17 img/s, aller-retour médian de 57 ms.
 - **Vérification :** 4 tests (`tests/test_api_live.py`) avec une horloge simulée : session complète, erreurs, une seule session à la fois, déconnexion sans `stop`.
 
+## 4 septies. Mesures temps réel (`tools/live_perf.py`)
+
+L'outil joue le rôle du navigateur : il lit la webcam, réduit chaque image à 640 px de large, l'envoie en JPEG (qualité 80) au WebSocket et attend la réponse avant l'image suivante, comme `tools/live_test.html`. Il mesure le chemin complet de l'application (encodage, WebSocket, pipeline), pas seulement le modèle.
+
+- **Délai d'alerte :** du début de l'absence d'un EPI (première image où le serveur le déclare manquant pour cette personne) à la réception de l'alerte. Il comprend la persistance de 2 s. Les nouvelles alertes après remise d'un EPI sont comptées à part : elles attendent aussi le délai de 60 s.
+- Chaque session écrit un rapport JSON et l'état des personnes de chaque image dans `runs/live_perf/` (non versionné).
+
+**Session de 5 min (27 décembre, OpenVINO, i7-1355U, zone chantier, une personne sans casque ni gilet, puis une deuxième).** Déroulé : immobile, mouvements (rapprochements de la webcam, penchée, bras levés), sorties du champ de 3 à 5 s, sortie de 18 s, deuxième personne derrière.
+
+| Mesure | Résultat | Objectif (CDC) |
+|---|---|---|
+| Durée sans erreur ni coupure | 300 s, 4 365 images, 0 erreur | ≥ 5 min |
+| Débit moyen · minimum sur 10 s | 14,5 img/s · 9,5 img/s | ≈ 5 img/s |
+| Aller-retour d'une image (médiane · 95 %) | 61 ms · 96 ms | — |
+| Délai de la première alerte, personne bien visible | 2,1 à 2,2 s | < 3 s |
+| Délai, personne en partie cachée (derrière) | 22 s (« incertaine » sur 56 % des images) | — |
+| Identifiants | la personne garde son numéro pendant 180 s, malgré trois sorties courtes ; nouveau numéro après la sortie de 18 s (attendu) | — |
+| Mémoire du serveur | 377 → 389 Mo | stable |
+
+- Le délai de 22 s pour la personne en partie cachée est voulu : les images « incertaines » ne comptent pas comme manquantes (dans le doute, pas d'alerte).
+- Session webcam faite avec la correction des boîtes « morceau de personne » (§ 2). Elle a produit 9 alertes, dont 3 en double causées par des mains posées sur la tête ; la règle de remise en 10 s (§ 4 ter) a été ajoutée ensuite, et vérifiée en rejouant l'état enregistré des images : 7 alertes, 1 seul doublon restant.
+
+**Fausses alertes (`tools/false_alerts.py`, 27 décembre).** Sans EPI à disposition pour les essais webcam, elles sont mesurées sur 6 vidéos Pexels (licence gratuite, liste dans `data/videos/equipes/SOURCES.txt`, non versionné) où **toutes les personnes portent casque et gilet** : toute alerte y est fausse. Chaque vidéo est analysée comme par l'API vidéo (5 images par seconde), zone chantier, et chaque alerte est vérifiée sur son image justificative.
+
+| Vidéos | Durée totale | Personnes | Alertes | Fausses alertes |
+|---|---|---|---|---|
+| 6 (vues de face, de dos, de près, de loin, 1 à 3 personnes) | 75 s | 10 | 2 | 2 |
+
+- Les 2 fausses alertes ont **la même cause** : un casque **noir vu de dos** (le même ouvrier, dans deux vidéos) n'est pas détecté. Le gilet, lui, est bien vu. Les casques jaunes et blancs, de face comme de loin, ne donnent aucune fausse alerte.
+- Rapporté à l'heure, cela ferait environ 96 fausses alertes/h, mais **ce chiffre n'est pas représentatif** : 75 s de vidéo et une seule situation en cause. Il faudrait plusieurs heures de vidéos de chantier variées pour une mesure fiable. La mesure retenue est donc qualitative : erreur du modèle sur les casques sombres vus de dos, signalée pour le modèle EPI (images à ajouter à l'entraînement).
+
 ## 5. Zones de développement (`config/zones_dev.yaml`)
 
 | Zone | EPI obligatoires | `conf_threshold` | `persistence_s` | `cooldown_s` |
@@ -148,4 +184,4 @@ L'historique d'une personne absente depuis 60 s est oublié.
 | `chantier` | casque, gilet | 0,40 | 2 s | 60 s |
 | `entrepot` | gilet | 0,40 | 3 s | 120 s |
 
-Elles seront remplacées par l'API zones de Firdaous (C3) lors de l'intégration.
+Depuis l'intégration du 27 décembre, l'application lit les zones dans PostgreSQL (module de Firdaous, C3) au début de chaque analyse. Ce fichier ne sert plus qu'aux outils et aux tests qui tournent sans base (`tools/analysis_app.py`, `tools/false_alerts.py`). Les décisions de la piste vision sont résumées dans les ADR 010 à 019 (`docs/adr/`).

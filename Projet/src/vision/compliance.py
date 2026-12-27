@@ -4,7 +4,8 @@ Règle du CDC : une personne est non conforme seulement si un EPI obligatoire
 manque alors que la région du corps concernée est visible. Elle est incertaine
 si la visibilité, la confiance ou l'association sont insuffisantes.
 
-Les zones viennent de `config/zones_dev.yaml` (format C3) en attendant l'API zones.
+Les zones (format C3) viennent de PostgreSQL dans l'application (`src/api/routes/analysis.py`),
+ou de `config/zones_dev.yaml` pour les outils et les tests qui tournent sans base.
 """
 
 from __future__ import annotations

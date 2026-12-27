@@ -300,7 +300,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Tâche | Statut | Branche |
 |---|---|---|
 | Composant React **vue webcam en direct** (indicateur visible d'analyse, Person 1, Person 2…) | ⏳ | `feature/live-view` |
-| Mesures : **FPS**, latence des alertes (< 3 s), fausses alertes/heure, session stable de 5 min | ⏳ | `feature/live-perf` |
+| Mesures : **FPS**, latence des alertes (< 3 s), fausses alertes/heure, session stable de 5 min | ✅ `tools/live_perf.py` (client WebSocket C4) · session webcam de 5 min ✅ : 14,5 img/s, 1re alerte en 2,2 s, 0 erreur (`docs/vision.md` § 4 septies) · corrigés : boîtes « morceau de personne », remise d'un EPI en 10 s · fausses alertes ✅ `tools/false_alerts.py` : 2 sur 75 s de vidéos de personnes équipées, même cause (casque noir vu de dos, signalé pour le modèle) | `feature/live-perf` |
 | Stabilité du tracking : changements d'identifiant sur les vidéos de test (IDF1/HOTA si annoté) | ⏳ | `feature/vision-eval` |
 
 ### 🟪 Firdaous — Dashboard & assistants
@@ -323,7 +323,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Tâche | Qui | Statut | Branche |
 |---|---|---|---|
 | Fiche de résultats du modèle final | Hajar | ✅ `docs/model_card.md` | `main` |
-| Remplacer `zones_dev.yaml` par l'API zones et brancher le modèle final | Manal | ⏳ | `feature/integration-vision` |
+| Remplacer `zones_dev.yaml` par l'API zones et brancher le modèle final | Manal | ✅ zone lue dans PostgreSQL à chaque analyse (image, vidéo, webcam) : une modification de l'administrateur compte sans redémarrer · zone inactive refusée · `ppe_best.pt` (C1 final) déjà branché · `tests/test_api_zones_integration.py` | `feature/integration-vision` |
 | Remplacer les fichiers fictifs par les vrais résultats C2 et la vraie réponse C5 | Firdaous | ⏳ | `feature/integration-app` |
 | Vérifier que **deux zones** aux règles différentes changent bien les résultats | Manal + Firdaous | ⏳ | — |
 | Dérouler le parcours de démo de bout en bout et noter les bugs | Ensemble | ⏳ | — |
@@ -341,8 +341,8 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Tests pytest : format C1, RAG (extraction, citations, abstention) · script reproductible dataset → évaluation | Hajar | ✅ 40 tests (`76f95aa`, `ec74254`) · script reproductible `training/reproduce.py` (`ec74254`) |
 | Tests pytest : association, conformité, persistance, règle des images fixes · test de robustesse webcam | Manal | ⏳ |
 | Tests pytest : API métier (zones, alertes, validation, statistiques) · README d'installation et de lancement | Firdaous | ⏳ |
-| **ADR** (`docs/adr/`) : chaque décision importante, avec ses options et ses chiffres — numéros 001–009 Hajar · 010–019 Manal · 020–029 Firdaous | Chacune | 🔄 Hajar ✅ 001–009 · Manal ⏳ · Firdaous ✅ 020, 022–026 |
-| **Documentation de l'API** (`/docs` de FastAPI) : chaque route, ses entrées, ses réponses et ses codes d'erreur | Chacune pour ses routes | 🔄 Hajar ✅ `/api/assistant/knowledge` · Manal ⏳ `/api/analysis/*`, `/api/live/ws` · Firdaous ✅ auth, zones, alertes, statistiques, Data Assistant |
+| **ADR** (`docs/adr/`) : chaque décision importante, avec ses options et ses chiffres — numéros 001–009 Hajar · 010–019 Manal · 020–029 Firdaous | Chacune | 🔄 Hajar ✅ 001–009 · Manal ✅ 010–019 · Firdaous ✅ 020, 022–026 |
+| **Documentation de l'API** (`/docs` de FastAPI) : chaque route, ses entrées, ses réponses et ses codes d'erreur | Chacune pour ses routes | ✅ Hajar ✅ `/api/assistant/knowledge` · Manal ✅ `/api/analysis/*` (schémas C2, exemples, erreurs 404/415/422) et `/api/live/ws` (protocole C4 affiché dans `/docs`) · Firdaous ✅ auth, zones, alertes, statistiques, Data Assistant |
 | **Fiche du modèle** : usage prévu, données, mesures face à la baseline, seuil, limites | Hajar | ✅ `docs/model_card.md` |
 | **README** : installer, générer les données, entraîner, lancer, tester, dans cet ordre, **vérifié sur une machine propre** | Firdaous (sections de chacune) | 🔄 sections Hajar prêtes (`docs/sections_hajar.md`, partie A) · README à créer · test sur une machine propre à faire ensemble |
 | **Rapport final** : architecture, résultats face aux critères, limites, coût (calcul, appels au LLM), risques | Ensemble | 🔄 Hajar ✅ résultats face aux critères, coût et risques (`docs/sections_hajar.md`, parties B, C et D ; détails dans `docs/compliance_eval.md`) · Manal ⏳ · Firdaous ⏳ · assemblage le 25 |
