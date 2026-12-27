@@ -26,6 +26,8 @@ Le CDC (§4) demande un Data Assistant qui répond **en langage naturel** aux qu
 
 Mesures (Intel i5-10300H, PostgreSQL 16, 2 000 sessions et 10 000 alertes) : **analyse de la question 66 µs** ; **réponse complète sans LLM 9 ms** en médiane (36 ms au plus) ; avec le LLM, ~30–40 s par appel (mesure de C7).
 
+**Mesure sur le PC de démonstration** (Intel i5-10300H, `qwen3.5:4b`, 27/12/2026), question inhabituelle « Les gars sans protection sur la tête ? » (deux appels : compréhension puis rédaction) : **112 s** au premier appel, modèle à charger en mémoire, puis **12 s** une fois le modèle chargé.
+
 ## Décision
 **Option (d) et phrase contrôlée**, dans `src/business/data_assistant.py`, route `POST /api/assistant/data` (HSE) :
 1. **Règles** : intention (10 requêtes : bilan, personnes, taux, personnes sans un EPI, EPI les plus manquants, alertes, alertes en attente, fausses alertes, comparaison des zones, évolution), zone (noms lus dans la base), EPI, période (aujourd'hui, hier, semaine, mois, N derniers jours, date) en journées locales. Questions sur les règles de sécurité → renvoi vers l'assistant documentaire (C5).
@@ -37,6 +39,6 @@ La réponse renvoie aussi la requête utilisée, les filtres compris et les donn
 
 ## Conséquences
 - Chiffres toujours identiques au dashboard ; le LLM ne calcule rien, ne voit aucune image et ne décide pas de la conformité (C7).
-- Questions habituelles : **un seul appel au LLM** (~35 s) ; en mode `fake` ou si Ollama est arrêté, réponse en moins de 100 ms.
+- Questions habituelles : **un seul appel au LLM** (quelques secondes à ~35 s selon le PC ; 12 s mesurées pour une question qui en demande deux, modèle chargé) ; en mode `fake` ou si Ollama est arrêté, réponse en moins de 100 ms.
 - 48 tests (`tests/test_business_data_assistant.py`) : 21 questions de test FR/EN comprises par les règles, questions sur les règles de sécurité, réponses vérifiées à la main, absence de données, date invalide, phrase du LLM acceptée ou refusée, LLM indisponible, choix du LLM hors liste refusé.
-- **Limites** : le contrôle ne voit pas un chiffre écrit en lettres ni un mot faux (« confirmées » au lieu de « en attente ») ; une question qui combine deux demandes reçoit une seule réponse ; vocabulaire limité au français et à l'anglais (pas de darija). Le temps réel avec Ollama reste à mesurer sur le PC de démonstration.
+- **Limites** : le contrôle ne voit pas un chiffre écrit en lettres ni un mot faux (« confirmées » au lieu de « en attente ») ; une question qui combine deux demandes reçoit une seule réponse ; vocabulaire limité au français et à l'anglais (pas de darija). Le premier appel après le démarrage d'Ollama attend le chargement du modèle (112 s mesurées) : redémarrer l'API, qui précharge le modèle, et poser une question avant la démo (Ollama le garde 30 min en mémoire).

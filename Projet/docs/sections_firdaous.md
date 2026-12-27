@@ -19,7 +19,7 @@ Transformer les résultats du pipeline vision (C2) en un **outil de supervision 
 | Validation des alertes | **Confirmer, rejeter avec un motif, corriger l'EPI** ; historique en **ajout seul**, garanti par un déclencheur | Décision enregistrée en 6,3 ms, liste paginée en 2,6 ms ; les motifs de rejet servent à analyser les erreurs du modèle | 023 |
 | Images justificatives | Accès **réservé au responsable HSE**, conservées **1 an**, **conservation pour incident**, suppression manuelle possible | Purge de 1 000 images en 0,81 s ; une image conservée ne peut pas être supprimée, même par erreur (contrainte en base) | 025 |
 | Statistiques | **Un seul module de requêtes** pour le dashboard et le Data Assistant ; taux par EPI ; journées au fuseau local | Dashboard complet sur 2 000 sessions et 10 000 alertes : 57 ms (17 ms filtré) ; fuseau à jour (Maroc à UTC+0 depuis le 20/09/2026) | 026 |
-| Data Assistant | **Règles d'abord, LLM en secours** sur une liste fermée de 10 requêtes ; phrase du LLM **refusée si un nombre n'est pas dans les données** | Analyse de la question en 66 µs ; réponse sans LLM en 9 ms ; un seul appel au LLM (≈ 30–40 s sur CPU) pour les questions habituelles | 024 |
+| Data Assistant | **Règles d'abord, LLM en secours** sur une liste fermée de 10 requêtes ; phrase du LLM **refusée si un nombre n'est pas dans les données** | Analyse de la question en 66 µs ; réponse sans LLM en 9 ms ; un seul appel au LLM pour les questions habituelles ; question inhabituelle (deux appels) : 12 s sur le PC de démonstration, modèle chargé | 024 |
 
 ### Parcours dans l'application
 
@@ -46,7 +46,7 @@ L'interface (React, thème clair, menu en haut) affiche les personnes encadrées
 | Validation HSE avec historique | oui | Confirmer, rejeter (4 motifs), corriger ; chaque décision datée, avec son auteur ; modification et suppression de l'historique refusées par la base | ✅ |
 | Alertes automatiques distinctes des alertes confirmées | oui | Statut `pending` jusqu'à la décision ; les alertes en attente sont comptées à part partout (cartes, graphiques, Data Assistant) | ✅ |
 | Dashboard | personnes détectées, conformes, non conformes, taux, EPI les plus manquants, historique, filtres date / zone / EPI | Tous présents, plus le taux par EPI, l'évolution par jour, la comparaison des zones et les fausses alertes par motif ; historique dans la page Alertes, mêmes filtres | ✅ |
-| Data Assistant sur un jeu de questions de test | réponses correctes | 21 / 21 questions comprises et chiffres exacts (vérifiés à la main) ; questions sur les règles renvoyées vers le RAG ; « pas de données » sans appeler le LLM ; 48 tests | ✅ (temps réel avec le LLM à mesurer sur le PC de démonstration) |
+| Data Assistant sur un jeu de questions de test | réponses correctes | 21 / 21 questions comprises et chiffres exacts (vérifiés à la main) ; questions sur les règles renvoyées vers le RAG ; « pas de données » sans appeler le LLM ; 48 tests | ✅ (avec le LLM : 12 s pour une question inhabituelle, modèle chargé) |
 | Deux zones aux règles différentes | oui | Zones en base, modifiables par l'administrateur, relues au début de chaque analyse par la vision ; règles copiées dans chaque session | ✅ (avec la piste vision) |
 | Images : accès restreint, durée définie, suppression possible | oui | Réservées au rôle HSE, 365 jours puis purge, conservation pour incident, suppression manuelle | ✅ |
 | Aucune identification des travailleurs | oui | Seul un numéro temporaire par session est enregistré ; aucune donnée d'identité dans le schéma | ✅ |
@@ -61,7 +61,7 @@ L'interface (React, thème clair, menu en haut) affiche les personnes encadrées
 | Base de données | PostgreSQL 16 en local (Docker), image `postgres:16-alpine` | 0 € |
 | Enregistrement d'une analyse | 16,9 ms par image ; ≈ 0,2 ms par résultat de vidéo | 0 € |
 | Dashboard | 57 ms pour 2 000 sessions et 10 000 alertes | 0 € |
-| Data Assistant | 9 ms sans LLM ; **un appel au LLM local** par question habituelle (≈ 30–40 s sur CPU), deux pour une formulation inhabituelle ; **aucun appel à une API externe** | 0 € |
+| Data Assistant | 9 ms sans LLM ; **un appel au LLM local** par question habituelle, deux pour une formulation inhabituelle (12 s mesurées, modèle chargé ; 112 s au premier appel, chargement du modèle) ; **aucun appel à une API externe** | 0 € |
 | Connexion | ≈ 260 ms (bcrypt, voulu contre les essais de mots de passe) | 0 € |
 | Stockage des images | une image JPEG par alerte (1 280 px au plus, C2), conservée 1 an | négligeable |
 | Interface | 89 Ko compressés au chargement ; la page Dashboard (graphiques) n'est chargée qu'à la première visite | 0 € |

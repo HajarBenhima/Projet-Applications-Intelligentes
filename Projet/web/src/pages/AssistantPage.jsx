@@ -47,9 +47,11 @@ export default function AssistantPage() {
     setPending({ tab: current, question: q, startedAt: Date.now() });
     setError(null);
     setQuestion("");
+    const startedAt = performance.now();
     try {
       const answer = await TABS[current].ask(q);
-      setHistory((h) => ({ ...h, [current]: [{ question: q, answer }, ...h[current]] }));
+      const seconds = (performance.now() - startedAt) / 1000;
+      setHistory((h) => ({ ...h, [current]: [{ question: q, answer, seconds }, ...h[current]] }));
     } catch (e) {
       setError(e);
       setQuestion(q);
@@ -90,6 +92,7 @@ export default function AssistantPage() {
         <div key={history[tab].length - i} className="card qa">
           <p className="question">{item.question}</p>
           {tab === "data" ? <DataAnswer a={item.answer} /> : <KnowledgeAnswer a={item.answer} />}
+          <ResponseTime seconds={item.seconds} by={responseSource(tab, item.answer)} />
         </div>
       ))}
     </section>
@@ -111,6 +114,24 @@ function Waiting({ pending }) {
         <span className="muted"> (le modèle local peut prendre 30 à 40 secondes)</span>
       </p>
     </div>
+  );
+}
+
+// Temps de réponse mesuré dans le navigateur (de l'envoi à la réponse), et qui a rédigé la réponse.
+function responseSource(tab, a) {
+  if (tab === "data") {
+    if (!a.understood || !a.data) return null;
+    return a.phrased_by === "llm" ? "rédigée par le modèle de langage" : "calculée sans le modèle de langage";
+  }
+  return a.answer.startsWith("Le modèle de langage n'est pas disponible") ? "extraits des documents (mode de secours)" : null;
+}
+
+function ResponseTime({ seconds, by }) {
+  const value = seconds < 10 ? seconds.toFixed(1) : Math.round(seconds);
+  return (
+    <p className="response-time">
+      Réponse en {String(value).replace(".", ",")} s{by && ` · ${by}`}
+    </p>
   );
 }
 
