@@ -39,7 +39,7 @@ Réponse (200) :
 | `fallback_reason` | Pourquoi la phrase modèle a été utilisée : LLM indisponible, nombre absent des données |
 | `filters`, `data` | Requête et filtres compris, résultat brut (pour un petit tableau dans la page) |
 
-Erreurs : `401` non connecté, `403` compte administrateur, `422` question vide ou de plus de 500 caractères, `503` base arrêtée. Temps de réponse : ~30–40 s avec le LLM local (afficher un indicateur de chargement), < 100 ms sans LLM ou sans données.
+Erreurs : `401` non connecté, `403` compte administrateur, `422` question vide ou de plus de 500 caractères, `503` base arrêtée. Temps de réponse : quelques secondes à ~40 s avec le LLM local selon le PC (12 s mesurées pour une question inhabituelle, modèle chargé ; 112 s si le modèle doit d'abord être chargé), < 100 ms sans LLM ; la page affiche un compteur pendant l'attente, puis le temps de réponse ou sans données.
 
 ## Questions comprises
 
