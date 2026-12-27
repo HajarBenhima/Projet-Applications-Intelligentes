@@ -215,7 +215,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | **Association EPI/personne** : chevauchement + position attendue (tête / torse), cas ambigus → incertain ; tests sur boîtes synthétiques | ✅ tests synthétiques + 20 images Construction-PPE (`tools/check_images.py`) | `feature/vision-compliance`, `feature/vision-check-images` |
 | **Compliance Checking** (conforme / non conforme / incertain) à partir de `config/zones_dev.yaml` | ✅ 2 zones vérifiées sur images réelles, seuils dans `docs/vision.md` | `feature/vision-compliance`, `feature/vision-check-images` |
 | Brancher le modèle EPI public dès qu'Hajar l'a noté, sortie au format C1 | ✅ SafetyVision v2 + OpenVINO, 20 img/s sur webcam (CPU) | `feature/vision-inference` |
-| Tourner 3–4 **vidéos de test** courtes (avec accord écrit des personnes filmées) | ⏳ | — |
+| Tourner 3–4 **vidéos de test** courtes (avec accord écrit des personnes filmées) | ✅ remplacé, faute d'EPI à disposition, par : 10 vidéos Pexels où tous sont équipés (fausses alertes, `tools/false_alerts.py`) · session webcam de 5 min dans l'application · test de robustesse webcam en 9 conditions (`tools/robustness_webcam.py`) · aucune vidéo de personne versionnée (`docs/vision.md` § 4 septies) | — |
 
 ### 🟪 Firdaous — Application & métier
 
