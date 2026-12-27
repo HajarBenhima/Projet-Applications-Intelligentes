@@ -159,23 +159,29 @@ class PersonTracker:
                     setattr(t, attr, frames)
 
     def _assign_display_ids(self, persons: list[dict], time_s: float) -> None:
-        # 1) identifiants ByteTrack déjà connus
+        # 1) identifiants ByteTrack déjà connus (la plus sûre d'abord). Un numéro n'est jamais
+        #    affiché deux fois sur la même image : un doublon est traité comme une nouvelle piste.
         visible: set[int] = set()
         new = []
-        for p in persons:
+        for p in sorted(persons, key=lambda q: -q["conf"]):
             display = self._display_ids.get(p["track_id"])
-            if display is None:
+            if display is None or display in visible:
                 new.append(p)
             else:
                 p["track_id"] = display
                 visible.add(display)
         # 2) nouveaux identifiants : recollage à une piste perdue récemment et proche, sinon nouveau numéro
-        for p in sorted(new, key=lambda q: -q["conf"]):
+        for p in new:
             raw = p["track_id"]
             display = self._stitch(p["bbox"], time_s, visible)
             if display is None:
                 self._n_display += 1
                 display = self._n_display
+            else:
+                # Le numéro passe à la nouvelle piste : si ByteTrack retrouve l'ancienne, elle n'y a plus droit
+                # (constaté le 27 déc. : deux boîtes « Person 2 » sur la même image).
+                for old in [r for r, d in self._display_ids.items() if d == display]:
+                    del self._display_ids[old]
             self._display_ids[raw] = display
             p["track_id"] = display
             visible.add(display)

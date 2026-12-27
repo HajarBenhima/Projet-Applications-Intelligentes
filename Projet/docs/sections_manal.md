@@ -28,7 +28,7 @@ python tools/analysis_app.py        # http://127.0.0.1:8000/docs  et  http://127
 ### Tester et mesurer
 
 ```bash
-pytest tests/test_vision_*.py tests/test_api_analysis.py tests/test_api_live.py tests/test_api_zones_integration.py tests/test_api_recording.py   # 88 tests, sans modèle ni webcam
+pytest tests/test_vision_*.py tests/test_api_analysis.py tests/test_api_live.py tests/test_api_zones_integration.py tests/test_api_recording.py   # 89 tests, sans modèle ni webcam
 python tools/bench_vision.py --openvino                        # vitesse des modèles (PyTorch / OpenVINO)
 python tools/track_demo.py --source 0                          # webcam : boîtes, Person n, états, alertes
 python tools/check_images.py <dossier_images> --seed 1         # conformité sur des images, rapport HTML
@@ -83,12 +83,12 @@ Critères du CDC §6. Mesures du 27 décembre 2026, ordinateur portable sans GPU
 
 | Critère | Objectif | Mesuré | Verdict |
 |---|---|---|---|
-| Session webcam stable | ≥ 5 min | 300 s, 4 365 images, **0 erreur**, mémoire du serveur stable (377 → 389 Mo) | ✅ |
-| Cadence de la webcam | ≈ 5 images/s | **14,5 img/s** en moyenne, 9,5 au minimum sur 10 s ; aller-retour médian 61 ms (95 % : 96 ms) | ✅ |
+| Session webcam stable | ≥ 5 min | Client de test : 300 s, 4 365 images, **0 erreur**, mémoire du serveur stable (377 → 389 Mo). **Dans l'application** (page Analyse, compte HSE, base) : 297 s, 2 901 images, 0 erreur, 6 alertes enregistrées et visibles dans la page Alertes | ✅ |
+| Cadence de la webcam | ≈ 5 images/s | **14,5 img/s** en moyenne avec le client de test (9,5 au minimum sur 10 s ; aller-retour médian 61 ms, 95 % : 96 ms) ; **9,8 img/s** dans l'application, où le navigateur encode aussi les images | ✅ |
 | Alerte après confirmation | < 3 s | **2,1 à 2,2 s** entre le début de l'absence d'un EPI et la réception de l'alerte, persistance de 2 s comprise | ✅ |
-| Sans répétition | aucune alerte en double | Vidéo de 4 piétons sans EPI : 8 alertes (4 × 2 EPI), aucune répétition. Webcam : 3 doublons dus à des mains sur la tête vues comme un casque ; après la règle de remise en 10 s (ADR 018), **1 doublon** restant au rejeu (erreur du modèle EPI) | ⚠️ presque |
+| Sans répétition | aucune alerte en double | Vidéo de 4 piétons sans EPI : 8 alertes (4 × 2 EPI), aucune répétition. Webcam : 3 doublons dus à des mains sur la tête vues comme un casque ; après la règle de remise en 10 s (ADR 018), **1 doublon** restant au rejeu (erreur du modèle EPI). Session dans l'application : aucune alerte en double pour un même numéro, mais 2 alertes répétées quand la personne a changé de numéro en revenant vite du fond de la pièce (pas de réidentification, CDC §4) | ⚠️ presque |
 | Fausses alertes par heure | mesurées | 10 vidéos Pexels où tous sont équipés (135 s, ≈ 25 personnes) : 6 fausses alertes (≈ 160/h). Causes vérifiées sur les images : casque noir de dos non détecté (2, modèle), tête hors de l'image jugée visible (3, règle), ouvrier penché (1, règle). Après correction de la marge du bord haut : **4 fausses alertes (≈ 107/h)**, sans changement sur le test SH17 d'Hajar (recall 0,729 chantier, 0,636 entrepôt). Taux peu représentatif (vidéos courtes) | ✅ mesuré · résultat à améliorer |
-| Stabilité du tracking | mesurée (IDF1 ou HOTA **si le tracking est annoté**, CDC §6) | Les pistes n'ont pas été annotées : IDF1/HOTA ne s'appliquent pas. Mesure directe sur la session de 5 min : **même identifiant pendant 180 s** malgré trois sorties courtes du champ, aucun changement d'identifiant tant que la personne reste visible ; nouveau numéro après 18 s d'absence (attendu : pas de réidentification) | ✅ mesurée (IDF1 non applicable) |
+| Stabilité du tracking | mesurée (IDF1 ou HOTA **si le tracking est annoté**, CDC §6) | Les pistes n'ont pas été annotées : IDF1/HOTA ne s'appliquent pas. Mesure directe sur la session de 5 min : **même identifiant pendant 180 s** malgré trois sorties courtes du champ, aucun changement d'identifiant tant que la personne reste visible ; nouveau numéro après 18 s d'absence (attendu : pas de réidentification). Dans l'application : un changement de numéro d'une personne revenue vite du fond vers la caméra ; un bug de numéro affiché deux fois a été trouvé et corrigé | ✅ mesurée (IDF1 non applicable) |
 | Cas incertains comptés à part | oui | État `uncertain` avec son motif dans chaque résultat, compté à part dans le résumé de session | ✅ |
 | Deux zones aux règles différentes | modifient les résultats | Même image : non conforme en chantier (casque manquant), conforme en entrepôt (gilet seul) ; règles lues dans la base à chaque analyse, une modification de l'administrateur compte sans redémarrage (tests) | ✅ |
 | Contenu de chaque alerte (part vision) | date, zone, identifiant, EPI, score, image, statut | Les 7 champs sont produits par le pipeline (C2) ; statut `pending` à la création. Le commentaire et la validation relèvent du métier (Firdaous) | ✅ |

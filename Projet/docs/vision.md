@@ -169,6 +169,19 @@ L'outil joue le rôle du navigateur : il lit la webcam, réduit chaque image à 
 - Le délai de 22 s pour la personne en partie cachée est voulu : les images « incertaines » ne comptent pas comme manquantes (dans le doute, pas d'alerte).
 - Session webcam faite avec la correction des boîtes « morceau de personne » (§ 2). Elle a produit 9 alertes, dont 3 en double causées par des mains posées sur la tête ; la règle de remise en 10 s (§ 4 ter) a été ajoutée ensuite, et vérifiée en rejouant l'état enregistré des images : 7 alertes, 1 seul doublon restant.
 
+**Session de 5 min dans l'application (27 décembre).** Page Analyse, onglet « Webcam en direct », zone chantier, compte HSE, base PostgreSQL ; une seule personne, sans EPI.
+
+| Mesure | Résultat | Objectif |
+|---|---|---|
+| Durée sans erreur | 297 s, 2 901 images, aucune erreur dans le journal du serveur | ≥ 5 min |
+| Débit moyen | **9,8 img/s** (moins que les 14,5 img/s du client de test : le navigateur encode aussi les images) | ≈ 5 img/s |
+| Délai de l'alerte | ≈ 2 s : 2,1 s au début, 1,9 s après le retour de la personne | < 3 s |
+| Alertes | 6 (3 × casque + gilet), aucune en double pour un même numéro ; toutes enregistrées en base (`pending`), image justificative lisible dans la page Alertes | — |
+
+- Sortie courte du champ : même numéro. Sortie de ≈ 9 s : nouveau numéro et 2 nouvelles alertes, comme attendu sans réidentification (CDC §4).
+- **Changement de numéro d'une même personne** (206 s) : revenue vite du fond de la pièce jusqu'à la caméra, sa boîte a doublé de taille en 0,2 s. Le centre a bougé de 229 px pour une limite de recollage de 222 px (0,75 × 296 px, § 2) : nouveau numéro et **2 alertes répétées** pour la même personne. Le seuil n'a pas été modifié, parce qu'un réglage sur ce seul cas ne serait pas vérifié. C'est une limite connue de l'approche sans réidentification.
+- **Bug corrigé** : sur 4 images, deux boîtes portaient le numéro « Person 2 ». Une piste ByteTrack retrouvée gardait le numéro déjà donné par recollage à une autre piste. Un numéro n'est maintenant jamais affiché deux fois sur une même image (`tracker.py`, test dédié).
+
 **Fausses alertes (`tools/false_alerts.py`, 27 décembre).** Sans EPI à disposition pour les essais webcam, elles sont mesurées sur 10 vidéos Pexels (licence gratuite, liste dans `data/videos/equipes/SOURCES.txt`, non versionné) où **toutes les personnes portent casque et gilet** : toute alerte y est fausse. Chaque vidéo est analysée comme par l'API vidéo (5 images par seconde), zone chantier, et chaque alerte est vérifiée sur son image justificative.
 
 | Vidéos | Durée totale | Personnes (estimation) | Alertes | Fausses alertes |
