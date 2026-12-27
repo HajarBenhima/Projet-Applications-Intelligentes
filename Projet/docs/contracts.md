@@ -59,6 +59,17 @@ Le script `training/baseline_predict.py` fait déjà la correspondance des class
 
 Le pipeline vision produit trois objets JSON. Le module métier les enregistre en base (C6).
 
+**Enregistrement ✅ 27 déc. (image et vidéo) :** les routes d'analyse appellent directement `src.business.recording` (Firdaous), avec le compte connecté comme `created_by`.
+
+- **Image :** `record_image_analysis` enregistre tout en une seule transaction.
+- **Vidéo :** l'enregistrement suit l'analyse :
+  - `start_session` au début ;
+  - `record_results` pour les résultats gardés, environ 5 par seconde ;
+  - `record_alert` dès qu'une alerte est émise ;
+  - `finish_session` à la fin, ou `fail_session` si l'analyse échoue.
+- **Base en panne pendant une analyse :** l'analyse continue et l'erreur est journalisée. La suite de la session n'est plus enregistrée, et la session est marquée `failed` (« Enregistrement incomplet ») si elle existait déjà en base.
+- **Webcam :** pas encore enregistrée. Le choix de ce qu'on garde, compte tenu du volume, est à faire avec Firdaous.
+
 **Conventions communes :**
 
 - `session_id` : UUID (chaîne) créé par le pipeline au début de chaque analyse (une image, une vidéo ou une session webcam).

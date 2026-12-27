@@ -28,7 +28,7 @@ python tools/analysis_app.py        # http://127.0.0.1:8000/docs  et  http://127
 ### Tester et mesurer
 
 ```bash
-pytest tests/test_vision_*.py tests/test_api_analysis.py tests/test_api_live.py tests/test_api_zones_integration.py   # 78 tests, sans modèle ni webcam
+pytest tests/test_vision_*.py tests/test_api_analysis.py tests/test_api_live.py tests/test_api_zones_integration.py tests/test_api_recording.py   # 85 tests, sans modèle ni webcam
 python tools/bench_vision.py --openvino                        # vitesse des modèles (PyTorch / OpenVINO)
 python tools/track_demo.py --source 0                          # webcam : boîtes, Person n, états, alertes
 python tools/check_images.py <dossier_images> --seed 1         # conformité sur des images, rapport HTML

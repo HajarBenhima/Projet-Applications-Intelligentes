@@ -21,8 +21,13 @@ fonctionnent sans base.
 Les modèles sont chargés une seule fois et partagés par toutes les requêtes. Les vidéos
 sont analysées **une à la fois** (file d'attente) : le suivi des personnes garde un état
 interne qui ne peut servir qu'à une vidéo à la fois. Les sessions sont gardées en mémoire
-(les plus anciennes terminées sont oubliées au-delà de `MAX_SESSIONS`) ; l'enregistrement
-durable en base relève du module métier (C6).
+(les plus anciennes terminées sont oubliées au-delà de `MAX_SESSIONS`).
+
+Enregistrement en base (C6) : avec les zones de la base, chaque analyse d'image ou de vidéo
+est aussi enregistrée dans PostgreSQL par le module métier `src.business.recording`
+(session, résultats, alertes `pending`, résumé), avec le compte connecté comme auteur. Les
+alertes apparaissent ainsi dans la page Alertes et le dashboard. Une erreur d'enregistrement
+n'arrête jamais l'analyse : elle est journalisée (voir `SessionRecord`).
 """
 
 from __future__ import annotations
@@ -39,7 +44,7 @@ from typing import Callable
 
 import cv2
 import numpy as np
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Path as PathParam, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Path as PathParam, Query, Request, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.vision.alerts import EVIDENCE_DIR
@@ -78,6 +83,84 @@ def zone_from_database(zone_id: str) -> Zone:
         return Zone.from_dict(get_zone(zone_id, active_only=True))
     except ZoneNotFound as exc:
         raise UnknownZone(str(exc)) from exc
+
+
+# --- Enregistrement en base (C6) --------------------------------------------------
+
+
+def database_recording():
+    """Fonctions d'enregistrement du module métier (Firdaous). Import ici : la vision reste utilisable sans base."""
+    from src.business import recording
+
+    return recording
+
+
+class SessionRecord:
+    """Enregistre une session dans la base, au fil de l'analyse, avec les fonctions de `recording`.
+
+    Une erreur d'enregistrement (base arrêtée…) n'arrête jamais l'analyse : elle est journalisée
+    et la suite de la session n'est plus enregistrée. Si la session existait déjà en base, on
+    essaie de la marquer `failed` pour qu'elle ne reste pas « en cours » dans le dashboard.
+    `backend=None` : aucun enregistrement (tests, outils sans base).
+    """
+
+    def __init__(self, backend, session: VisionSession, created_by: int | None = None) -> None:
+        self.backend = backend
+        self.session = session
+        self.created_by = created_by
+        self.ok = backend is not None
+        self.started = False
+
+    def _call(self, function: str, *args, **kwargs) -> bool:
+        """Appelle `recording.<function>` ; False si l'enregistrement est arrêté ou échoue."""
+        if not self.ok:
+            return False
+        try:
+            getattr(self.backend, function)(*args, **kwargs)
+            return True
+        except Exception:
+            self.ok = False
+            log.exception("Enregistrement en base impossible (%s) pour la session %s", function,
+                          self.session.session_id)
+            return False
+
+    def start(self) -> None:
+        s = self.session
+        self.started = self._call("start_session", s.session_id, s.source_type, s.zone.zone_id, s.started_at,
+                                  created_by=self.created_by)
+
+    def frame(self, out) -> None:
+        """Après chaque image : résultats gardés (≈ 5 par seconde) et nouvelles alertes."""
+        if out.stored and out.results:
+            self._call("record_results", out.results)
+        for alert in out.alerts:
+            self._call("record_alert", alert)
+
+    def finish(self, summary: dict) -> None:
+        if not self._call("finish_session", summary):
+            self.fail("Enregistrement incomplet : erreur de la base pendant l'analyse")
+
+    def fail(self, error: str) -> None:
+        if self.started and self.backend is not None:
+            try:
+                self.backend.fail_session(self.session.session_id, error)
+            except Exception:
+                log.exception("Session %s : impossible de la marquer en échec", self.session.session_id)
+
+    def image(self, summary: dict, results: list[dict], alerts: list[dict]) -> None:
+        """Image fixe : tout en une seule transaction."""
+        self._call("record_image_analysis", summary, results, alerts, created_by=self.created_by)
+
+
+def current_user_id(request: Request) -> int | None:
+    """Compte connecté, pour l'auteur de la session (`created_by`). L'accès est déjà vérifié
+    par `HSE_ONLY` dans `main.py` : on relit seulement l'identifiant du cookie, sans base."""
+    try:
+        from src.business import auth
+    except ImportError:  # vision sans le module métier
+        return None
+    token = request.cookies.get(auth.COOKIE_NAME)
+    return auth.user_id_from_token(token) if token else None
 
 
 # --- Modèles partagés ----------------------------------------------------------
@@ -141,8 +224,11 @@ class AnalysisService:
         components_factory: Callable[[], Components] = build_components,
         evidence_dir: Path = EVIDENCE_DIR,
         target_fps: float = TARGET_FPS,
+        recording=None,
     ) -> None:
         self.fixed_zones = zones  # None : zones lues dans la base à chaque analyse
+        # Enregistrement en base : par défaut avec les zones de la base, jamais avec des zones fixes
+        self._recording = recording
         self.evidence_dir = evidence_dir
         self.target_fps = target_fps
         self._factory = components_factory
@@ -204,6 +290,12 @@ class AnalysisService:
             raise UnknownZone(f"Zone inconnue : {zone_id}")
         return self.fixed_zones[zone_id]
 
+    def record(self, session: VisionSession, created_by: int | None = None) -> SessionRecord:
+        backend = self._recording
+        if backend is None and self.fixed_zones is None:
+            backend = database_recording()
+        return SessionRecord(backend, session, created_by)
+
     def zone(self, zone_id: str) -> Zone:
         """Comme `find_zone`, avec une erreur HTTP 404 pour les routes."""
         try:
@@ -227,25 +319,27 @@ class AnalysisService:
 
     # Analyses
 
-    def analyze_image(self, image: np.ndarray, zone: Zone) -> dict:
+    def analyze_image(self, image: np.ndarray, zone: Zone, created_by: int | None = None) -> dict:
         session = VisionSession(zone, "image", analyzer=self.analyzer(zone, image_mode=True),
                                 evidence_dir=self.evidence_dir)
         with self._model_lock:
             session.process(image, None, 0)
         summary = session.finish()
         self._add_job(AnalysisJob(session, status="done", progress=1.0))
+        self.record(session, created_by).image(summary, session.results, session.alerts)
         return {"summary": summary, "results": session.results, "alerts": session.alerts}
 
-    def submit_video(self, path: Path, zone: Zone) -> AnalysisJob:
+    def submit_video(self, path: Path, zone: Zone, created_by: int | None = None) -> AnalysisJob:
         session = VisionSession(zone, "video", analyzer=self.analyzer(zone, image_mode=False),
                                 evidence_dir=self.evidence_dir)
         job = AnalysisJob(session)
         self._add_job(job)
-        self._video_worker.submit(self._run_video, job, path)
+        self._video_worker.submit(self._run_video, job, path, self.record(session, created_by))
         return job
 
-    def _run_video(self, job: AnalysisJob, path: Path) -> None:
+    def _run_video(self, job: AnalysisJob, path: Path, record: SessionRecord) -> None:
         session = job.session
+        record.start()
         try:
             cap = open_capture(str(path))
             total = cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0
@@ -254,16 +348,19 @@ class AnalysisService:
             for frame in iter_frames(str(path), self.target_fps):
                 # job._lock : un GET pendant l'analyse ne lit pas une session en cours de modification
                 with self._model_lock, job._lock:
-                    session.process(frame.image, frame.time_s, frame.idx)
+                    out = session.process(frame.image, frame.time_s, frame.idx)
                     job.progress = min(frame.idx / total, 0.99) if total else 0.0
+                record.frame(out)  # hors des verrous : l'écriture en base ne bloque pas les autres analyses
             with job._lock:
-                session.finish()
+                summary = session.finish()
                 job.status, job.progress = "done", 1.0
+            record.finish(summary)
         except Exception as exc:  # la session passe en échec, le serveur continue
             log.exception("Échec de l'analyse vidéo %s", session.session_id)
             with job._lock:
                 session.finish()
                 job.status, job.error = "failed", str(exc)
+            record.fail(str(exc))
         finally:
             path.unlink(missing_ok=True)
 
@@ -460,7 +557,9 @@ SESSION_PATH = PathParam(..., description="`session_id` renvoyé par l'analyse (
         "confiance de la personne ≥ `conf_threshold` de la zone + 0,10. Sinon la personne est `uncertain`.\n"
         "- Les personnes sont numérotées de gauche à droite (Person 1, 2…).\n"
         "- Chaque alerte a son image justificative annotée.\n"
-        "- La session reste consultable avec `GET /api/analysis/{session_id}`.\n\n"
+        "- La session reste consultable avec `GET /api/analysis/{session_id}`.\n"
+        "- La session, les résultats et les alertes (`pending`) sont enregistrés en base, avec le compte connecté : "
+        "les alertes apparaissent dans `/api/alerts` et le dashboard.\n\n"
         "Temps mesuré : environ 0,3 s par image sur CPU (OpenVINO)."
     ),
     responses={200: _json({"summary": EX_SUMMARY, "results": [EX_RESULT], "alerts": [EX_ALERT]}),
@@ -470,11 +569,12 @@ def analyze_image(
     file: UploadFile = File(..., description="Image `.jpg`, `.jpeg` ou `.png`."),
     zone_id: str = ZONE_FIELD,
     service: AnalysisService = Depends(get_service),
+    user_id: int | None = Depends(current_user_id),
 ) -> dict:
     zone = service.zone(zone_id)
     check_format(file, IMAGE_TYPES)
     image = decode_image(file.file.read())
-    return service.analyze_image(image, zone)
+    return service.analyze_image(image, zone, created_by=user_id)
 
 
 @router.post(
@@ -489,7 +589,9 @@ def analyze_image(
         "- Une alerte est émise quand un EPI manque pendant `persistence_s` (sur ≥ 80 % des images), une seule fois "
         "par personne et par EPI.\n"
         "- Les vidéos sont analysées **une à la fois** : une vidéo en attente reste `processing` avec `progress = 0`.\n"
-        "- Le fichier est supprimé après l'analyse."
+        "- Le fichier est supprimé après l'analyse.\n"
+        "- Enregistrement en base au fil de l'analyse : session `processing`, résultats (≈ 5 par seconde), chaque "
+        "alerte dès qu'elle est émise (visible tout de suite dans `/api/alerts`), puis le résumé (`done` ou `failed`)."
     ),
     responses={202: _json({"session_id": SID, "status": "processing"}), **ZONE_ERROR,
                415: _error("Format non accepté, ou vidéo illisible.", "Vidéo illisible")},
@@ -498,10 +600,11 @@ def analyze_video(
     file: UploadFile = File(..., description="Vidéo `.mp4`."),
     zone_id: str = ZONE_FIELD,
     service: AnalysisService = Depends(get_service),
+    user_id: int | None = Depends(current_user_id),
 ) -> dict:
     zone = service.zone(zone_id)
     ext = check_format(file, VIDEO_TYPES)
-    job = service.submit_video(save_video(file, ext), zone)
+    job = service.submit_video(save_video(file, ext), zone, created_by=user_id)
     return {"session_id": job.session.session_id, "status": job.status}
 
 
