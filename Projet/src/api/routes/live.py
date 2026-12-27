@@ -22,7 +22,7 @@ from collections import deque
 
 import cv2
 import numpy as np
-from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect, status
 from starlette.concurrency import run_in_threadpool
 
 from src.api.routes.analysis import AnalysisJob, AnalysisService, UnknownZone, get_service
@@ -103,6 +103,57 @@ def decode_jpeg(data: bytes) -> np.ndarray | None:
     if not data:
         return None
     return cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+
+
+WS_DOC = """**Cette adresse s'utilise en WebSocket** (`ws://…/api/live/ws`), pas en HTTP : FastAPI n'affiche pas
+les WebSockets dans `/docs`, cette entrée sert seulement de documentation (un `GET` répond `426`).
+Contrat complet : C4 dans `docs/contracts.md`. Accès : responsable HSE connecté (cookie de session).
+
+**Déroulé.** La webcam est ouverte dans le navigateur après un clic. Le client envoie `start`, puis une image
+JPEG (640 px de large au maximum) ; il attend le message `frame` avant d'envoyer la suivante (la cadence suit
+la vitesse du serveur, sans file d'attente). `stop` termine la session.
+
+| Client → serveur | Format |
+|---|---|
+| `start` | texte `{"type": "start", "zone_id": "chantier"}` |
+| image | **binaire** : une image JPEG |
+| `stop` | texte `{"type": "stop"}` |
+
+| Serveur → client | Quand | Contenu |
+|---|---|---|
+| `session_started` | après `start` | `session_id`, `zone_id`, `required_ppe` |
+| `alert` | dès qu'une non-conformité persiste, **avant** le `frame` de l'image | `alert` : alerte C2 (une seule fois par personne et par EPI) |
+| `frame` | pour chaque image | `frame_idx`, `video_time_s`, `fps`, `persons` (`track_id`, `label` « Person n », `bbox`, `state`, `ppe_detected`, `ppe_missing`, `ppe_uncertain`, `reason`), `ppe_boxes` |
+| `session_ended` | après `stop`, ou un nouveau `start` | `summary` : résumé C2 |
+| `error` | voir les codes | `code`, `message` |
+
+`bbox` est en pixels de **l'image envoyée** : les boîtes se dessinent directement par-dessus.
+
+**Codes d'erreur** (la session continue après une erreur) :
+- `unknown_zone` : zone inconnue ou désactivée ;
+- `zones_unavailable` : zones illisibles (PostgreSQL arrêté) ;
+- `not_started` : image ou `stop` reçus avant `start` ;
+- `bad_image` : JPEG illisible ;
+- `bad_message` : texte qui n'est pas un message JSON connu ;
+- `busy` : une session webcam est déjà en cours (une seule à la fois, CDC) ; la connexion est ensuite fermée.
+
+Une déconnexion sans `stop` ferme la session ; elle reste consultable avec `GET /api/analysis/{session_id}`.
+
+**Mesuré** (27 déc., CPU i7-1355U, OpenVINO, session de 5 min) : 14,5 images/s en moyenne, aller-retour médian
+de 61 ms, première alerte 2,1 à 2,2 s après le début de l'absence d'un EPI, 0 erreur."""
+
+
+@router.get(
+    "/ws",
+    summary="Webcam en direct (WebSocket)",
+    description=WS_DOC,
+    status_code=status.HTTP_426_UPGRADE_REQUIRED,
+    responses={426: {"description": "Adresse WebSocket : ouvrir une connexion `ws://` au lieu d'une requête HTTP.",
+                     "content": {"application/json": {"example": {"detail": "Connexion WebSocket attendue"}}}}},
+)
+def live_ws_doc() -> None:
+    raise HTTPException(status.HTTP_426_UPGRADE_REQUIRED, "Connexion WebSocket attendue",
+                        headers={"Upgrade": "websocket"})
 
 
 @router.websocket("/ws")

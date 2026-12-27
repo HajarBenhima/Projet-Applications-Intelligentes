@@ -39,7 +39,8 @@ from typing import Callable
 
 import cv2
 import numpy as np
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Path as PathParam, Query, UploadFile, status
+from pydantic import BaseModel, ConfigDict, Field
 
 from src.vision.alerts import EVIDENCE_DIR
 from src.vision.compliance import Zone
@@ -316,13 +317,158 @@ def save_video(upload: UploadFile, ext: str) -> Path:
     return path
 
 
+# --- Schémas de réponse (contrat C2), pour la documentation /docs -------------------
+# `extra="allow"` : un champ ajouté plus tard au pipeline n'est jamais supprimé de la réponse.
+
+SID = "3f2b9c1e-8a47-4d1b-9c55-0e6a1f2d7b10"
+
+
+class PPEDetected(BaseModel):
+    ppe: str = Field(..., description="`helmet` ou `vest` (classes C1).")
+    conf: float = Field(..., description="Confiance de la détection, au moins le `conf_threshold` de la zone.")
+
+
+class PersonResult(BaseModel):
+    """État d'une personne sur une image analysée (C2)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    session_id: str
+    frame_idx: int = Field(..., description="Numéro de l'image dans la vidéo (0 pour une image fixe).")
+    timestamp: str = Field(..., description="Date et heure de l'analyse (ISO 8601, UTC).")
+    video_time_s: float = Field(..., description="Position dans la vidéo en secondes (0 pour une image ; webcam : depuis le début).")
+    track_id: int = Field(..., description="Identifiant temporaire dans la session, affiché « Person n ». Aucune identification.")
+    bbox: list[float] = Field(..., description="`[x1, y1, x2, y2]` en pixels de l'image d'origine.")
+    person_conf: float = Field(..., description="Confiance de la détection de la personne.")
+    state: str = Field(..., description="`compliant`, `non_compliant` ou `uncertain`.")
+    ppe_detected: list[PPEDetected] = Field(..., description="EPI vus et rattachés à cette personne.")
+    ppe_missing: list[str] = Field(..., description="EPI obligatoires absents alors que la région du corps est visible.")
+    ppe_uncertain: list[str] = Field(..., description="EPI obligatoires non vérifiables (masqué, hors champ, peu sûr, ambigu).")
+    reason: str = Field(..., description="Explication en français, affichable telle quelle.")
+
+
+class AlertEvent(BaseModel):
+    """Alerte : une non-conformité confirmée, pour un seul EPI (C2)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    alert_id: str
+    session_id: str
+    zone_id: str
+    track_id: int
+    ppe: str = Field(..., description="EPI manquant (`helmet` ou `vest`) : une personne sans casque ni gilet donne deux alertes.")
+    confidence: float = Field(..., description="Confiance moyenne de la personne sur la fenêtre de persistance (image : celle de la personne).")
+    timestamp: str = Field(..., description="Moment de l'alerte (ISO 8601, UTC).")
+    frame_idx: int
+    video_time_s: float
+    evidence_path: str = Field(..., description="Image justificative annotée, relative à `Projet/` ; accès protégé par l'API des alertes.")
+    status: str = Field(..., description="Toujours `pending` à la création ; la validation relève de `/api/alerts`.")
+
+
+class SessionSummary(BaseModel):
+    """Résumé d'une analyse (C2)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    session_id: str
+    source_type: str = Field(..., description="`image`, `video` ou `webcam`.")
+    zone_id: str
+    started_at: str
+    ended_at: str | None = Field(None, description="Vide tant que l'analyse n'est pas terminée.")
+    n_frames: int = Field(..., description="Images analysées (environ 5 par seconde de vidéo).")
+    n_persons: int = Field(..., description="Estimation : nombre d'identifiants temporaires distincts.")
+    n_compliant: int
+    n_non_compliant: int = Field(..., description="Une personne qui a déclenché une alerte compte comme non conforme.")
+    n_uncertain: int
+    n_alerts: int
+
+
+class ImageAnalysis(BaseModel):
+    summary: SessionSummary
+    results: list[PersonResult] = Field(..., description="Une entrée par personne détectée.")
+    alerts: list[AlertEvent] = Field(..., description="Vide si personne n'est clairement non conforme.")
+
+
+class VideoAccepted(BaseModel):
+    session_id: str = Field(..., description="À suivre avec `GET /api/analysis/{session_id}`.")
+    status: str = Field(..., description="`processing`.")
+
+
+class AnalysisStatus(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    session_id: str
+    status: str = Field(..., description="`processing`, `done` ou `failed`.")
+    progress: float = Field(..., description="Avancement entre 0 et 1 (0 pour une vidéo en attente dans la file).")
+    summary: SessionSummary = Field(..., description="Comptes provisoires pendant l'analyse, définitifs à la fin.")
+    alerts: list[AlertEvent] = Field(..., description="Alertes déjà émises, dans l'ordre.")
+    error: str | None = Field(None, description="Cause de l'échec, seulement si `status` vaut `failed`.")
+
+
+EX_RESULT = {
+    "session_id": SID, "frame_idx": 0, "timestamp": "2026-12-27T10:32:05.120Z", "video_time_s": 0.0, "track_id": 1,
+    "bbox": [412.0, 96.5, 590.3, 640.0], "person_conf": 0.88, "state": "non_compliant",
+    "ppe_detected": [{"ppe": "vest", "conf": 0.81}], "ppe_missing": ["helmet"], "ppe_uncertain": [],
+    "reason": "casque absent, tête visible",
+}
+EX_ALERT = {
+    "alert_id": "b71e0c4a-2f6d-4a8e-9d0b-5c3e7a91f4d2", "session_id": SID, "zone_id": "chantier", "track_id": 1,
+    "ppe": "helmet", "confidence": 0.88, "timestamp": "2026-12-27T10:32:05.180Z", "frame_idx": 0, "video_time_s": 0.0,
+    "evidence_path": f"data/evidence/{SID}/b71e0c4a-2f6d-4a8e-9d0b-5c3e7a91f4d2.jpg", "status": "pending",
+}
+EX_SUMMARY = {
+    "session_id": SID, "source_type": "image", "zone_id": "chantier", "started_at": "2026-12-27T10:32:04.900Z",
+    "ended_at": "2026-12-27T10:32:05.200Z", "n_frames": 1, "n_persons": 1, "n_compliant": 0, "n_non_compliant": 1,
+    "n_uncertain": 0, "n_alerts": 1,
+}
+EX_VIDEO_STATUS = {
+    "session_id": SID, "status": "processing", "progress": 0.42,
+    "summary": {**EX_SUMMARY, "source_type": "video", "ended_at": None, "n_frames": 63, "n_persons": 2,
+                "n_compliant": 1, "n_non_compliant": 1},
+    "alerts": [{**EX_ALERT, "frame_idx": 60, "video_time_s": 2.4}],
+}
+
+
+def _json(example) -> dict:
+    return {"content": {"application/json": {"example": example}}}
+
+
+def _error(description: str, detail: str) -> dict:
+    return {"description": description, **_json({"detail": detail})}
+
+
+ZONE_ERROR = {404: _error("Zone inconnue, ou désactivée par l'administrateur.", "Zone inactive : entrepot")}
+FORMAT_ERROR = {415: _error("Format non accepté, ou fichier illisible.",
+                            "Format non accepté (photo.gif, image/gif) : formats acceptés .jpeg, .jpg, .png")}
+SESSION_ERROR = {404: _error("Session inconnue (ou oubliée : seules les 100 dernières terminées sont gardées).",
+                             "Session inconnue : 3f2b9c1e-…")}
+ZONE_FIELD = Form(..., description="Zone de l'analyse (C3), par exemple `chantier` ou `entrepot` : ses règles sont lues "
+                                   "au début de l'analyse.", examples=["chantier"])
+SESSION_PATH = PathParam(..., description="`session_id` renvoyé par l'analyse (image, vidéo ou webcam).")
+
+
 # --- Routes ----------------------------------------------------------------------
 
 
-@router.post("/image")
+@router.post(
+    "/image",
+    response_model=ImageAnalysis,
+    summary="Analyser une image",
+    description=(
+        "Analyse immédiate d'une photo : personnes, EPI, conformité selon la zone, alertes.\n\n"
+        "- Sans durée possible, une alerte n'est créée que si la non-conformité est **clairement visible** : "
+        "confiance de la personne ≥ `conf_threshold` de la zone + 0,10. Sinon la personne est `uncertain`.\n"
+        "- Les personnes sont numérotées de gauche à droite (Person 1, 2…).\n"
+        "- Chaque alerte a son image justificative annotée.\n"
+        "- La session reste consultable avec `GET /api/analysis/{session_id}`.\n\n"
+        "Temps mesuré : environ 0,3 s par image sur CPU (OpenVINO)."
+    ),
+    responses={200: _json({"summary": EX_SUMMARY, "results": [EX_RESULT], "alerts": [EX_ALERT]}),
+               **ZONE_ERROR, **FORMAT_ERROR},
+)
 def analyze_image(
-    file: UploadFile = File(...),
-    zone_id: str = Form(...),
+    file: UploadFile = File(..., description="Image `.jpg`, `.jpeg` ou `.png`."),
+    zone_id: str = ZONE_FIELD,
     service: AnalysisService = Depends(get_service),
 ) -> dict:
     zone = service.zone(zone_id)
@@ -331,10 +477,26 @@ def analyze_image(
     return service.analyze_image(image, zone)
 
 
-@router.post("/video", status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/video",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=VideoAccepted,
+    summary="Lancer l'analyse d'une vidéo",
+    description=(
+        "Répond **tout de suite** (`202`) ; la vidéo est analysée en tâche de fond. Suivre l'avancement avec "
+        "`GET /api/analysis/{session_id}`.\n\n"
+        "- Environ 5 images analysées par seconde de vidéo, avec suivi des personnes (ByteTrack).\n"
+        "- Une alerte est émise quand un EPI manque pendant `persistence_s` (sur ≥ 80 % des images), une seule fois "
+        "par personne et par EPI.\n"
+        "- Les vidéos sont analysées **une à la fois** : une vidéo en attente reste `processing` avec `progress = 0`.\n"
+        "- Le fichier est supprimé après l'analyse."
+    ),
+    responses={202: _json({"session_id": SID, "status": "processing"}), **ZONE_ERROR,
+               415: _error("Format non accepté, ou vidéo illisible.", "Vidéo illisible")},
+)
 def analyze_video(
-    file: UploadFile = File(...),
-    zone_id: str = Form(...),
+    file: UploadFile = File(..., description="Vidéo `.mp4`."),
+    zone_id: str = ZONE_FIELD,
     service: AnalysisService = Depends(get_service),
 ) -> dict:
     zone = service.zone(zone_id)
@@ -343,15 +505,36 @@ def analyze_video(
     return {"session_id": job.session.session_id, "status": job.status}
 
 
-@router.get("/{session_id}")
-def get_session(session_id: str, service: AnalysisService = Depends(get_service)) -> dict:
+@router.get(
+    "/{session_id}",
+    response_model=AnalysisStatus,
+    response_model_exclude_unset=True,  # `error` n'apparaît que pour une analyse en échec (C2)
+    summary="Suivre une analyse",
+    description=(
+        "État, avancement, résumé et alertes d'une analyse image, vidéo ou **webcam** (une session webcam "
+        "terminée reste consultable ici). À appeler régulièrement (par exemple chaque seconde) pendant une vidéo.\n\n"
+        "Si `status` vaut `failed`, le champ `error` donne la cause. Les sessions sont gardées en mémoire du "
+        "serveur : elles sont perdues au redémarrage."
+    ),
+    responses={200: _json(EX_VIDEO_STATUS), **SESSION_ERROR},
+)
+def get_session(session_id: str = SESSION_PATH, service: AnalysisService = Depends(get_service)) -> dict:
     return service.job(session_id).to_dict()
 
 
-@router.get("/{session_id}/results")
+@router.get(
+    "/{session_id}/results",
+    response_model=list[PersonResult],
+    summary="Résultats par personne",
+    description=(
+        "État de chaque personne sur chaque image gardée (environ 5 par seconde), dans l'ordre. "
+        "`?track_id=2` : seulement Person 2, pour suivre une personne."
+    ),
+    responses={200: _json([EX_RESULT]), **SESSION_ERROR},
+)
 def get_results(
-    session_id: str,
-    track_id: int | None = None,
+    session_id: str = SESSION_PATH,
+    track_id: int | None = Query(None, ge=1, description="Ne garder qu'une personne (`track_id` de la session)."),
     service: AnalysisService = Depends(get_service),
 ) -> list[dict]:
     return service.job(session_id).results(track_id)
