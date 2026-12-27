@@ -81,6 +81,8 @@ ollama pull qwen3.5:4b               # dans .env : SAFETY_LLM=ollama ; sinon SAF
 
 Mac Intel : versions figées dans `requirements.txt` (`torch==2.2.2`, `numpy<2`) ; Python 3.13 et plus ne sont pas pris en charge par cette pile.
 
+**Vision :** rien à installer en plus. Les poids sont dans le dépôt (`models/yolo11n.pt` pour les personnes, `models/ppe_best.pt` pour les casques et gilets). Au **premier lancement**, ils sont convertis au format OpenVINO (une seule fois, démarrage plus long), dans `models/*_640_openvino_model/` (ignorés par Git). Sans le paquet `openvino`, ou avec `SAFETY_VISION_BACKEND=pytorch` dans `.env`, PyTorch est utilisé : tout fonctionne, environ 7 fois plus lentement.
+
 ## 2. Générer les données et l'index documentaire
 
 Le modèle EPI final est **déjà dans le dépôt** (`models/ppe_best.pt`, 5,5 Mo). L'index du RAG doit être construit une fois :
@@ -111,12 +113,14 @@ cd web && npm run dev                # interface sur http://localhost:5173
 
 - **État du serveur :** `http://127.0.0.1:8000/health` (vision, RAG, base de données). Documentation interactive de l'API : `http://127.0.0.1:8000/docs`.
 - **Premier lancement :** se connecter avec le compte administrateur, créer un compte **responsable HSE** (page Utilisateurs), puis se reconnecter avec ce compte. L'administrateur gère les zones et les comptes ; le responsable HSE analyse, valide et consulte les statistiques.
+- **Webcam :** page Analyse, onglet « Webcam en direct ». La caméra ne s'ouvre qu'après un clic, et une indication visible signale l'analyse en cours (CDC §9).
+- **Vision seule, sans base ni connexion** (essai rapide, zones de `config/zones_dev.yaml`) : `python tools/analysis_app.py`, puis `http://127.0.0.1:8000/docs` et `http://127.0.0.1:8000/live` (webcam).
 - **Avec Ollama :** vérifier qu'il tourne (`ollama ps`). Une réponse du LLM prend ≈ 30 à 40 s sur CPU ; sans LLM, les assistants répondent en mode de secours (phrase calculée ou extraits cités).
 
 ### Parcours de démonstration
 
 1. **Administrateur** → Zones : deux zones aux règles différentes (chantier : casque et gilet ; entrepôt : gilet). Une modification compte dès l'analyse suivante.
-2. **Responsable HSE** → Analyse : choisir une zone, envoyer une image ou une vidéo ; les personnes sont encadrées (vert, rouge, jaune) et les alertes apparaissent « en attente ».
+2. **Responsable HSE** → Analyse : choisir une zone, puis envoyer une image ou une vidéo, ou lancer la webcam ; les personnes sont encadrées (vert, rouge, jaune) et les alertes sont enregistrées « en attente ».
 3. Alertes : ouvrir une alerte, voir l'image justificative, la **confirmer**, la **rejeter** (motif) ou la **corriger**.
 4. Dashboard : taux de conformité, EPI les plus manquants, évolution, filtres.
 5. Assistant : « Quel EPI manque le plus ? » (résultats) et « Quand le port du casque est-il obligatoire ? » (documents, avec sources).
@@ -126,7 +130,7 @@ cd web && npm run dev                # interface sur http://localhost:5173
 ```bash
 pytest                                # toute la suite (les tests de base créent une base PostgreSQL temporaire)
 pytest tests/test_business_*.py tests/test_api_main.py      # piste application et métier
-pytest tests/test_vision_*.py tests/test_api_analysis.py tests/test_api_live.py   # piste vision
+pytest tests/test_vision_*.py tests/test_api_analysis.py tests/test_api_live.py tests/test_api_zones_integration.py tests/test_api_recording.py   # piste vision (sans modèle ni webcam)
 pytest tests/test_hajar_*.py tests/test_rag_answer.py        # piste modèle et RAG (sans réseau ni LLM)
 cd web && npm run lint && npm run build                      # interface
 ```
@@ -141,6 +145,17 @@ python evaluation/eval_rag.py --with-llm                            # RAG avec l
 python evaluation/eval_compliance.py evaluation/test_set/annotations_sh17.csv \
     --pred baseline=evaluation/results/predictions_baseline_chantier.json \
     --pred improved=evaluation/results/predictions_improved_chantier.json
+```
+
+**Outils de la vision** (rapports dans `runs/`, non versionnés) :
+
+```bash
+python tools/bench_vision.py --openvino                        # vitesse des modèles (PyTorch / OpenVINO)
+python tools/track_demo.py --source 0                          # webcam : boîtes, Person n, états, alertes
+python tools/check_images.py <dossier_images> --seed 1         # conformité sur des images, rapport HTML
+python tools/live_perf.py --duration 300                       # session webcam de 5 min par le WebSocket (serveur lancé)
+python tools/false_alerts.py <dossier_videos>                  # fausses alertes sur des vidéos où tous sont équipés
+python tools/compare_person_models.py --record --seconds 60    # détecteur de personnes : COCO contre modèle C1
 ```
 
 Mesures temps réel (débit, délai d'alerte, fausses alertes) : `docs/vision.md`, section « Mesures temps réel ».
@@ -167,6 +182,7 @@ Mesures temps réel (débit, délai d'alerte, fausses alertes) : `docs/vision.md
 | Base de données, statistiques, images | `docs/database.md` |
 | Authentification et rôles | `docs/auth.md` |
 | Data Assistant | `docs/data_assistant.md` |
+| Parties du rapport par piste | `docs/sections_hajar.md`, `docs/sections_manal.md`, `docs/sections_firdaous.md` |
 | Plan de travail et avancement | `TASKS.md` |
 
 ## Structure du dépôt

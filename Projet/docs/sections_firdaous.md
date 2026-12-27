@@ -26,7 +26,7 @@ Transformer les résultats du pipeline vision (C2) en un **outil de supervision 
 | Rôle | Pages | Ce qu'il peut faire |
 |---|---|---|
 | Administrateur | Zones, Utilisateurs | Créer et modifier les zones (EPI obligatoires, seuil, persistance, délai entre alertes), désactiver une zone utilisée ; créer et désactiver des comptes. **Aucun accès aux alertes** (séparation des rôles) |
-| Responsable HSE | Analyse, Alertes, Dashboard, Assistant | Lancer une analyse (image, vidéo, webcam), valider les alertes, consulter les statistiques, interroger les deux assistants |
+| Responsable HSE | Analyse, Alertes, Dashboard, Assistant | Lancer une analyse (image, vidéo, ou webcam dans l'onglet fourni par la piste vision), valider les alertes, consulter les statistiques, interroger les deux assistants |
 
 L'interface (React, thème clair, menu en haut) affiche les personnes encadrées par état (vert conforme, rouge non conforme, jaune incertain), une miniature de l'image sur chaque alerte, un anneau de conformité et des graphiques sur le dashboard. Avec un filtre EPI, les chiffres globaux non filtrables sont remplacés par ceux de l'EPI choisi, pour qu'aucun chiffre affiché ne soit trompeur (ADR 026).
 
@@ -50,7 +50,7 @@ L'interface (React, thème clair, menu en haut) affiche les personnes encadrées
 | Deux zones aux règles différentes | oui | Zones en base, modifiables par l'administrateur, relues au début de chaque analyse par la vision ; règles copiées dans chaque session | ✅ (avec la piste vision) |
 | Images : accès restreint, durée définie, suppression possible | oui | Réservées au rôle HSE, 365 jours puis purge, conservation pour incident, suppression manuelle | ✅ |
 | Aucune identification des travailleurs | oui | Seul un numéro temporaire par session est enregistré ; aucune donnée d'identité dans le schéma | ✅ |
-| Parcours complet analyse → alerte → validation → statistiques | oui | Côté métier et interface : prêt et testé. Enregistrement en base des analyses lancées depuis les routes de la vision : **à brancher** (intégration) | ⚠️ partiel |
+| Parcours complet analyse → alerte → validation → statistiques | oui | Les analyses (image, vidéo, webcam) sont enregistrées en base par les routes de la vision (Manal, `tests/test_api_recording.py`) ; les alertes arrivent « en attente » dans la page Alertes avec leur image, puis dans le dashboard et le Data Assistant | ✅ |
 
 ---
 
@@ -81,4 +81,4 @@ L'interface (React, thème clair, menu en haut) affiche les personnes encadrées
 | Base arrêtée pendant la démo | Faible / élevé | `/health` l'indique ; l'API répond 503 avec un message clair au lieu de planter | Lancer Docker avant la démo |
 | Images conservées trop longtemps | Faible / moyen | Purge après 365 jours (`python -m src.business.purge_evidence`) | Planifier la purge chaque jour sur un vrai déploiement |
 | Session volée sur un réseau non chiffré | Faible en local / élevé en production | Cookie httpOnly et SameSite ; option `SAFETY_COOKIE_SECURE=1` | HTTPS obligatoire pour un déploiement réel |
-| Parcours de démo incomplet | Moyenne / élevé | Métier, API et interface prêts ; base de démonstration locale pour montrer les pages avec des données | Brancher l'enregistrement en base dans les routes d'analyse avant la démo |
+| Démo sur une base presque vide | Moyenne / moyen | Parcours complet branché (analyse → alerte → validation → statistiques) ; données de démonstration possibles sur une base séparée | Faire quelques analyses avant la démo pour que le dashboard ait de l'historique |
