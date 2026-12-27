@@ -323,9 +323,9 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Tâche | Qui | Statut | Branche |
 |---|---|---|---|
 | Fiche de résultats du modèle final | Hajar | ✅ `docs/model_card.md` | `main` |
-| Remplacer `zones_dev.yaml` par l'API zones et brancher le modèle final | Manal | ✅ zone lue dans PostgreSQL à chaque analyse (image, vidéo, webcam) : une modification de l'administrateur compte sans redémarrer · zone inactive refusée · `ppe_best.pt` (C1 final) déjà branché · `tests/test_api_zones_integration.py` | `feature/integration-vision` |
+| Remplacer `zones_dev.yaml` par l'API zones et brancher le modèle final | Manal | ✅ zone lue dans PostgreSQL à chaque analyse (image, vidéo, webcam) : une modification de l'administrateur compte sans redémarrer · zone inactive refusée · `ppe_best.pt` (C1 final) déjà branché · `tests/test_api_zones_integration.py` · vérifié le 27/12 avec la vraie base PostgreSQL et les comptes : même image non conforme en chantier, conforme en entrepôt, non conforme après ajout du casque à l'entrepôt par l'admin (sans redémarrage), zone inconnue → 404 | `feature/integration-vision` |
 | Remplacer les fichiers fictifs par les vrais résultats C2 et la vraie réponse C5 | Firdaous | ⏳ | `feature/integration-app` |
-| Vérifier que **deux zones** aux règles différentes changent bien les résultats | Manal + Firdaous | ⏳ | — |
+| Vérifier que **deux zones** aux règles différentes changent bien les résultats | Manal + Firdaous | ✅ 27/12 avec la vraie base et l'API zones (détail ligne ci-dessus) · à revoir dans l'application une fois le frontend fusionné | — |
 | Dérouler le parcours de démo de bout en bout et noter les bugs | Ensemble | ⏳ | — |
 | Corriger chacune les bugs de sa propre zone | Ensemble | ⏳ | — |
 | Vérifier que chacune sait expliquer les modules des deux autres | Ensemble | ⏳ | — |
