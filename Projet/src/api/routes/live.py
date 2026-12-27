@@ -25,7 +25,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect, status
 from starlette.concurrency import run_in_threadpool
 
-from src.api.routes.analysis import AnalysisJob, AnalysisService, UnknownZone, get_service
+from src.api.routes.analysis import AnalysisJob, AnalysisService, UnknownZone, current_user_id, get_service
 from src.vision.session import ProcessedFrame, VisionSession
 from src.vision.tracker import person_label
 
@@ -49,12 +49,16 @@ class LiveSession:
 
     clock = staticmethod(time.monotonic)  # remplaçable dans les tests
 
-    def __init__(self, service: AnalysisService, zone) -> None:
+    def __init__(self, service: AnalysisService, zone, created_by: int | None = None) -> None:
+        """Appelé hors de la boucle asynchrone (création de la session en base)."""
         self.service = service
         analyzer = service.analyzer(zone, image_mode=False, live=True)
         analyzer.reset()  # nouvelle session : on oublie les pistes de la précédente
         self.session = VisionSession(zone, "webcam", analyzer=analyzer, evidence_dir=service.evidence_dir)
         self.job: AnalysisJob = service.add_session(self.session)
+        # Enregistrement en base (C6) : session, alertes dès leur émission, résumé à la fin
+        self.record = service.record(self.session, created_by)
+        self.record.start()
         self.t0 = self.clock()
         self.frame_idx = 0
         self._times: deque[float] = deque(maxlen=FPS_WINDOW)
@@ -71,6 +75,7 @@ class LiveSession:
             out = self.session.process(image, time_s, self.frame_idx)
         self.frame_idx += 1
         self._times.append(self.clock())
+        self.record.alerts(out.alerts)  # hors des verrous des modèles
         return out
 
     @property
@@ -93,9 +98,11 @@ class LiveSession:
         }
 
     def end(self) -> dict:
+        """Appelé hors de la boucle asynchrone (résumé enregistré en base)."""
         with self.job._lock:
             summary = self.session.finish()
             self.job.status, self.job.progress = "done", 1.0
+        self.record.finish(summary)
         return {"type": "session_ended", "summary": summary}
 
 
@@ -139,6 +146,10 @@ la vitesse du serveur, sans file d'attente). `stop` termine la session.
 
 Une déconnexion sans `stop` ferme la session ; elle reste consultable avec `GET /api/analysis/{session_id}`.
 
+**Enregistrement en base :** la session est créée au `start` avec le compte connecté, chaque alerte est enregistrée
+dès qu'elle est émise (visible tout de suite dans `/api/alerts`), puis le résumé à la fin (`stop` ou déconnexion).
+Les images ne sont pas gardées, sauf l'image justificative de chaque alerte.
+
 **Mesuré** (27 déc., CPU i7-1355U, OpenVINO, session de 5 min) : 14,5 images/s en moyenne, aller-retour médian
 de 61 ms, première alerte 2,1 à 2,2 s après le début de l'absence d'un EPI, 0 erreur."""
 
@@ -157,7 +168,8 @@ def live_ws_doc() -> None:
 
 
 @router.websocket("/ws")
-async def live_ws(ws: WebSocket, service: AnalysisService = Depends(get_service)) -> None:
+async def live_ws(ws: WebSocket, service: AnalysisService = Depends(get_service),
+                  user_id: int | None = Depends(current_user_id)) -> None:
     await ws.accept()
     if not _busy.acquire(blocking=False):
         await ws.send_json(error("busy", "Une session webcam est déjà en cours"))
@@ -205,21 +217,23 @@ async def live_ws(ws: WebSocket, service: AnalysisService = Depends(get_service)
                                              "Zones indisponibles : vérifier que PostgreSQL tourne"))
                     continue
                 if live is not None:  # nouveau start sans stop : on clôt la session précédente
-                    await ws.send_json(live.end())
-                live = await run_in_threadpool(LiveSession, service, zone)
+                    await ws.send_json(await run_in_threadpool(live.end))
+                live = await run_in_threadpool(LiveSession, service, zone, user_id)
                 await ws.send_json(live.started())
             elif kind == "stop":
                 if live is None:
                     await ws.send_json(error("not_started", "Aucune session en cours"))
                     continue
-                await ws.send_json(live.end())
-                live = None
+                ended, live = live, None
+                await ws.send_json(await run_in_threadpool(ended.end))
             else:
                 await ws.send_json(error("bad_message", f"Type de message inconnu : {kind}"))
     except WebSocketDisconnect:
         pass
     finally:
-        if live is not None:  # déconnexion sans stop : la session est close et reste consultable
-            live.end()
-            log.info("Session webcam %s fermée sans stop", live.session.session_id)
-        _busy.release()
+        try:
+            if live is not None:  # déconnexion sans stop : la session est close, enregistrée et consultable
+                await run_in_threadpool(live.end)
+                log.info("Session webcam %s fermée sans stop", live.session.session_id)
+        finally:
+            _busy.release()

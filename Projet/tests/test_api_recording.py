@@ -9,8 +9,10 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
+from src.api.routes import live
 from src.api.routes.analysis import AnalysisService, Components, current_user_id, get_service, router
 from tests.test_api_analysis import ZONES, FakePersons, FakePPE, jpeg, wait_done, write_video
+from tests.test_api_live import clock, send_frame  # noqa: F401 (clock : fixture d'horloge simulée)
 
 
 class FakeRecording:
@@ -31,8 +33,10 @@ class FakeRecording:
         return [name for name, _, _ in self.calls]
 
 
-def make_client(tmp_path, recording, user_id=7):
-    service = AnalysisService(ZONES, lambda: Components(FakePersons(), FakePersons(), FakePPE()),
+def make_client(tmp_path, recording, user_id=7, components=None):
+    """`components=FakePersons` : ajoute un suivi webcam fictif (comme dans test_api_live)."""
+    live_tracker = components() if components else None
+    service = AnalysisService(ZONES, lambda: Components(FakePersons(), FakePersons(), FakePPE(), live_tracker),
                               evidence_dir=tmp_path / "evidence", recording=recording)
     app = FastAPI()
     app.include_router(router)
@@ -71,21 +75,17 @@ def test_image_is_recorded_in_one_call_with_its_author(tmp_path):
     assert [a["status"] for a in alerts] == ["pending"]
 
 
-def test_video_is_recorded_step_by_step(tmp_path, video):
+def test_video_records_session_alerts_and_summary_only(tmp_path, video):
     rec = FakeRecording()
     client, service = make_client(tmp_path, rec)
     body = post_video(client, video)
     service.close()
 
-    names = rec.names()
-    assert names[0] == "start_session" and names[-1] == "finish_session"
-    assert names.count("record_alert") == len(body["alerts"]) == 1   # alerte casque, une seule fois
-    assert "record_results" in names
+    # pas de résultats image par image (choix validé avec Firdaous : le dashboard lit résumés et alertes)
+    assert rec.names() == ["start_session", "record_alert", "finish_session"]
     start_args, start_kwargs = rec.calls[0][1], rec.calls[0][2]
     assert start_args[:3] == (body["session_id"], "video", "chantier") and start_kwargs == {"created_by": 7}
-    # mêmes résultats en base qu'en mémoire (≈ 5 par seconde de vidéo)
-    recorded = [r for name, args, _ in rec.calls if name == "record_results" for r in args[0]]
-    assert recorded == client.get(f"/api/analysis/{body['session_id']}/results").json()
+    assert rec.calls[1][1][0] == body["alerts"][0]
     assert rec.calls[-1][1][0] == body["summary"]
 
 
@@ -97,25 +97,75 @@ def test_database_down_never_stops_the_image_analysis(tmp_path):
     assert r.status_code == 200 and len(r.json()["alerts"]) == 1
 
 
-def test_database_down_during_video_marks_the_session_failed(tmp_path, video):
+def test_alert_that_failed_is_retried_at_the_end(tmp_path, video):
     rec = FakeRecording(broken="record_alert")
     client, service = make_client(tmp_path, rec)
     body = post_video(client, video)
     service.close()
 
     assert body["status"] == "done" and len(body["alerts"]) == 1   # l'analyse va jusqu'au bout
-    names = rec.names()
-    after_error = names[names.index("record_alert") + 1:]
-    assert after_error == ["fail_session"]                        # plus rien d'autre n'est envoyé
-    assert "incomplet" in rec.calls[-1][1][1]
+    # échec, nouvel essai à la fin, toujours en échec → session marquée incomplète
+    assert rec.names() == ["start_session", "record_alert", "record_alert", "fail_session"]
+    assert "1 alerte(s) non enregistrée(s)" in rec.calls[-1][1][1]
 
 
-def test_session_not_created_in_database_is_not_continued(tmp_path, video):
+def test_database_back_before_the_end_records_everything(tmp_path):
+    from src.api.routes.analysis import SessionRecord
+    from src.vision.session import VisionSession
+
+    rec = FakeRecording(broken="start_session")
+    session = VisionSession(ZONES["chantier"], "video", analyzer=object())
+    record = SessionRecord(rec, session, created_by=7)
+    record.start()                                  # base arrêtée : la session n'existe pas encore
+    record.alerts([{"alert_id": "a1"}])             # alerte gardée, pas envoyée avant la session
+    assert rec.names() == ["start_session", "start_session"] and record.pending
+    rec.broken = None                               # la base revient
+    record.finish({"session_id": session.session_id})
+    assert rec.names()[2:] == ["start_session", "record_alert", "finish_session"] and not record.pending
+
+
+def test_database_down_from_start_to_end_writes_nothing_else(tmp_path, video):
     rec = FakeRecording(broken="start_session")
     client, service = make_client(tmp_path, rec)
     body = post_video(client, video)
     service.close()
-    assert body["status"] == "done" and rec.names() == ["start_session"]
+    assert body["status"] == "done"
+    assert set(rec.names()) == {"start_session"}   # jamais d'alerte envoyée sans sa session
+
+
+def test_webcam_session_is_recorded(tmp_path, clock):
+    rec = FakeRecording()
+    client, service = make_client(tmp_path, rec, components=FakePersons)
+    client.app.include_router(live.router)
+    with client.websocket_connect("/api/live/ws") as ws:
+        ws.send_json({"type": "start", "zone_id": "chantier"})
+        assert ws.receive_json()["type"] == "session_started"
+        alerts = []
+        for _ in range(15):  # 3 s simulées à 5 img/s : casque absent plus de 2 s → une alerte
+            clock.now += 0.2
+            new, _ = send_frame(ws)
+            alerts += new
+        ws.send_json({"type": "stop"})
+        summary = ws.receive_json()["summary"]
+    service.close()
+
+    assert len(alerts) == 1
+    assert rec.names() == ["start_session", "record_alert", "finish_session"]
+    assert rec.calls[0][1][1] == "webcam" and rec.calls[0][2] == {"created_by": 7}
+    assert rec.calls[1][1][0] == alerts[0] and rec.calls[2][1][0] == summary
+
+
+def test_webcam_disconnect_without_stop_still_records_the_summary(tmp_path, clock):
+    rec = FakeRecording()
+    client, service = make_client(tmp_path, rec, components=FakePersons)
+    client.app.include_router(live.router)
+    with client.websocket_connect("/api/live/ws") as ws:
+        ws.send_json({"type": "start", "zone_id": "chantier"})
+        ws.receive_json()
+        clock.now += 0.2
+        send_frame(ws)
+    service.close()
+    assert rec.names() == ["start_session", "finish_session"]
 
 
 def test_fixed_zones_without_recording_write_nothing(tmp_path):

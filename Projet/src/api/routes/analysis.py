@@ -23,11 +23,10 @@ sont analysées **une à la fois** (file d'attente) : le suivi des personnes gar
 interne qui ne peut servir qu'à une vidéo à la fois. Les sessions sont gardées en mémoire
 (les plus anciennes terminées sont oubliées au-delà de `MAX_SESSIONS`).
 
-Enregistrement en base (C6) : avec les zones de la base, chaque analyse d'image ou de vidéo
-est aussi enregistrée dans PostgreSQL par le module métier `src.business.recording`
-(session, résultats, alertes `pending`, résumé), avec le compte connecté comme auteur. Les
-alertes apparaissent ainsi dans la page Alertes et le dashboard. Une erreur d'enregistrement
-n'arrête jamais l'analyse : elle est journalisée (voir `SessionRecord`).
+Enregistrement en base (C6) : avec les zones de la base, chaque analyse (image, vidéo,
+webcam) est aussi enregistrée dans PostgreSQL par le module métier `src.business.recording`,
+avec le compte connecté comme auteur : les alertes apparaissent dans la page Alertes et le
+dashboard. Une erreur d'enregistrement n'arrête jamais l'analyse (voir `SessionRecord`).
 """
 
 from __future__ import annotations
@@ -44,8 +43,9 @@ from typing import Callable
 
 import cv2
 import numpy as np
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Path as PathParam, Query, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Path as PathParam, Query, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.requests import HTTPConnection
 
 from src.vision.alerts import EVIDENCE_DIR
 from src.vision.compliance import Zone
@@ -96,70 +96,88 @@ def database_recording():
 
 
 class SessionRecord:
-    """Enregistre une session dans la base, au fil de l'analyse, avec les fonctions de `recording`.
+    """Enregistre une session dans la base avec les fonctions de `recording` (choix validés avec Firdaous).
 
-    Une erreur d'enregistrement (base arrêtée…) n'arrête jamais l'analyse : elle est journalisée
-    et la suite de la session n'est plus enregistrée. Si la session existait déjà en base, on
-    essaie de la marquer `failed` pour qu'elle ne reste pas « en cours » dans le dashboard.
-    `backend=None` : aucun enregistrement (tests, outils sans base).
+    - Image fixe : `record_image_analysis` (session, résultats, alertes, résumé en une transaction).
+    - Vidéo et webcam : `start_session`, chaque alerte dès qu'elle est émise, puis `finish_session`
+      (ou `fail_session`). Pas de résultats image par image : le dashboard et le Data Assistant
+      lisent seulement les résumés et les alertes ; le détail reste dans `GET /api/analysis/...`.
+    - Base en panne : l'analyse continue et l'erreur est journalisée. Une alerte non enregistrée est
+      gardée et renvoyée à l'alerte suivante puis à la fin (`record_alert` ne crée jamais de doublon) ;
+      si la session n'a pas pu être créée, sa création est retentée avant. S'il reste des alertes non
+      enregistrées à la fin, la session passe `failed` (« Enregistrement incomplet »).
+    - `backend=None` : aucun enregistrement (tests, outils sans base).
     """
 
     def __init__(self, backend, session: VisionSession, created_by: int | None = None) -> None:
         self.backend = backend
         self.session = session
         self.created_by = created_by
-        self.ok = backend is not None
         self.started = False
+        self.pending: list[dict] = []  # alertes pas encore enregistrées
 
     def _call(self, function: str, *args, **kwargs) -> bool:
-        """Appelle `recording.<function>` ; False si l'enregistrement est arrêté ou échoue."""
-        if not self.ok:
+        """Appelle `recording.<function>` ; False en cas d'erreur (journalisée)."""
+        if self.backend is None:
             return False
         try:
             getattr(self.backend, function)(*args, **kwargs)
             return True
         except Exception:
-            self.ok = False
             log.exception("Enregistrement en base impossible (%s) pour la session %s", function,
                           self.session.session_id)
             return False
 
     def start(self) -> None:
-        s = self.session
-        self.started = self._call("start_session", s.session_id, s.source_type, s.zone.zone_id, s.started_at,
-                                  created_by=self.created_by)
+        if not self.started:
+            s = self.session
+            self.started = self._call("start_session", s.session_id, s.source_type, s.zone.zone_id, s.started_at,
+                                      created_by=self.created_by)
 
-    def frame(self, out) -> None:
-        """Après chaque image : résultats gardés (≈ 5 par seconde) et nouvelles alertes."""
-        if out.stored and out.results:
-            self._call("record_results", out.results)
-        for alert in out.alerts:
-            self._call("record_alert", alert)
+    def _flush(self) -> None:
+        """Enregistre les alertes en attente (la session doit exister en base avant la première)."""
+        self.start()
+        while self.started and self.pending and self._call("record_alert", self.pending[0]):
+            self.pending.pop(0)
+
+    def alerts(self, alerts: list[dict]) -> None:
+        if self.backend is not None and alerts:
+            self.pending.extend(alerts)
+            self._flush()
 
     def finish(self, summary: dict) -> None:
-        if not self._call("finish_session", summary):
-            self.fail("Enregistrement incomplet : erreur de la base pendant l'analyse")
+        if self.backend is None:
+            return
+        self._flush()
+        if not self.started:
+            return  # base indisponible du début à la fin : rien en base, l'erreur est journalisée
+        if self.pending:
+            self._call("fail_session", self.session.session_id,
+                       f"Enregistrement incomplet : {len(self.pending)} alerte(s) non enregistrée(s)")
+        elif not self._call("finish_session", summary):
+            self._call("fail_session", self.session.session_id, "Enregistrement incomplet : résumé non enregistré")
 
     def fail(self, error: str) -> None:
-        if self.started and self.backend is not None:
-            try:
-                self.backend.fail_session(self.session.session_id, error)
-            except Exception:
-                log.exception("Session %s : impossible de la marquer en échec", self.session.session_id)
+        """Analyse en échec : on garde les alertes déjà produites, puis la session passe `failed`."""
+        self._flush()
+        if self.started:
+            self._call("fail_session", self.session.session_id, error)
 
     def image(self, summary: dict, results: list[dict], alerts: list[dict]) -> None:
         """Image fixe : tout en une seule transaction."""
         self._call("record_image_analysis", summary, results, alerts, created_by=self.created_by)
 
 
-def current_user_id(request: Request) -> int | None:
-    """Compte connecté, pour l'auteur de la session (`created_by`). L'accès est déjà vérifié
-    par `HSE_ONLY` dans `main.py` : on relit seulement l'identifiant du cookie, sans base."""
+def current_user_id(conn: HTTPConnection) -> int | None:
+    """Compte connecté, pour l'auteur de la session (`created_by`), en HTTP comme en WebSocket.
+    L'accès est déjà vérifié par `HSE_ONLY` dans `main.py` : on relit seulement l'identifiant
+    du cookie (même valeur que `user.id`), sans base, pour que les tests et les outils sans
+    base fonctionnent."""
     try:
         from src.business import auth
     except ImportError:  # vision sans le module métier
         return None
-    token = request.cookies.get(auth.COOKIE_NAME)
+    token = conn.cookies.get(auth.COOKIE_NAME)
     return auth.user_id_from_token(token) if token else None
 
 
@@ -350,7 +368,7 @@ class AnalysisService:
                 with self._model_lock, job._lock:
                     out = session.process(frame.image, frame.time_s, frame.idx)
                     job.progress = min(frame.idx / total, 0.99) if total else 0.0
-                record.frame(out)  # hors des verrous : l'écriture en base ne bloque pas les autres analyses
+                record.alerts(out.alerts)  # hors des verrous : l'écriture en base ne bloque pas les autres analyses
             with job._lock:
                 summary = session.finish()
                 job.status, job.progress = "done", 1.0
@@ -590,8 +608,9 @@ def analyze_image(
         "par personne et par EPI.\n"
         "- Les vidéos sont analysées **une à la fois** : une vidéo en attente reste `processing` avec `progress = 0`.\n"
         "- Le fichier est supprimé après l'analyse.\n"
-        "- Enregistrement en base au fil de l'analyse : session `processing`, résultats (≈ 5 par seconde), chaque "
-        "alerte dès qu'elle est émise (visible tout de suite dans `/api/alerts`), puis le résumé (`done` ou `failed`)."
+        "- Enregistrement en base au fil de l'analyse : session `processing`, chaque alerte dès qu'elle est émise "
+        "(visible tout de suite dans `/api/alerts`), puis le résumé (`done` ou `failed`). Le détail par personne "
+        "reste consultable ici, avec `GET /api/analysis/{session_id}/results`."
     ),
     responses={202: _json({"session_id": SID, "status": "processing"}), **ZONE_ERROR,
                415: _error("Format non accepté, ou vidéo illisible.", "Vidéo illisible")},
