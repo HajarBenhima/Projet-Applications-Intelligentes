@@ -1,6 +1,6 @@
 # Pipeline vision — choix et paramètres (piste 🟩 Manal)
 
-> Statut : brouillon du 7 décembre 2026. Les seuils sont des valeurs de départ, à recalibrer sur les vidéos de test (S2) puis pendant l'évaluation (S3).
+> Document de référence du pipeline vision, tenu à jour du 7 au 27 décembre 2026. Les seuils fixés au départ ont ensuite été vérifiés sur le jeu de test SH17 et par les tests webcam (§ 4 septies).
 
 ## 1. Détection des personnes
 
@@ -120,9 +120,9 @@ L'historique d'une personne absente depuis 60 s est oublié.
 
 - `VisionSession(zone, "image" | "video" | "webcam")` enchaîne le pipeline et produit les trois objets de C2. C'est le point d'entrée des endpoints d'analyse et du WebSocket.
 - **Alerte :** identifiant UUID, date en UTC, statut `pending`. L'image justificative est écrite dans `data/evidence/<session_id>/<alert_id>.jpg` (ignoré par Git), réduite à 1 280 px au maximum, en JPEG de qualité 85. Seule la personne concernée est encadrée.
-- **Résultats par personne :** environ 5 par seconde sont gardés dans l'historique de session (une webcam à 20 img/s ne remplit pas la base).
+- **Résultats par personne :** environ 5 par seconde sont gardés dans l'historique de session, en mémoire (une webcam à 20 img/s ne la remplit pas). En base, seules les images fixes gardent leurs résultats par personne ; la vidéo et la webcam gardent la session, les alertes et le résumé.
 - **Résumé :** l'état retenu par personne est `non_compliant` si elle a déclenché une alerte, sinon l'état le plus fréquent sur ses frames. `n_persons` est une estimation.
-- `python tools/track_demo.py --source … --alerts-json alertes.json` écrit les alertes C2 dans un fichier : utile pour remplacer les fichiers fictifs de Firdaous par de vraies sorties.
+- `python tools/track_demo.py --source … --alerts-json alertes.json` écrit les alertes C2 dans un fichier : utile pour vérifier le format des alertes sans lancer l'application.
 
 ## 4 quinquies. Endpoints d'analyse (`src/api/routes/analysis.py`)
 
@@ -131,8 +131,8 @@ L'historique d'une personne absente depuis 60 s est oublié.
 - **Vidéos analysées une à la fois**, en tâche de fond, dans une file d'attente : le suivi des personnes garde un état qui ne sert qu'à une vidéo. Une vidéo en attente reste `processing` avec `progress = 0`. Le fichier est copié dans un fichier temporaire, supprimé après l'analyse.
 - Formats acceptés : `.jpg`, `.jpeg`, `.png` pour les images, `.mp4` pour les vidéos. Un fichier illisible renvoie aussi `415`.
 - En cas d'échec d'une vidéo, `status` vaut `failed` et un champ `error` donne la cause.
-- Sessions gardées **en mémoire** (les 100 dernières terminées) : l'enregistrement en base relève du module métier.
-- Serveur de test en attendant `main.py` : `python tools/analysis_app.py`, puis `http://127.0.0.1:8000/docs`.
+- Sessions gardées **en mémoire** (les 100 dernières terminées) pour les routes `GET` ; l'enregistrement en base passe par le module métier (`src/business/recording.py`).
+- Serveur de test sans base de données ni compte : `python tools/analysis_app.py` (zones de `config/zones_dev.yaml`), puis `http://127.0.0.1:8000/docs`.
 - **Mesures (7 décembre, OpenVINO, i7-1355U) :** image de Construction-PPE analysée en 0,3 s ; vidéo de 3 s (15 frames analysées) en 2,1 s.
 - **Correction :** à 5 img/s pile, l'écart entre deux frames vaut parfois 0,19999 s à cause des arrondis, et environ 40 % des résultats n'étaient pas gardés. Une tolérance de 1 ms règle le problème.
 - **Vérification :** 9 tests (`tests/test_api_analysis.py`), sans modèle YOLO (détecteurs fictifs).

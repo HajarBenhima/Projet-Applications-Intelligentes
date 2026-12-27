@@ -61,7 +61,7 @@ def containment(b: Box, region: Box) -> float:
 
 
 def region_visibility(person: Box, scale: float = 1.0) -> dict[str, bool]:
-    """Heuristique simple, à recalibrer sur les vidéos de test.
+    """Heuristique simple, vérifiée sur images réelles et à la webcam (docs/vision.md § 3).
 
     `scale` = taille d'entrée du modèle / plus grand côté de l'image (1 si l'image
     n'est pas réduite) : la taille utile est celle que voit le modèle.

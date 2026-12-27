@@ -1,5 +1,5 @@
 """Serveur de test des endpoints d'analyse (C2) et du WebSocket webcam (C4),
-en attendant l'application principale.
+sans base de données ni compte : pour essayer le pipeline vision seul.
 
 Usage (depuis le dossier Projet/) :
     python tools/analysis_app.py            # http://127.0.0.1:8000/docs

@@ -1,4 +1,5 @@
-# Zones de développement au format C3, en attendant l'API zones.
+# Zones au format C3 pour les outils et les tests sans base de données.
+# L'application, elle, lit les zones dans PostgreSQL (API zones).
 # Deux zones aux règles différentes (exigence du CDC).
 zones:
   - zone_id: chantier
