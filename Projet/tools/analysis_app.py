@@ -8,7 +8,9 @@ Usage (depuis le dossier Projet/) :
 - http://127.0.0.1:8000/docs : envoyer une image ou une vidéo et lire les résultats ;
 - http://127.0.0.1:8000/live : page de test de la webcam (tools/live_test.html).
 
-Les modèles sont chargés et préparés au démarrage (quelques secondes).
+Les modèles sont chargés et préparés au démarrage (quelques secondes). Sans base de
+données : les zones viennent de `config/zones_dev.yaml` (l'application principale,
+elle, les lit dans PostgreSQL).
 """
 
 from __future__ import annotations
@@ -24,18 +26,19 @@ import uvicorn  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
 from fastapi.responses import FileResponse  # noqa: E402
 
-from src.api.routes.analysis import get_service, router as analysis_router  # noqa: E402
+from src.api.routes.analysis import AnalysisService, get_service, router as analysis_router  # noqa: E402
 from src.api.routes.live import router as live_router  # noqa: E402
+from src.vision.compliance import load_zones  # noqa: E402
 
 LIVE_PAGE = Path(__file__).with_name("live_test.html")
+service = AnalysisService(load_zones())  # zones du fichier YAML, sans base
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    service = get_service()
     print("Chargement des modèles…")
     service.warmup()
-    print(f"Prêt. Zones : {', '.join(service.zones)}")
+    print(f"Prêt. Zones (config/zones_dev.yaml) : {', '.join(service.fixed_zones)}")
     yield
     service.close()
 
@@ -43,6 +46,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Safety — analyse (test)", lifespan=lifespan)
 app.include_router(analysis_router)
 app.include_router(live_router)
+app.dependency_overrides[get_service] = lambda: service
 
 
 @app.get("/live", include_in_schema=False)

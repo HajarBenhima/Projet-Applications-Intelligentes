@@ -247,9 +247,11 @@ except ZoneNotFound:
 - `list_zones(active_only=False)` renvoie une liste de `dict` au format ci-dessus ; `get_zone(zone_id, active_only=False)` renvoie un seul `dict`.
 - `ZoneNotFound` (sous-classe de `KeyError`) est levée quand la zone n'existe pas, ou quand elle est inactive avec `active_only=True`.
 - La conversion en `Zone` reste du côté vision : le métier ne dépend pas du module vision. `Zone.from_dict` ignore les champs en plus (`active`, `updated_at`, `updated_by`).
-- **Zone lue à chaque nouvelle analyse** : aujourd'hui, le service d'analyse charge les zones une seule fois au démarrage. À l'intégration, il appelle `get_zone(zone_id, active_only=True)` au début de chaque analyse image, vidéo ou webcam. Ainsi, une modification de l'administrateur est prise en compte dès la session d'analyse suivante, sans redémarrer le serveur.
-- Une zone inconnue **ou inactive** est refusée pour une nouvelle analyse, exactement comme une zone absente aujourd'hui : `404` pour `/api/analysis/*`, erreur `unknown_zone` pour la webcam (C4).
-- En attendant, `config/zones_dev.yaml` reste valable : les deux sources ont le même format.
+- **Zone lue à chaque nouvelle analyse** : le service d'analyse appelle `get_zone(zone_id, active_only=True)` au début de chaque analyse image, vidéo ou webcam (`AnalysisService.find_zone`). Ainsi, une modification de l'administrateur est prise en compte dès la session d'analyse suivante, sans redémarrer le serveur. Une analyse déjà commencée garde les règles lues à son début.
+- Une zone inconnue **ou inactive** est refusée pour une nouvelle analyse : `404` pour `/api/analysis/*`, erreur `unknown_zone` pour la webcam (C4). Base arrêtée : `503` pour `/api/analysis/*` (gestionnaire de `main.py`), erreur `zones_unavailable` pour la webcam.
+- `config/zones_dev.yaml` sert encore aux outils et aux tests qui tournent **sans base** (`tools/analysis_app.py`, `tools/false_alerts.py`, `evaluation/run_pipeline.py`) : les deux sources ont le même format.
+
+**Intégration :** ✅ 27 déc. (Manal) — `src/api/routes/analysis.py` et `live.py` lisent la base ; tests : `tests/test_api_zones_integration.py` (deux zones, modification prise en compte sans redémarrage, zone inactive, base arrêtée).
 
 **Points à valider avec Hajar et Manal :** l'appel direct `list_zones()` / `get_zone()` à la place du fichier YAML, le refus d'une zone inactive, et la copie des règles dans chaque session d'analyse (liée à C6).
 
@@ -318,7 +320,7 @@ except ZoneNotFound:
 - Une alerte n'est envoyée qu'**une fois** (mêmes règles de persistance et de délai que C2). Objectif : moins de 3 s entre la confirmation de la non-conformité et l'affichage.
 - `reason` : même texte que dans C2, affichable tel quel. `ppe_boxes` : seulement les boîtes EPI dont la confiance atteint le `conf_threshold` de la zone.
 - Pour une image, les messages `alert` éventuels sont envoyés **avant** le message `frame`.
-- Codes d'erreur : `unknown_zone`, `not_started` (image ou `stop` reçus avant `start`), `bad_image`, `bad_message` (texte qui n'est pas un message JSON connu). Après une erreur, la session continue. Si le client se déconnecte sans `stop`, la session est fermée et son résumé enregistré.
+- Codes d'erreur : `unknown_zone` (zone inconnue ou inactive), `zones_unavailable` (zones illisibles : base arrêtée), `not_started` (image ou `stop` reçus avant `start`), `bad_image`, `bad_message` (texte qui n'est pas un message JSON connu). Après une erreur, la session continue. Si le client se déconnecte sans `stop`, la session est fermée et son résumé enregistré.
 - Un nouveau `start` sans `stop` termine la session en cours (message `session_ended`), puis en ouvre une nouvelle.
 - Une session webcam terminée reste consultable avec `GET /api/analysis/{session_id}` (C2).
 - Une seule session webcam à la fois (limite du CDC) : une seconde connexion reçoit `{"type": "error", "code": "busy"}`, puis est fermée.

@@ -25,7 +25,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from starlette.concurrency import run_in_threadpool
 
-from src.api.routes.analysis import AnalysisJob, AnalysisService, get_service
+from src.api.routes.analysis import AnalysisJob, AnalysisService, UnknownZone, get_service
 from src.vision.session import ProcessedFrame, VisionSession
 from src.vision.tracker import person_label
 
@@ -143,12 +143,19 @@ async def live_ws(ws: WebSocket, service: AnalysisService = Depends(get_service)
 
             if kind == "start":
                 zone_id = str(data.get("zone_id", ""))
-                if zone_id not in service.zones:
-                    await ws.send_json(error("unknown_zone", f"Zone inconnue : {zone_id}"))
+                try:  # règles actuelles de la zone, lues dans la base à chaque start (C3)
+                    zone = await run_in_threadpool(service.find_zone, zone_id)
+                except UnknownZone as exc:
+                    await ws.send_json(error("unknown_zone", str(exc)))
+                    continue
+                except Exception:  # base arrêtée ou mal configurée : la connexion reste ouverte
+                    log.exception("Lecture de la zone %s impossible", zone_id)
+                    await ws.send_json(error("zones_unavailable",
+                                             "Zones indisponibles : vérifier que PostgreSQL tourne"))
                     continue
                 if live is not None:  # nouveau start sans stop : on clôt la session précédente
                     await ws.send_json(live.end())
-                live = await run_in_threadpool(LiveSession, service, service.zones[zone_id])
+                live = await run_in_threadpool(LiveSession, service, zone)
                 await ws.send_json(live.started())
             elif kind == "stop":
                 if live is None:

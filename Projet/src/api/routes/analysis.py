@@ -11,6 +11,13 @@
 - Vidéo : réponse `202` tout de suite, analyse en tâche de fond ; on suit l'avancement
   avec `GET /api/analysis/{session_id}`.
 
+Zones (C3) : la zone est lue dans PostgreSQL (`src.business.zones.get_zone`) au début de
+**chaque** analyse : une modification de l'administrateur compte dès l'analyse suivante,
+sans redémarrer le serveur. Une zone inconnue ou inactive est refusée (404, ou erreur
+`unknown_zone` pour la webcam). Les tests et `tools/analysis_app.py` passent des zones
+fixes (`AnalysisService(zones)`, par exemple celles de `config/zones_dev.yaml`) et
+fonctionnent sans base.
+
 Les modèles sont chargés une seule fois et partagés par toutes les requêtes. Les vidéos
 sont analysées **une à la fois** (file d'attente) : le suivi des personnes garde un état
 interne qui ne peut servir qu'à une vidéo à la fois. Les sessions sont gardées en mémoire
@@ -35,7 +42,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 
 from src.vision.alerts import EVIDENCE_DIR
-from src.vision.compliance import ZONES_FILE, Zone, load_zones
+from src.vision.compliance import Zone
 from src.vision.detector import TARGET_FPS, iter_frames, open_capture
 from src.vision.pipeline import FrameAnalyzer
 from src.vision.session import VisionSession
@@ -46,7 +53,30 @@ IMAGE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
 VIDEO_TYPES = {".mp4": "video/mp4"}
 MAX_SESSIONS = 100  # sessions gardées en mémoire (les plus anciennes terminées sont oubliées)
 
+# Zone utilisée seulement pour le premier passage à vide des modèles (aucune analyse réelle)
+WARMUP_ZONE = Zone("warmup", "Préchauffage", ("helmet", "vest"), 0.40, 2.0, 60.0)
+
 router = APIRouter(prefix="/api/analysis", tags=["analysis"])
+
+
+# --- Zones (C3) -------------------------------------------------------------------
+
+
+class UnknownZone(KeyError):
+    """Zone inconnue, ou inactive : refusée pour une nouvelle analyse (C3)."""
+
+    def __str__(self) -> str:  # KeyError affiche sinon le message entre guillemets
+        return self.args[0]
+
+
+def zone_from_database(zone_id: str) -> Zone:
+    """Zone active lue dans PostgreSQL. Base indisponible : l'erreur SQLAlchemy remonte."""
+    from src.business.zones import ZoneNotFound, get_zone  # import ici : la vision reste utilisable sans base
+
+    try:
+        return Zone.from_dict(get_zone(zone_id, active_only=True))
+    except ZoneNotFound as exc:
+        raise UnknownZone(str(exc)) from exc
 
 
 # --- Modèles partagés ----------------------------------------------------------
@@ -111,7 +141,7 @@ class AnalysisService:
         evidence_dir: Path = EVIDENCE_DIR,
         target_fps: float = TARGET_FPS,
     ) -> None:
-        self.zones = zones if zones is not None else load_zones(ZONES_FILE)
+        self.fixed_zones = zones  # None : zones lues dans la base à chaque analyse
         self.evidence_dir = evidence_dir
         self.target_fps = target_fps
         self._factory = components_factory
@@ -143,7 +173,7 @@ class AnalysisService:
 
     def warmup(self) -> None:
         """Charge les modèles et fait un premier passage à vide (évite ≈ 6 s au premier appel)."""
-        zone = next(iter(self.zones.values()))
+        zone = WARMUP_ZONE
         with self._model_lock:
             self.analyzer(zone, image_mode=True).warmup()
             self.analyzer(zone, image_mode=False).warmup()
@@ -165,10 +195,20 @@ class AnalysisService:
 
     # Sessions
 
+    def find_zone(self, zone_id: str) -> Zone:
+        """Règles actuelles de la zone, lues au début de chaque analyse. UnknownZone si inconnue ou inactive."""
+        if self.fixed_zones is None:
+            return zone_from_database(zone_id)
+        if zone_id not in self.fixed_zones:
+            raise UnknownZone(f"Zone inconnue : {zone_id}")
+        return self.fixed_zones[zone_id]
+
     def zone(self, zone_id: str) -> Zone:
-        if zone_id not in self.zones:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, f"Zone inconnue : {zone_id}")
-        return self.zones[zone_id]
+        """Comme `find_zone`, avec une erreur HTTP 404 pour les routes."""
+        try:
+            return self.find_zone(zone_id)
+        except UnknownZone as exc:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
 
     def job(self, session_id: str) -> AnalysisJob:
         with self._jobs_lock:

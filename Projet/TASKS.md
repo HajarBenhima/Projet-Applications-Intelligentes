@@ -323,7 +323,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Tâche | Qui | Statut | Branche |
 |---|---|---|---|
 | Fiche de résultats du modèle final | Hajar | ✅ `docs/model_card.md` | `main` |
-| Remplacer `zones_dev.yaml` par l'API zones et brancher le modèle final | Manal | ⏳ | `feature/integration-vision` |
+| Remplacer `zones_dev.yaml` par l'API zones et brancher le modèle final | Manal | ✅ zone lue dans PostgreSQL à chaque analyse (image, vidéo, webcam) : une modification de l'administrateur compte sans redémarrer · zone inactive refusée · `ppe_best.pt` (C1 final) déjà branché · `tests/test_api_zones_integration.py` | `feature/integration-vision` |
 | Remplacer les fichiers fictifs par les vrais résultats C2 et la vraie réponse C5 | Firdaous | ⏳ | `feature/integration-app` |
 | Vérifier que **deux zones** aux règles différentes changent bien les résultats | Manal + Firdaous | ⏳ | — |
 | Dérouler le parcours de démo de bout en bout et noter les bugs | Ensemble | ⏳ | — |
