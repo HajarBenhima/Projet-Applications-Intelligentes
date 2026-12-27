@@ -87,7 +87,7 @@ result = model.predict(image, conf=0.10, imgsz=640, verbose=False)[0]
 ```
 
 - Inférence conseillée à `conf=0.10`, puis filtrage par le `conf_threshold` de la zone (C3).
-- Dans l'application, le pipeline vision utilise ce modèle pour les **casques et gilets** ; les personnes et le suivi viennent de YOLO11n COCO + ByteTrack (choix de Manal, `docs/vision.md`).
+- Dans l'application, le pipeline vision utilise ce modèle pour les **casques et gilets** ; les personnes et le suivi viennent de YOLO11n COCO + ByteTrack (ADR 010 de Manal). Raison mesurée à la webcam : la classe `person` de ce modèle trouvait la personne sur **55 %** des images, contre **94 %** pour YOLO11n COCO (gros plans et cadrages de webcam, absents du dataset de chantier).
 
 ## Limites connues
 
@@ -95,5 +95,7 @@ result = model.predict(image, conf=0.10, imgsz=640, verbose=False)[0]
 - **Hors domaine, le gilet ne tient pas (mesuré le 23 déc.) :** sur le jeu de test SH17 (70 situations, photos d'ateliers et de chantiers variés), le recall des non-conformités tombe à 0,708 en zone chantier contre 0,896 pour la baseline ; le casque progresse (+7,7 points) mais le gilet absent n'est retrouvé que dans 64 % des cas contre 97 % (`docs/compliance_eval.md`). Le gain en mAP sur le test du dataset ne se transpose donc pas hors domaine.
 - **Peu de données :** 680 images d'entraînement d'un seul dataset, surtout des chantiers en extérieur, de jour.
 - **Faux EPI :** un vêtement de couleur vive est souvent pris pour un gilet (polo rouge détecté à 0,81, tee-shirt orange à 0,72 sur SH17) ; un bob en tissu a été pris pour un casque. Piste : ajouter des exemples négatifs et des datasets plus variés.
+- **Faux casques en temps réel (tests webcam de Manal, 27 déc., `docs/vision.md` § 4 septies) :** une **casquette** a reçu une boîte casque à 0,48, au-dessus du seuil de la zone chantier (0,40), sur au moins une image (l'alerte casque est quand même partie à 2 s) ; des **mains posées sur la tête** ont aussi été vues comme un casque. Même famille d'erreurs que le bob en tissu sur SH17 : le modèle réagit à une forme arrondie sur le haut de la tête.
+- **Casque noir vu de dos :** non détecté. Sur 10 vidéos Pexels où tout le monde porte casque et gilet (135 s), 2 des fausses alertes viennent de là (le même ouvrier, dans deux vidéos). Les casques jaunes et blancs passent bien, de face, de dos et de loin (0 alerte sur 8 ouvriers vus d'en haut). Le dataset d'entraînement contient surtout des casques clairs.
 - **Petites personnes :** au-delà de ~10 m, le casque devient trop petit ; le pipeline classe alors la personne `uncertain` plutôt que non conforme.
 - **Licences :** le dataset est sous CC BY 4.0 (attribution dans le rapport). Les poids sont produits avec Ultralytics (AGPL-3.0) : usage académique dans ce projet.
