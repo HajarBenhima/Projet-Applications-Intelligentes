@@ -28,7 +28,10 @@ AMBIGUITY_MARGIN = 0.15   # deux personnes à moins de 0,15 d'écart → ambigu
 # à 640 px) : sur une vue aérienne 2048 px, des ouvriers équipés de 85 à 180 px (27 à 56 px
 # pour le modèle) étaient déclarés non conformes car leurs EPI n'étaient pas détectés.
 MIN_PERSON_HEIGHT = 64
-EDGE_MARGIN = 2           # px : boîte collée au bord haut → tête coupée
+# Boîte à moins de 6 px du bord haut, en pixels VUS PAR LE MODÈLE → tête coupée. Une marge
+# en pixels de l'image ne tenait pas : têtes hors champ mesurées à 2-20 px du bord (1080p, 4K),
+# soit 0,5-3,2 px pour le modèle ; 6 laisse une marge pour le tremblement des boîtes.
+EDGE_MARGIN = 6
 OCCLUSION_RATIO = 0.4     # part de la personne recouverte par une autre personne
 
 
@@ -66,7 +69,7 @@ def region_visibility(person: Box, scale: float = 1.0) -> dict[str, bool]:
     w, h = person[2] - person[0], person[3] - person[1]
     if h * scale < MIN_PERSON_HEIGHT:
         return {"head": False, "torso": False}
-    head = person[1] > EDGE_MARGIN
+    head = person[1] * scale > EDGE_MARGIN
     # Tête coupée : on ne juge le torse que si la silhouette reste nettement verticale.
     torso = head or h >= 1.5 * w
     return {"head": head, "torso": torso}

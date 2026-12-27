@@ -142,6 +142,21 @@ def test_tracker_does_not_stitch_after_memory_or_to_a_visible_person():
     assert [p["track_id"] for p in tracker.update(None, 10.1)] == [2, 3]
 
 
+def test_tracker_never_shows_the_same_number_twice_when_an_old_track_comes_back():
+    # Session webcam du 27 déc. : la piste 7 se perd, la piste 9 est recollée sur « Person 1 »,
+    # puis ByteTrack retrouve la piste 7 → deux boîtes « Person 1 » sur la même image.
+    model = FakeModel([
+        fake_result([(0, [100, 100, 300, 500], 0.9)], ids=[7]),
+        fake_result([(0, [110, 105, 310, 500], 0.9)], ids=[9]),                                  # recollée
+        fake_result([(0, [110, 105, 310, 500], 0.9), (0, [500, 100, 700, 500], 0.5)], ids=[9, 7]),  # 7 revient
+    ])
+    tracker = PersonTracker(model)
+    tracker.update(None, 0.0)
+    assert tracker.update(None, 0.1)[0]["track_id"] == 1
+    ids = [p["track_id"] for p in tracker.update(None, 0.2)]
+    assert ids[0] == 1 and len(set(ids)) == 2   # la piste retrouvée prend un autre numéro
+
+
 def test_tracker_ignores_part_of_body_box_and_keeps_the_number():
     # Boîtes relevées sur la webcam (27 décembre) : la personne très près de l'objectif, et une
     # deuxième boîte sur la moitié droite de son corps, de même hauteur, contenue dans la première.

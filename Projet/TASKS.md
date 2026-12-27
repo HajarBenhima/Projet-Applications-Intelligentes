@@ -299,9 +299,9 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Statut | Branche |
 |---|---|---|
-| Composant React **vue webcam en direct** (indicateur visible d'analyse, Person 1, Person 2…) | ⏳ | `feature/live-view` |
-| Mesures : **FPS**, latence des alertes (< 3 s), fausses alertes/heure, session stable de 5 min | ✅ `tools/live_perf.py` (client WebSocket C4) · session webcam de 5 min ✅ : 14,5 img/s, 1re alerte en 2,2 s, 0 erreur (`docs/vision.md` § 4 septies) · corrigés : boîtes « morceau de personne », remise d'un EPI en 10 s · fausses alertes ✅ `tools/false_alerts.py` : 2 sur 75 s de vidéos de personnes équipées, même cause (casque noir vu de dos, signalé pour le modèle) | `feature/live-perf` |
-| Stabilité du tracking : changements d'identifiant sur les vidéos de test (IDF1/HOTA si annoté) | ⏳ | `feature/vision-eval` |
+| Composant React **vue webcam en direct** (indicateur visible d'analyse, Person 1, Person 2…) | ✅ `web/src/components/live/LiveView.jsx` : choix de la zone, webcam ouverte après un clic, bandeau « Analyse en cours » (img/s, temps de réponse), boîtes Person n colorées par état, boîtes EPI, alertes en direct, résumé à l'arrêt, erreurs en français · essayé à la webcam le 27/12 · affiché dans l'onglet « Webcam en direct » de la page Analyse (accord de Firdaous) | `feature/live-view` |
+| Mesures : **FPS**, latence des alertes (< 3 s), fausses alertes/heure, session stable de 5 min | ✅ `tools/live_perf.py` (client WebSocket C4) · session webcam de 5 min dans l'application ✅ (27/12) : 9,8 img/s, alertes en ≈ 2 s, 0 erreur, 6 alertes en base sans doublon par numéro · bug « numéro affiché deux fois » corrigé · session de 5 min avec le client de test ✅ : 14,5 img/s, 1re alerte en 2,2 s, 0 erreur (`docs/vision.md` § 4 septies) · corrigés : boîtes « morceau de personne », remise d'un EPI en 10 s · fausses alertes ✅ `tools/false_alerts.py` : 6 sur 135 s de vidéos de personnes équipées (10 vidéos Pexels), causes vérifiées : casque noir de dos (modèle), tête hors de l'image et ouvrier penché (règles) · marge du bord haut corrigée : 4 sur 135 s, SH17 inchangé | `feature/live-perf` |
+| Stabilité du tracking : changements d'identifiant sur les vidéos de test (IDF1/HOTA si annoté) | ✅ pistes non annotées, donc IDF1/HOTA non applicables · mesure directe (session webcam de 5 min) : même identifiant pendant 180 s malgré trois sorties courtes, nouveau numéro seulement après 18 s d'absence · cause des changements trouvée et corrigée (boîtes « morceau de personne », ADR 017) | `feature/live-perf` |
 
 ### 🟪 Firdaous — Dashboard & assistants
 
@@ -323,9 +323,10 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Tâche | Qui | Statut | Branche |
 |---|---|---|---|
 | Fiche de résultats du modèle final | Hajar | ✅ `docs/model_card.md` | `main` |
-| Remplacer `zones_dev.yaml` par l'API zones et brancher le modèle final | Manal | ✅ zone lue dans PostgreSQL à chaque analyse (image, vidéo, webcam) : une modification de l'administrateur compte sans redémarrer · zone inactive refusée · `ppe_best.pt` (C1 final) déjà branché · `tests/test_api_zones_integration.py` | `feature/integration-vision` |
-| Remplacer les fichiers fictifs par les vrais résultats C2 et la vraie réponse C5 | Firdaous | 🔄 pages branchées sur les vraies routes (C2, C5) ; zones lues en base par la vision ✅ (Manal) ; enregistrement des analyses en base depuis les routes de la vision à faire | `feature/integration-app` |
-| Vérifier que **deux zones** aux règles différentes changent bien les résultats | Manal + Firdaous | ⏳ | — |
+| Remplacer `zones_dev.yaml` par l'API zones et brancher le modèle final | Manal | ✅ zone lue dans PostgreSQL à chaque analyse (image, vidéo, webcam) : une modification de l'administrateur compte sans redémarrer · zone inactive refusée · `ppe_best.pt` (C1 final) déjà branché · `tests/test_api_zones_integration.py` · vérifié le 27/12 avec la vraie base PostgreSQL et les comptes : même image non conforme en chantier, conforme en entrepôt, non conforme après ajout du casque à l'entrepôt par l'admin (sans redémarrage), zone inconnue → 404 | `feature/integration-vision` |
+| Remplacer les fichiers fictifs par les vrais résultats C2 et la vraie réponse C5 | Firdaous | ✅ pages branchées sur les vraies routes (C2, C5) ; analyses enregistrées en base par les routes de la vision (ligne suivante, Manal) | `main` (`feature/app-frontend`) |
+| Enregistrer en base les analyses (appels à `src.business.recording` depuis les routes vision) | Manal | ✅ image, vidéo et webcam, avec le compte connecté (`created_by`) · choix validés avec Firdaous : vidéo et webcam = session + alertes + résumé, sans résultats image par image ; base en panne : l'analyse continue, alertes renvoyées à la fin · vérifié le 27/12 avec la vraie base : alertes `pending` visibles dans `/api/alerts` avec leur image · `tests/test_api_recording.py` | `feature/vision-recording` |
+| Vérifier que **deux zones** aux règles différentes changent bien les résultats | Manal + Firdaous | ✅ 27/12 avec la vraie base et l'API zones (détail ligne ci-dessus) · à revoir dans l'application une fois le frontend fusionné | — |
 | Dérouler le parcours de démo de bout en bout et noter les bugs | Ensemble | ⏳ | — |
 | Corriger chacune les bugs de sa propre zone | Ensemble | ⏳ | — |
 | Vérifier que chacune sait expliquer les modules des deux autres | Ensemble | ⏳ | — |
@@ -339,13 +340,13 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Tâche | Qui | Statut |
 |---|---|---|
 | Tests pytest : format C1, RAG (extraction, citations, abstention) · script reproductible dataset → évaluation | Hajar | ✅ 40 tests (`76f95aa`, `ec74254`) · script reproductible `training/reproduce.py` (`ec74254`) |
-| Tests pytest : association, conformité, persistance, règle des images fixes · test de robustesse webcam | Manal | ⏳ |
+| Tests pytest : association, conformité, persistance, règle des images fixes · test de robustesse webcam | Manal | ✅ 88 tests vision et API sans modèle ni webcam (`tests/test_vision_*.py`, `test_api_analysis.py`, `test_api_live.py`, `test_api_zones_integration.py`, `test_api_recording.py`) · ⏳ test de robustesse webcam (lumière, distance, plusieurs personnes) |
 | Tests pytest : API métier (zones, alertes, validation, statistiques) · README d'installation et de lancement | Firdaous | ✅ 230 tests métier et API sur PostgreSQL · `README.md` |
 | **ADR** (`docs/adr/`) : chaque décision importante, avec ses options et ses chiffres — numéros 001–009 Hajar · 010–019 Manal · 020–029 Firdaous | Chacune | 🔄 Hajar ✅ 001–009 · Manal ✅ 010–019 · Firdaous ✅ 020–026 |
 | **Documentation de l'API** (`/docs` de FastAPI) : chaque route, ses entrées, ses réponses et ses codes d'erreur | Chacune pour ses routes | ✅ Hajar ✅ `/api/assistant/knowledge` · Manal ✅ `/api/analysis/*` (schémas C2, exemples, erreurs 404/415/422) et `/api/live/ws` (protocole C4 affiché dans `/docs`) · Firdaous ✅ auth, zones, alertes, statistiques, Data Assistant |
 | **Fiche du modèle** : usage prévu, données, mesures face à la baseline, seuil, limites | Hajar | ✅ `docs/model_card.md` |
 | **README** : installer, générer les données, entraîner, lancer, tester, dans cet ordre, **vérifié sur une machine propre** | Firdaous (sections de chacune) | 🔄 `README.md` écrit (sections de Hajar intégrées) · test sur une machine propre à faire ensemble |
-| **Rapport final** : architecture, résultats face aux critères, limites, coût (calcul, appels au LLM), risques | Ensemble | 🔄 Hajar ✅ résultats face aux critères, coût et risques (`docs/sections_hajar.md`, parties B, C et D ; détails dans `docs/compliance_eval.md`) · Manal ⏳ · Firdaous ⏳ · assemblage le 25 |
+| **Rapport final** : architecture, résultats face aux critères, limites, coût (calcul, appels au LLM), risques | Ensemble | 🔄 Hajar ✅ résultats face aux critères, coût et risques (`docs/sections_hajar.md`, parties B, C et D ; détails dans `docs/compliance_eval.md`) · Manal ✅ architecture du pipeline vision, résultats face aux critères, coût, risques et limites, sections README (`docs/sections_manal.md`) · Firdaous ⏳ · assemblage le 25 |
 | Slides de sa partie | Chacune | ⏳ |
 | Scénario de démo + plan B (vidéo enregistrée si la webcam échoue) + répétition | Ensemble | ⏳ |
 

@@ -2,6 +2,7 @@ import { BellRing, CircleCheck, CircleX, Image as ImageIcon, TriangleAlert, User
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { analyzeImage, analyzeVideo, getAnalysis, listZones } from "../api/client";
+import LiveView from "../components/live/LiveView";
 import { ErrorMessage, Loading, StateBadge, StatCard } from "../components/ui";
 import { ppeLabel } from "../lib/labels";
 import { useLoad } from "../lib/useLoad";
@@ -77,13 +78,7 @@ export default function AnalysisPage() {
       </div>
 
       {mode === "webcam" ? (
-        <div className="card empty-state">
-          <Webcam aria-hidden="true" />
-          <p>
-            La vue webcam en direct (WebSocket, contrat C4) est le composant de Manal ; il s'affichera ici. L'analyse
-            d'une vidéo suit le même pipeline et produit les mêmes alertes.
-          </p>
-        </div>
+        <LiveView />
       ) : (
         <form className="card form-row" onSubmit={submit}>
           <label>

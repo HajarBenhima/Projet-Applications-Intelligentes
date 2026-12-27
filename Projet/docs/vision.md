@@ -63,7 +63,8 @@ La largeur de chaque région est élargie de 10 % de chaque côté.
 - **Ambiguïté :** si un EPI convient à deux personnes avec moins de 0,15 d'écart de score, il n'est attribué à personne. Les deux personnes passent en « incertain » pour cet EPI, sauf si elles ont déjà le leur.
 - **Visibilité :** une personne de moins de **64 px de haut dans l'image vue par le modèle** est trop petite pour juger ses EPI. Sa taille d'origine est multipliée par le facteur de réduction du modèle : 640 / plus grand côté de l'image, plafonné à 1.
   - *Constaté le 7 décembre* sur une vue aérienne de Construction-PPE (2048 px) : 7 ouvriers tous équipés, de 85 à 180 px (27 à 56 px pour le modèle). Les EPI n'étaient pas détectés à cette taille, et 3 ouvriers étaient déclarés **non conformes à tort**. Avec le seuil en pixels « modèle », ils passent en incertain.
-  - Pour la webcam (640×480, aucune réduction), le seuil reste de 64 px réels. Une boîte collée au bord haut de l'image signifie une tête coupée. Le torse est jugé visible si la tête l'est, ou si la silhouette reste verticale (hauteur ≥ 1,5 × largeur).
+  - Pour la webcam (640×480, aucune réduction), le seuil reste de 64 px réels.
+  - Une boîte à **6 px ou moins du bord haut, en pixels vus par le modèle**, signifie une tête coupée. *Corrigé le 27 décembre* : la marge était de 2 px dans l'image d'origine, et des têtes hors champ ont été jugées visibles (boîtes à 2-20 px du bord en 1080p et en 4K, soit 0,5 à 3,2 px pour le modèle ; voir les fausses alertes, § 4 septies). Le torse est jugé visible si la tête l'est, ou si la silhouette reste verticale (hauteur ≥ 1,5 × largeur).
 - **Masquage :** une personne recouverte à 40 % ou plus par une autre est considérée comme partiellement masquée.
 
 ## 4. Conformité (`src/vision/compliance.py`)
@@ -168,14 +169,49 @@ L'outil joue le rôle du navigateur : il lit la webcam, réduit chaque image à 
 - Le délai de 22 s pour la personne en partie cachée est voulu : les images « incertaines » ne comptent pas comme manquantes (dans le doute, pas d'alerte).
 - Session webcam faite avec la correction des boîtes « morceau de personne » (§ 2). Elle a produit 9 alertes, dont 3 en double causées par des mains posées sur la tête ; la règle de remise en 10 s (§ 4 ter) a été ajoutée ensuite, et vérifiée en rejouant l'état enregistré des images : 7 alertes, 1 seul doublon restant.
 
-**Fausses alertes (`tools/false_alerts.py`, 27 décembre).** Sans EPI à disposition pour les essais webcam, elles sont mesurées sur 6 vidéos Pexels (licence gratuite, liste dans `data/videos/equipes/SOURCES.txt`, non versionné) où **toutes les personnes portent casque et gilet** : toute alerte y est fausse. Chaque vidéo est analysée comme par l'API vidéo (5 images par seconde), zone chantier, et chaque alerte est vérifiée sur son image justificative.
+**Session de 5 min dans l'application (27 décembre).** Page Analyse, onglet « Webcam en direct », zone chantier, compte HSE, base PostgreSQL ; une seule personne, sans EPI.
 
-| Vidéos | Durée totale | Personnes | Alertes | Fausses alertes |
+| Mesure | Résultat | Objectif |
+|---|---|---|
+| Durée sans erreur | 297 s, 2 901 images, aucune erreur dans le journal du serveur | ≥ 5 min |
+| Débit moyen | **9,8 img/s** (moins que les 14,5 img/s du client de test : le navigateur encode aussi les images) | ≈ 5 img/s |
+| Délai de l'alerte | ≈ 2 s : 2,1 s au début, 1,9 s après le retour de la personne | < 3 s |
+| Alertes | 6 (3 × casque + gilet), aucune en double pour un même numéro ; toutes enregistrées en base (`pending`), image justificative lisible dans la page Alertes | — |
+
+- Sortie courte du champ : même numéro. Sortie de ≈ 9 s : nouveau numéro et 2 nouvelles alertes, comme attendu sans réidentification (CDC §4).
+- **Changement de numéro d'une même personne** (206 s) : revenue vite du fond de la pièce jusqu'à la caméra, sa boîte a doublé de taille en 0,2 s. Le centre a bougé de 229 px pour une limite de recollage de 222 px (0,75 × 296 px, § 2) : nouveau numéro et **2 alertes répétées** pour la même personne. Le seuil n'a pas été modifié, parce qu'un réglage sur ce seul cas ne serait pas vérifié. C'est une limite connue de l'approche sans réidentification.
+- **Bug corrigé** : sur 4 images, deux boîtes portaient le numéro « Person 2 ». Une piste ByteTrack retrouvée gardait le numéro déjà donné par recollage à une autre piste. Un numéro n'est maintenant jamais affiché deux fois sur une même image (`tracker.py`, test dédié).
+
+**Fausses alertes (`tools/false_alerts.py`, 27 décembre).** Sans EPI à disposition pour les essais webcam, elles sont mesurées sur 10 vidéos Pexels (licence gratuite, liste dans `data/videos/equipes/SOURCES.txt`, non versionné) où **toutes les personnes portent casque et gilet** : toute alerte y est fausse. Chaque vidéo est analysée comme par l'API vidéo (5 images par seconde), zone chantier, et chaque alerte est vérifiée sur son image justificative.
+
+| Vidéos | Durée totale | Personnes (estimation) | Alertes | Fausses alertes |
 |---|---|---|---|---|
-| 6 (vues de face, de dos, de près, de loin, 1 à 3 personnes) | 75 s | 10 | 2 | 2 |
+| 10 (vues de face, de dos, de près, de loin, en hauteur, 1 à 8 personnes) | 135 s | 25 | 6 | **6** |
 
-- Les 2 fausses alertes ont **la même cause** : un casque **noir vu de dos** (le même ouvrier, dans deux vidéos) n'est pas détecté. Le gilet, lui, est bien vu. Les casques jaunes et blancs, de face comme de loin, ne donnent aucune fausse alerte.
-- Rapporté à l'heure, cela ferait environ 96 fausses alertes/h, mais **ce chiffre n'est pas représentatif** : 75 s de vidéo et une seule situation en cause. Il faudrait plusieurs heures de vidéos de chantier variées pour une mesure fiable. La mesure retenue est donc qualitative : erreur du modèle sur les casques sombres vus de dos, signalée pour le modèle EPI (images à ajouter à l'entraînement).
+Mesure du 27 décembre, élargie le même jour : 6 vidéos au départ (75 s, 2 fausses alertes), puis 4 de plus. Sur 13 vidéos Pexels candidates, 9 ont été écartées après contrôle visuel parce qu'au moins une personne n'avait pas de casque ou de gilet (`SOURCES.txt`).
+
+Les 6 fausses alertes, vérifiées une à une sur leur image justificative, ont trois causes :
+
+| Cause | Alertes | Origine |
+|---|---|---|
+| Casque **noir vu de dos** non détecté (le même ouvrier, dans deux vidéos) | 2 | Modèle EPI |
+| **Tête hors de l'image** mais boîte de la personne pas collée au bord haut : la tête est jugée visible, donc le casque « manquant » (ouvrier coupé par le haut, gros plan sur le torse en 4K) | 3 (2 casques, 1 gilet coupé avec le haut du corps) | Règle de visibilité (§ 3) : la marge de 2 px en pixels d'origine était trop faible, surtout sur une image 4K (corrigé, voir plus bas) |
+| Ouvrier **penché en avant** : son casque est sur le côté de la boîte, pas en haut, donc hors de la région « tête » | 1 | Règle d'association (§ 3) : régions pensées pour une personne debout |
+
+- Les casques jaunes et blancs bien visibles, de face, de dos ou de loin, ne donnent aucune fausse alerte (8 ouvriers vus de haut dans une même vidéo : 0 alerte).
+- Rapporté à l'heure, cela ferait environ 160 fausses alertes/h. Le chiffre reste **peu représentatif** (135 s de vidéos courtes, choisies pour varier les angles), mais il montre que les fausses alertes ne sont pas rares sur des vues difficiles. Chaque alerte passe par la validation du responsable HSE.
+
+**Correction de la marge du bord haut (27 décembre).** La marge est maintenant mesurée en pixels vus par le modèle (6 px, § 3), comme le seuil de taille.
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Fausses alertes, 10 vidéos équipées (135 s) | 6 (≈ 160/h) | **4 (≈ 107/h)** |
+| SH17, zone chantier : recall · précision · incertains | 0,729 · 0,946 · 18,6 % | identiques |
+| SH17, zone entrepôt : recall · précision · incertains | 0,636 · 0,840 · 14,3 % | identiques |
+
+- Supprimées : les 2 alertes casque « tête hors de l'image ». Il reste le gilet de l'ouvrier coupé par le haut (son torse est jugé visible car la silhouette reste verticale), l'ouvrier penché et les 2 casques noirs de dos.
+- Comme les vidéos équipées ont servi à trouver la correction, elle est vérifiée sur un **autre** jeu : le test SH17 d'Hajar (70 situations annotées, `evaluation/`), avec la même commande avant et après. Les 70 verdicts sont identiques : aucune vraie non-conformité ratée en plus. SH17 contient peu de personnes coupées par le haut (7 boîtes à 12 px ou moins du bord, pixels du modèle) : ce test montre l'absence de régression, pas le gain.
+- Pistes restantes, non faites : images de casques sombres de dos (modèle), régions du corps pour une personne penchée (règle). Elles demandent des données qu'on n'a pas.
 
 ## 5. Zones de développement (`config/zones_dev.yaml`)
 

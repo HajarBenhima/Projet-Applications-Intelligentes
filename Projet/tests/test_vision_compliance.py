@@ -67,6 +67,15 @@ def test_head_cut_by_image_border_is_uncertain():
     assert r["state"] == "uncertain" and r["ppe_uncertain"] == ["helmet"]
 
 
+def test_border_margin_is_measured_in_model_pixels():
+    # 4K réduite à 640 px (scale 1/6) : 15 px du bord = 2,5 px pour le modèle → tête coupée
+    near_top = [600, 15, 1800, 2100]
+    assert region_visibility(near_top, scale=1 / 6)["head"] is False
+    # même boîte plus bas : 120 px = 20 px pour le modèle → tête visible
+    lower = [600, 120, 1800, 2100]
+    assert region_visibility(lower, scale=1 / 6)["head"] is True
+
+
 def test_too_small_person_is_uncertain():
     tiny = [10, 10, 25, 50]
     [r] = check_frame([person(tiny)], [], CHANTIER)
