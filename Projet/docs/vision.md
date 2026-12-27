@@ -199,7 +199,7 @@ L'outil joue le rôle du navigateur : il lit la webcam, réduit chaque image à 
 - **Aucune non-conformité ratée** : jamais « conforme » à tort, dans aucune condition ; la personne est trouvée sur 96 à 100 % des images.
 - Les incertitudes ont les causes attendues : EPI peu sûr dans la pénombre, tête ou torse hors champ en marchant, personne partiellement masquée, personne peu sûre de dos.
 - Délai de la première alerte entre 2,0 et 3,0 s. Il est plus long dans la pénombre et en mouvement, parce que les images incertaines ne comptent pas comme manquantes.
-- La casquette n'a jamais été comptée comme un casque : le modèle EPI y voit parfois un casque peu sûr (0,48 sur une image), sans effet sur l'état, « non conforme » sur 100 % des images. Les mains devant le visage non plus. Un bonnet ou une capuche n'ont pas été testés.
+- Casquette : l'alerte casque part à 2,0 s, donc elle n'a pas été prise pour un casque au début. Mais le modèle EPI y a vu un casque à 0,48 sur au moins une image, au-dessus du seuil de la zone (0,40) : sur ces images, elle a pu compter comme un casque. L'état est resté « non conforme » parce que le gilet manquait ; ce test ne permet donc pas de conclure pour une zone où seul le casque serait obligatoire. Les mains devant le visage n'ont pas été prises pour un casque. Un bonnet ou une capuche n'ont pas été testés.
 - Deux personnes : 5 numéros pour 2 personnes quand l'une passe derrière l'autre (changements de numéro, sans réidentification), mais aucune alerte en double (4 = 2 × 2).
 - Limites : une seule personne testée (et une deuxième pour la dernière condition, avec son accord), une seule pièce, une seule webcam ; plusieurs conditions arrêtées avant 30 s. Images annotées dans `runs/robustness/` (non versionnées).
 
