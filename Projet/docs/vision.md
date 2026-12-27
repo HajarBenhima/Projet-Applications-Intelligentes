@@ -184,4 +184,4 @@ L'outil joue le rôle du navigateur : il lit la webcam, réduit chaque image à 
 | `chantier` | casque, gilet | 0,40 | 2 s | 60 s |
 | `entrepot` | gilet | 0,40 | 3 s | 120 s |
 
-Elles seront remplacées par l'API zones de Firdaous (C3) lors de l'intégration.
+Depuis l'intégration du 27 décembre, l'application lit les zones dans PostgreSQL (module de Firdaous, C3) au début de chaque analyse. Ce fichier ne sert plus qu'aux outils et aux tests qui tournent sans base (`tools/analysis_app.py`, `tools/false_alerts.py`). Les décisions de la piste vision sont résumées dans les ADR 010 à 019 (`docs/adr/`).
