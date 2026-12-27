@@ -182,6 +182,27 @@ L'outil joue le rôle du navigateur : il lit la webcam, réduit chaque image à 
 - **Changement de numéro d'une même personne** (206 s) : revenue vite du fond de la pièce jusqu'à la caméra, sa boîte a doublé de taille en 0,2 s. Le centre a bougé de 229 px pour une limite de recollage de 222 px (0,75 × 296 px, § 2) : nouveau numéro et **2 alertes répétées** pour la même personne. Le seuil n'a pas été modifié, parce qu'un réglage sur ce seul cas ne serait pas vérifié. C'est une limite connue de l'approche sans réidentification.
 - **Bug corrigé** : sur 4 images, deux boîtes portaient le numéro « Person 2 ». Une piste ByteTrack retrouvée gardait le numéro déjà donné par recollage à une autre piste. Un numéro n'est maintenant jamais affiché deux fois sur une même image (`tracker.py`, test dédié).
 
+**Robustesse de la webcam (`tools/robustness_webcam.py`, 27 décembre).** Le CDC (§5) attend face à l'éclairage, aux mouvements et aux occultations un état « incertain » plutôt qu'une erreur. Test fait **sans EPI**, zone chantier : « non conforme » est la bonne réponse, « incertain » un doute acceptable, « conforme » une non-conformité ratée. Analyse identique à l'application, en local ; chaque condition repart de zéro. « Personne principale » : la plus sûre de chaque image.
+
+| Condition | Durée | Débit | Personne trouvée | Non conforme · incertain · **conforme** | Numéros | Alertes (1ʳᵉ) |
+|---|---|---|---|---|---|---|
+| Référence (assise à ≈ 1 m) | 30 s | 18,7 img/s | 100 % | 100 · 0 · **0** % | 1 | 2 (2,0 s) |
+| Lumière faible | 30 s | 15,9 | 100 % | 98 · 2 · **0** % | 1 | 2 (2,9 s) |
+| Contre-jour (lampe au plafond) | 30 s | 15,0 | 100 % | 100 · 0 · **0** % | 2 | 2 (2,1 s) |
+| Loin (debout au fond de la pièce) | 20 s | 20,2 | 100 % | 93 · 7 · **0** % | 2 | 2 (2,5 s) |
+| Très près | 6 s | 21,1 | 100 % | 100 · 0 · **0** % | 1 | 2 (2,0 s) |
+| Mouvements (marche, de profil, de dos) | 11 s | 20,1 | 96 % | 91 · 9 · **0** % | 2 | 2 (3,0 s) |
+| Occultation (moitié du corps, visage caché par les mains) | 11 s | 20,1 | 100 % | 100 · 0 · **0** % | 1 | 2 (2,0 s) |
+| Faux EPI (casquette sur la tête) | 18 s | 18,3 | 100 % | 100 · 0 · **0** % | 1 | 2 (2,0 s) |
+| Deux personnes (côte à côte, puis l'une derrière l'autre) | 19 s | 19,4 | 100 % | 100 · 0 · **0** % | 5 | 4 (2,0 s) |
+
+- **Aucune non-conformité ratée** : jamais « conforme » à tort, dans aucune condition ; la personne est trouvée sur 96 à 100 % des images.
+- Les incertitudes ont les causes attendues : EPI peu sûr dans la pénombre, tête ou torse hors champ en marchant, personne partiellement masquée, personne peu sûre de dos.
+- Délai de la première alerte entre 2,0 et 3,0 s. Il est plus long dans la pénombre et en mouvement, parce que les images incertaines ne comptent pas comme manquantes.
+- La casquette n'a jamais été comptée comme un casque : le modèle EPI y voit parfois un casque peu sûr (0,48 sur une image), sans effet sur l'état, « non conforme » sur 100 % des images. Les mains devant le visage non plus. Un bonnet ou une capuche n'ont pas été testés.
+- Deux personnes : 5 numéros pour 2 personnes quand l'une passe derrière l'autre (changements de numéro, sans réidentification), mais aucune alerte en double (4 = 2 × 2).
+- Limites : une seule personne testée (et une deuxième pour la dernière condition, avec son accord), une seule pièce, une seule webcam ; plusieurs conditions arrêtées avant 30 s. Images annotées dans `runs/robustness/` (non versionnées).
+
 **Fausses alertes (`tools/false_alerts.py`, 27 décembre).** Sans EPI à disposition pour les essais webcam, elles sont mesurées sur 10 vidéos Pexels (licence gratuite, liste dans `data/videos/equipes/SOURCES.txt`, non versionné) où **toutes les personnes portent casque et gilet** : toute alerte y est fausse. Chaque vidéo est analysée comme par l'API vidéo (5 images par seconde), zone chantier, et chaque alerte est vérifiée sur son image justificative.
 
 | Vidéos | Durée totale | Personnes (estimation) | Alertes | Fausses alertes |
