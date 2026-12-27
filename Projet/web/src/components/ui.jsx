@@ -1,5 +1,5 @@
-import { ImageOff } from "lucide-react";
-import { useState } from "react";
+import { ImageOff, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { evidenceUrl } from "../api/client";
 import { STATUS_LABELS, STATE_LABELS } from "../lib/labels";
 
@@ -77,7 +77,7 @@ export function MiniRing({ rate }) {
             <stop offset="0" stopColor="#ffb547" /><stop offset="1" stopColor="#ff5a5f" />
           </linearGradient>
         </defs>
-        <circle cx="32" cy="32" r={r} stroke="#eceef6" />
+        <circle cx="32" cy="32" r={r} className="mini-track" />
         {known && <circle cx="32" cy="32" r={r} stroke="url(#mini-brand)" strokeDasharray={`${c * rate} 999`} />}
       </svg>
       <b>{known ? `${Math.round(rate * 100)} %` : "—"}</b>
@@ -102,4 +102,40 @@ export function EvidenceThumb({ alertId, available = true, className = "thumb", 
 // État actif / inactif (zones, comptes).
 export function ActivePill({ active, on = "Active", off = "Inactive" }) {
   return <span className={`state-pill ${active ? "is-on" : "is-off"}`}>{active ? on : off}</span>;
+}
+
+// Bouton icône avec info-bulle (data-tip) et libellé accessible.
+export function IconButton({ label, icon: Icon, className = "", tipSide, ...props }) {
+  return (
+    <button type="button" className={`ibtn ${className}`} aria-label={label} data-tip={label} data-tip-side={tipSide} {...props}>
+      <Icon aria-hidden="true" />
+    </button>
+  );
+}
+
+// Fenêtre modale : Échap ou clic sur le fond la ferment ; le focus va au premier champ.
+export function Modal({ title, onClose, children, footer }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const previous = document.activeElement;
+    ref.current?.querySelector("button, input, select, textarea, [tabindex]")?.focus();
+    const onKey = (event) => event.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      previous?.focus?.();
+    };
+  }, [onClose]);
+  return (
+    <div className="modal-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" ref={ref}>
+        <div className="modal-head">
+          <h2 id="modal-title">{title}</h2>
+          <IconButton label="Fermer" icon={X} onClick={onClose} />
+        </div>
+        <div className="modal-body">{children}</div>
+        {footer && <div className="modal-foot">{footer}</div>}
+      </div>
+    </div>
+  );
 }

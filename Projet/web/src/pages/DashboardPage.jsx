@@ -1,42 +1,44 @@
 import { CircleCheck, CircleX, HardHat, ScanLine, Shirt, TriangleAlert, UserRound } from "lucide-react";
 import { useCallback, useState } from "react";
-import { Link } from "react-router-dom";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { createPortal } from "react-dom";
+import { Link, useOutletContext } from "react-router-dom";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { getStats, listAlerts, listZones } from "../api/client";
-import { ErrorMessage, EvidenceThumb, Loading, MiniRing, StatCard } from "../components/ui";
+import { ErrorMessage, EvidenceThumb, MiniRing, StatCard } from "../components/ui";
 import { PPE_LABELS, REJECT_REASONS, formatDate, isoDay, pct, periodToQuery, ppeLabel } from "../lib/labels";
 import { useLoad } from "../lib/useLoad";
 
 const PRESETS = [
+  ["1", "Aujourd'hui"],
   ["7", "7 jours"],
   ["30", "30 jours"],
-  ["all", "Tout"],
-  ["custom", "Période"],
 ];
-const PERIOD_TEXT = { 7: "sur les 7 derniers jours", 30: "sur les 30 derniers jours", all: "sur toutes les données", custom: "sur la période choisie" };
+const PERIOD_TEXT = { 1: "aujourd'hui", 7: "sur les 7 derniers jours", 30: "sur les 30 derniers jours" };
 const PPE_ICONS = { helmet: HardHat, vest: Shirt };
 const PPE_TONES = { helmet: ["pill-bad", "linear-gradient(90deg,#ff8a9a,#f0475b)"], vest: ["pill-warn", "linear-gradient(90deg,#ffd27a,#f5a524)"] };
 
 function presetDates(preset) {
-  if (preset === "all" || preset === "custom") return { from: "", to: "" };
   const from = new Date();
   from.setDate(from.getDate() - (Number(preset) - 1));
   return { from: isoDay(from), to: isoDay(new Date()) };
 }
 
-const dm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+// Axe des jours : « 21 déc. » pour le premier jour (et chaque 1er du mois), puis « 22 », « 23 »…
+const dayTick = (iso, index) => {
+  const day = Number(iso.slice(8, 10));
+  return index === 0 || day === 1 ? `${day} ${MONTHS[Number(iso.slice(5, 7)) - 1]}` : String(day);
+};
+const longDay = (iso) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 
 // Journées sans alerte ajoutées avec 0, sur toute la période affichée : la courbe ne relie pas deux
-// jours éloignés comme s'ils se suivaient, et un seul jour d'alertes reste lisible (au moins 7 jours).
+// jours éloignés comme s'ils se suivaient.
 function fillDays(days, from, to) {
   if (!days.length && !(from && to)) return days;
   const byDay = Object.fromEntries(days.map((d) => [d.day, d]));
   const out = [];
   const last = new Date(`${to || days[days.length - 1].day}T12:00:00Z`);
   const current = new Date(`${from || days[0].day}T12:00:00Z`);
-  const minStart = new Date(last);
-  minStart.setUTCDate(minStart.getUTCDate() - 6);
-  if (current > minStart) current.setTime(minStart.getTime());
   while (current <= last) {
     const day = current.toISOString().slice(0, 10);
     out.push(byDay[day] ?? { day, total: 0, validated: 0, pending: 0, rejected: 0 });
@@ -47,14 +49,14 @@ function fillDays(days, from, to) {
 
 // Dashboard HSE (CDC §6) : chiffres de GET /api/stats, les mêmes que le Data Assistant (ADR 026).
 export default function DashboardPage() {
-  const [preset, setPreset] = useState("30");
-  const [custom, setCustom] = useState({ from: "", to: "" });
+  const [preset, setPreset] = useState("7");
+  const { actionsEl } = useOutletContext() ?? {};
   const [zoneId, setZoneId] = useState("");
   const [ppe, setPpe] = useState("");
 
   const loadZones = useCallback(() => listZones(), []);
   const zones = useLoad(loadZones);
-  const dates = preset === "custom" ? custom : presetDates(preset);
+  const dates = presetDates(preset);
   const from = dates.from;
   const to = dates.to;
   const loadStats = useCallback(
@@ -69,35 +71,32 @@ export default function DashboardPage() {
   const queue = useLoad(loadQueue);
   const s = stats.data;
 
+  const filters = (
+    <div className="dash-filters">
+      {stats.loading && <span className="spinner" role="status" aria-label="Mise à jour" />}
+      <div className="segmented" role="group" aria-label="Période">
+        {PRESETS.map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={preset === value} onClick={() => setPreset(value)}>{label}</button>
+        ))}
+      </div>
+      <select aria-label="Zone" value={zoneId} onChange={(e) => setZoneId(e.target.value)}>
+        <option value="">Toutes les zones</option>
+        {(zones.data ?? []).map((z) => (
+          <option key={z.zone_id} value={z.zone_id}>{z.name}</option>
+        ))}
+      </select>
+      <select aria-label="EPI" value={ppe} onChange={(e) => setPpe(e.target.value)}>
+        <option value="">Tous les EPI</option>
+        {Object.entries(PPE_LABELS).map(([value, label]) => (
+          <option key={value} value={value}>{label}</option>
+        ))}
+      </select>
+    </div>
+  );
+
   return (
     <section>
-      <div className="dash-filters">
-        <div className="segmented" role="group" aria-label="Période">
-          {PRESETS.map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={preset === value} onClick={() => setPreset(value)}>{label}</button>
-          ))}
-        </div>
-        {preset === "custom" && (
-          <>
-            <input type="date" aria-label="Du" value={custom.from} onChange={(e) => setCustom({ ...custom, from: e.target.value })} />
-            <input type="date" aria-label="Au" value={custom.to} onChange={(e) => setCustom({ ...custom, to: e.target.value })} />
-          </>
-        )}
-        <select aria-label="Zone" value={zoneId} onChange={(e) => setZoneId(e.target.value)}>
-          <option value="">Toutes les zones</option>
-          {(zones.data ?? []).map((z) => (
-            <option key={z.zone_id} value={z.zone_id}>{z.name}</option>
-          ))}
-        </select>
-        <select aria-label="EPI" value={ppe} onChange={(e) => setPpe(e.target.value)}>
-          <option value="">Tous les EPI</option>
-          {Object.entries(PPE_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-        {stats.loading && <Loading text="Mise à jour…" />}
-      </div>
-
+      {actionsEl ? createPortal(filters, actionsEl) : filters}
       <ErrorMessage error={stats.error ?? zones.error} />
       {s && <Dashboard s={s} ppe={ppe} period={PERIOD_TEXT[preset]} queue={queue.data} from={from} to={to} />}
     </section>
@@ -155,14 +154,14 @@ function Hero({ s, ppe, period }) {
   );
 }
 
-function AlertsTooltip({ active, payload, label }) {
+// Étiquette au-dessus du point survolé : « 9 alertes », puis le nombre de validées.
+function AlertsTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
   return (
-    <div className="chart-tooltip">
-      <b>{label}</b>
-      <span>{d.total} alerte{d.total > 1 ? "s" : ""} · {d.validated} validée{d.validated > 1 ? "s" : ""}</span>
-      <span>{d.pending} en attente · {d.rejected} rejetée{d.rejected > 1 ? "s" : ""}</span>
+    <div className="chart-pill">
+      <b>{d.total} alerte{d.total > 1 ? "s" : ""}</b>
+      <span>{longDay(d.day)} · {d.validated} validée{d.validated > 1 ? "s" : ""}</span>
     </div>
   );
 }
@@ -180,7 +179,7 @@ function Dashboard({ s, ppe, period, queue, from, to }) {
       </div>
     );
   }
-  const days = fillDays(s.alerts_per_day, from, to).map((d) => ({ ...d, name: dm(d.day) }));
+  const days = fillDays(s.alerts_per_day, from, to);
   const maxMissing = Math.max(1, ...s.missing_ppe.map((r) => r.validated + r.pending));
 
   return (
@@ -212,24 +211,37 @@ function Dashboard({ s, ppe, period, queue, from, to }) {
           <div className="card-head">
             <h2>Alertes par jour</h2>
             <div className="chart-legend">
-              <span><i style={{ background: "#7c5cff" }} />Validées</span>
-              <span><i style={{ background: "#f5a524" }} />En attente</span>
-              <span><i style={{ background: "#c3c8d6" }} />Rejetées</span>
+              <span><i className="legend-line" />Toutes les alertes</span>
+              <span><i className="legend-dash" />Validées</span>
             </div>
           </div>
-          {days.some((d) => d.total > 0) ? (
-            <ResponsiveContainer width="100%" height={230}>
-              <BarChart data={days} margin={{ top: 10, right: 4, left: -22, bottom: 0 }} barCategoryGap="22%">
-                <CartesianGrid stroke="#eef0f6" vertical={false} />
-                <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fill: "#5f6782", fontSize: 12 }}
-                  interval="preserveStartEnd" minTickGap={18} />
-                <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: "#5f6782", fontSize: 12 }} />
-                <Tooltip content={<AlertsTooltip />} cursor={{ fill: "rgba(14, 22, 48, 0.04)" }} />
-                <Bar dataKey="validated" stackId="a" fill="#7c5cff" maxBarSize={22} />
-                <Bar dataKey="pending" stackId="a" fill="#f5a524" maxBarSize={22} />
-                <Bar dataKey="rejected" stackId="a" fill="#c3c8d6" radius={[5, 5, 0, 0]} maxBarSize={22} />
-              </BarChart>
+          {days.length > 1 && days.some((d) => d.total > 0) ? (
+            <ResponsiveContainer width="100%" height={240}>
+              <AreaChart data={days} margin={{ top: 36, right: 6, left: 6, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="area-total" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#ff7a1a" stopOpacity={0.26} /><stop offset="1" stopColor="#ff7a1a" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="area-validated" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#7c5cff" stopOpacity={0.14} /><stop offset="1" stopColor="#7c5cff" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="day" tickFormatter={dayTick} tickLine={false} axisLine={false} tickMargin={12}
+                  tick={{ fontSize: 12 }} interval="preserveStartEnd" minTickGap={14} padding={{ left: 4, right: 4 }} />
+                <YAxis hide allowDecimals={false} domain={[0, (max) => Math.max(2, Math.ceil(max * 1.15))]} />
+                <Tooltip content={<AlertsTooltip />} cursor={false} position={{ y: 0 }} offset={0} isAnimationActive={false} />
+                <Area type="monotone" dataKey="total" stroke="#ff7a1a" strokeWidth={3} fill="url(#area-total)"
+                  activeDot={{ r: 7, fill: "#fff", stroke: "#ff7a1a", strokeWidth: 3 }} dot={false} />
+                <Area type="monotone" dataKey="validated" stroke="#7c5cff" strokeWidth={2.5} strokeDasharray="6 6"
+                  fill="url(#area-validated)" dot={false} activeDot={false} />
+              </AreaChart>
             </ResponsiveContainer>
+          ) : days.length === 1 && days[0].total > 0 ? (
+            <p className="chart-single">
+              <b>{days[0].total} alerte{days[0].total > 1 ? "s" : ""}</b> aujourd'hui, dont {days[0].validated} validée{days[0].validated > 1 ? "s" : ""}
+              {" "}et {days[0].pending} en attente.
+            </p>
           ) : (
             <p className="muted">Aucune alerte sur la période.</p>
           )}

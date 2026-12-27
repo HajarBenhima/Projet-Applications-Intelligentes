@@ -12,6 +12,7 @@ const AlertsPage = lazy(() => import("./pages/AlertsPage"));
 const AnalysisPage = lazy(() => import("./pages/AnalysisPage"));
 const AssistantPage = lazy(() => import("./pages/AssistantPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const UsersPage = lazy(() => import("./pages/UsersPage"));
 const ZonesPage = lazy(() => import("./pages/ZonesPage"));
 
@@ -26,6 +27,7 @@ export default function App() {
       <Route path="/connexion" element={<LoginPage />} />
       <Route element={<RequireRole />}>
         <Route element={<Layout />}>
+          <Route path="/profil" element={<ProfilePage />} />
           <Route element={<RequireRole role="hse" />}>
             <Route path="/analyse" element={<AnalysisPage />} />
             <Route path="/alertes" element={<AlertsPage />} />

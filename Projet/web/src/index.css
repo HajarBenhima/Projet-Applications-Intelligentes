@@ -4,8 +4,8 @@
   font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, "Segoe UI", Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.5;
-  color: #0e1630;
-  background: #f4f5fa;
+  color: var(--ink);
+  background: var(--bg);
   font-feature-settings: "tnum";
   -webkit-font-smoothing: antialiased;
 }
@@ -20,7 +20,8 @@ body {
 }
 
 code {
-  background: #eceef6;
+  font-family: var(--mono);
+  background: var(--track);
   padding: 0.1em 0.4em;
   border-radius: 6px;
   font-size: 0.9em;

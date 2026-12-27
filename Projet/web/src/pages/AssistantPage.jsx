@@ -1,237 +1,219 @@
-import { BookOpen, Bot, Send } from "lucide-react";
-import { useEffect, useState } from "react";
-import { askData, askKnowledge } from "../api/client";
-import { ErrorMessage } from "../components/ui";
-import { PPE_LABELS, STATUS_LABELS } from "../lib/labels";
+import { ArrowDown, CornerDownRight, PanelLeftOpen, SquarePen } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useAuth } from "../auth/context";
+import Composer from "../components/assistant/Composer";
+import { AssistantMessage, ErrorRow, Thinking, UserMessage } from "../components/assistant/Message";
+import SettingsDialog from "../components/assistant/SettingsDialog";
+import Sidebar from "../components/assistant/Sidebar";
+import { SOURCES } from "../components/assistant/sources";
+import { IconButton } from "../components/ui";
+import { useConversations } from "../lib/conversations";
+import "./assistant.css";
 
-const TABS = {
-  data: {
-    label: "Résultats d'analyse",
-    icon: Bot,
-    intro: "Questions sur les résultats enregistrés : les chiffres viennent des mêmes requêtes que le dashboard.",
-    ask: askData,
-    examples: [
-      "Quel est le taux de conformité cette semaine ?",
-      "Quel EPI manque le plus ?",
-      "Combien de personnes ne portent pas de casque au chantier ?",
-      "Combien d'alertes sont en attente ?",
-      "Quelle zone est la moins conforme ?",
-    ],
-  },
-  knowledge: {
-    label: "Documents de sécurité",
-    icon: BookOpen,
-    intro: "Questions sur les règles de sécurité : réponses tirées des documents indexés, avec le document et la page.",
-    ask: askKnowledge,
-    examples: [
-      "Quand le port du casque est-il obligatoire ?",
-      "L'employeur peut-il faire payer les EPI ?",
-      "Quelles sont les obligations de l'employeur pour les EPI ?",
-    ],
-  },
+// Assistant (CDC §4) : Data Assistant (ADR 024) et assistant documentaire (RAG, C5), dans une
+// interface de conversation. Le serveur répond question par question, sans streaming : l'attente
+// est affichée avec le temps écoulé. Les conversations sont gardées dans ce navigateur.
+const SIDEBAR_KEY = "safety.assistant.sidebar";
+const mobileQuery = window.matchMedia("(max-width: 860px)");
+const subscribeMobile = (listener) => {
+  mobileQuery.addEventListener("change", listener);
+  return () => mobileQuery.removeEventListener("change", listener);
 };
+const ask = (source, question) => SOURCES[source].ask(question);
 
-// Assistant (CDC §4) : Data Assistant (ADR 024) et assistant documentaire (RAG, C5).
-// Une réponse du modèle local prend ~30–40 s sur CPU : un indicateur de chargement est affiché.
-export default function AssistantPage() {
-  const [tab, setTab] = useState("data");
-  const [history, setHistory] = useState({ data: [], knowledge: [] });
-  const [question, setQuestion] = useState("");
-  const [pending, setPending] = useState(null); // {tab, question, startedAt}
-  const [error, setError] = useState(null);
-
-  const ask = async (text) => {
-    const q = text.trim();
-    if (!q || pending) return;
-    const current = tab;
-    setPending({ tab: current, question: q, startedAt: Date.now() });
-    setError(null);
-    setQuestion("");
-    const startedAt = performance.now();
-    try {
-      const answer = await TABS[current].ask(q);
-      const seconds = (performance.now() - startedAt) / 1000;
-      setHistory((h) => ({ ...h, [current]: [{ question: q, answer, seconds }, ...h[current]] }));
-    } catch (e) {
-      setError(e);
-      setQuestion(q);
-    } finally {
-      setPending(null);
-    }
-  };
-
-  const config = TABS[tab];
+function Footnote() {
   return (
-    <section>
-      <div className="tabs">
-        {Object.entries(TABS).map(([key, t]) => (
-          <button key={key} className={tab === key ? "tab active" : "tab"} onClick={() => setTab(key)}>
-            <t.icon aria-hidden="true" /> {t.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="card">
-        <p className="muted">{config.intro}</p>
-        <form className="ask" onSubmit={(e) => { e.preventDefault(); ask(question); }}>
-          <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={500}
-            placeholder="Posez votre question…" disabled={Boolean(pending)} />
-          <button type="submit" disabled={!question.trim() || Boolean(pending)}><Send aria-hidden="true" /> Envoyer</button>
-        </form>
-        <div className="examples">
-          {config.examples.map((ex) => (
-            <button key={ex} className="chip" onClick={() => ask(ex)} disabled={Boolean(pending)}>{ex}</button>
-          ))}
-        </div>
-        <ErrorMessage error={error} />
-      </div>
-
-      {pending?.tab === tab && <Waiting pending={pending} />}
-      {history[tab].map((item, i) => (
-        <div key={history[tab].length - i} className="card qa">
-          <p className="question">{item.question}</p>
-          {tab === "data" ? <DataAnswer a={item.answer} /> : <KnowledgeAnswer a={item.answer} />}
-          <ResponseTime seconds={item.seconds} by={responseSource(tab, item.answer)} />
-        </div>
-      ))}
-    </section>
-  );
-}
-
-function Waiting({ pending }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  const seconds = Math.max(0, Math.round((now - pending.startedAt) / 1000));
-  return (
-    <div className="card qa">
-      <p className="question">{pending.question}</p>
-      <p className="loading">
-        <span className="spinner" aria-hidden="true" /> Réponse en cours… {seconds} s
-        <span className="muted"> (le modèle local peut prendre 30 à 40 secondes)</span>
-      </p>
-    </div>
-  );
-}
-
-// Temps de réponse mesuré dans le navigateur (de l'envoi à la réponse), et qui a rédigé la réponse.
-function responseSource(tab, a) {
-  if (tab === "data") {
-    if (!a.understood || !a.data) return null;
-    return a.phrased_by === "llm" ? "rédigée par le modèle de langage" : "calculée sans le modèle de langage";
-  }
-  return a.answer.startsWith("Le modèle de langage n'est pas disponible") ? "extraits des documents (mode de secours)" : null;
-}
-
-function ResponseTime({ seconds, by }) {
-  const value = seconds < 10 ? seconds.toFixed(1) : Math.round(seconds);
-  return (
-    <p className="response-time">
-      Réponse en {String(value).replace(".", ",")} s{by && ` · ${by}`}
+    <p className="chat-footnote">
+      Chaque question est traitée séparément. Vérifiez les chiffres importants dans le dashboard ou les alertes.
     </p>
   );
 }
 
-const COLUMN_LABELS = {
-  ppe: "EPI", validated: "Validées", pending: "En attente", rejected: "Rejetées", total: "Total",
-  persons_with_alert: "Personnes sans l'EPI", persons_analysed: "Personnes analysées",
-  non_compliance_rate: "Taux sans l'EPI", day: "Jour", name: "Zone", zone_id: "Zone", persons: "Personnes",
-  compliant: "Conformes", non_compliant: "Non conformes", uncertain: "Incertaines", compliance_rate: "Taux de conformité",
-  alerts_total: "Alertes", alerts_validated: "Validées", alerts_pending: "En attente", reject_reason: "Motif",
-  count: "Nombre", sessions: "Sessions", confirmed: "Confirmées", corrected: "Corrigées",
-  persons_validated: "Personnes (validées)", checked: "Vérifiées", false_alert_rate: "Taux de fausses alertes",
-};
-
-function cell(key, value) {
-  if (value === null || value === undefined) return "—";
-  if (key === "ppe") return PPE_LABELS[value] ?? value;
-  if (key in STATUS_LABELS && typeof value === "string") return STATUS_LABELS[value];
-  if (key.endsWith("rate") && typeof value === "number") return `${Math.round(value * 100)} %`;
-  return String(value);
-}
-
-function DataTable({ rows }) {
-  const columns = Object.keys(rows[0]).filter((c) => c !== "zone_id" || !("name" in rows[0]));
+function Welcome({ source, onPick, composer }) {
+  const examples = SOURCES[source].examples;
   return (
-    <table className="small">
-      <thead>
-        <tr>{columns.map((c) => <th key={c}>{COLUMN_LABELS[c] ?? c}</th>)}</tr>
-      </thead>
-      <tbody>
-        {rows.map((row, i) => (
-          <tr key={i}>{columns.map((c) => <td key={c}>{cell(c, row[c])}</td>)}</tr>
+    <div className="welcome">
+      <h2>Que voulez-vous savoir{"\u202f"}?</h2>
+      <p className="welcome-lead">
+        Interrogez vos résultats de conformité ou les documents de sécurité. Les chiffres sont calculés comme
+        dans le dashboard ; les règles sont citées avec le document et la page.
+      </p>
+      {composer}
+      <ul className="suggestions" aria-label="Exemples de questions">
+        {examples.map((ex) => (
+          <li key={ex}>
+            <button type="button" onClick={() => onPick(ex)}>
+              <CornerDownRight aria-hidden="true" /> {ex}
+            </button>
+          </li>
         ))}
-      </tbody>
-    </table>
+      </ul>
+    </div>
   );
 }
 
-// Données brutes de la requête, pour que le responsable HSE vérifie d'où vient le chiffre.
-function DataView({ data }) {
-  const tables = [];
-  const values = [];
-  const walk = (obj) => {
-    Object.entries(obj).forEach(([key, value]) => {
-      if (Array.isArray(value)) {
-        if (value.length && typeof value[0] === "object") tables.push([key, value]);
-      } else if (value && typeof value === "object") walk(value);
-      else if (key !== "timezone") values.push([key, value]);
-    });
+export default function AssistantPage() {
+  const { user } = useAuth();
+  const chat = useConversations(user.username, ask);
+  const { conversations, activeId, pending } = chat;
+  const active = conversations.find((c) => c.id === activeId) ?? null;
+  const mobile = useSyncExternalStore(subscribeMobile, () => mobileQuery.matches);
+
+  const [source, setSource] = useState("data");
+  const [sidebarOpen, setSidebarOpen] = useState(() => localStorage.getItem(SIDEBAR_KEY) !== "closed");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [toast, setToast] = useState(null); // { text, undo }
+  const [atBottom, setAtBottom] = useState(true);
+  const scrollRef = useRef(null);
+  const composerRef = useRef(null);
+  const [mountedAt] = useState(() => Date.now());
+
+  useEffect(() => localStorage.setItem(SIDEBAR_KEY, sidebarOpen ? "open" : "closed"), [sidebarOpen]);
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const onKey = (event) => event.key === "Escape" && setDrawerOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawerOpen]);
+
+  const scrollToBottom = useCallback((behavior = "smooth") => {
+    const el = scrollRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior });
+  }, []);
+
+  // Suit le bas du fil quand un message arrive, sauf si l'utilisateur est remonté pour relire.
+  const messageCount = active?.messages.length ?? 0;
+  const showThinking = pending && pending.conversationId === activeId;
+  useLayoutEffect(() => {
+    if (atBottom) scrollToBottom(messageCount <= 1 ? "auto" : "smooth");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messageCount, showThinking]);
+  useLayoutEffect(() => scrollToBottom("auto"), [activeId, scrollToBottom]);
+
+  const onScroll = () => {
+    const el = scrollRef.current;
+    if (el) setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80);
   };
-  walk(data);
-  return (
-    <details className="data-view">
-      <summary>Voir les données</summary>
-      {values.length > 0 && (
-        <dl className="facts">
-          {values.map(([k, v], i) => (
-            <div key={`${k}-${i}`} className="fact"><dt>{COLUMN_LABELS[k] ?? k}</dt><dd>{cell(k, v)}</dd></div>
-          ))}
-        </dl>
-      )}
-      {tables.map(([key, rows]) => <DataTable key={key} rows={rows} />)}
-    </details>
-  );
-}
 
-function DataAnswer({ a }) {
-  const f = a.filters;
-  return (
-    <>
-      <p className="answer">{a.answer}</p>
-      {a.understood && f && (
-        <p className="muted small">
-          Requête : {a.intent_label} · Période : {f.period_label}
-          {f.zone_name && ` · Zone : ${f.zone_name}`}
-          {f.ppe && ` · EPI : ${PPE_LABELS[f.ppe]}`}
-          {a.understood_by === "llm" && " · question interprétée par le modèle"}
-        </p>
-      )}
-      {a.fallback_reason && (
-        <p className="muted small">Réponse calculée sans le modèle de langage ({a.fallback_reason}).</p>
-      )}
-      {a.data && <DataView data={a.data} />}
-    </>
-  );
-}
+  const select = (id) => {
+    chat.setActiveId(id);
+    const conversation = conversations.find((c) => c.id === id);
+    if (conversation) setSource(conversation.source);
+    setAtBottom(true);
+    setDrawerOpen(false);
+  };
+  const newConversation = () => {
+    chat.setActiveId(null);
+    setAtBottom(true);
+    setDrawerOpen(false);
+    requestAnimationFrame(() => composerRef.current?.focus());
+  };
+  const remove = (id) => {
+    const removed = chat.remove(id);
+    if (removed) setToast({ text: "Conversation supprimée", undo: () => chat.restore(removed) });
+  };
+  const send = (text) => {
+    const sent = chat.send(text, source);
+    if (sent) setAtBottom(true);
+    return sent;
+  };
 
-function KnowledgeAnswer({ a }) {
+  const busy = Boolean(pending);
+  const showSidebar = mobile ? drawerOpen : sidebarOpen;
+  const composer = (
+    <Composer ref={composerRef} source={source} onSourceChange={setSource} onSend={send} busy={busy} autoFocus={!mobile} />
+  );
+  const lastIndex = (active?.messages.length ?? 0) - 1;
+  const lastUserIndex = active ? active.messages.findLastIndex((m) => m.role === "user") : -1;
+
   return (
-    <>
-      <p className="answer">{a.answer}</p>
-      {a.sources.length > 0 && (
-        <ol className="sources">
-          {a.sources.map((s, i) => (
-            <li key={i}>
-              <strong>{s.document}</strong>, page {s.page}
-              <div className="muted small">« {s.excerpt} »</div>
-            </li>
-          ))}
-        </ol>
+    <div className={`chat-app${showSidebar ? " has-sidebar" : ""}${mobile ? " is-mobile" : ""}`}>
+      {showSidebar && (
+        <>
+          {mobile && <div className="chat-scrim" onClick={() => setDrawerOpen(false)} aria-hidden="true" />}
+          <Sidebar
+            conversations={conversations}
+            activeId={activeId}
+            onSelect={select}
+            onNew={newConversation}
+            onDelete={remove}
+            onSettings={() => setSettingsOpen(true)}
+            onCollapse={() => (mobile ? setDrawerOpen(false) : setSidebarOpen(false))}
+            mobile={mobile}
+          />
+        </>
       )}
-      {!a.found && <p className="muted small">Information absente des documents indexés : aucune réponse inventée.</p>}
-    </>
+
+      <section className="chat" aria-label="Conversation">
+        <header className="chat-head">
+          {!showSidebar && (
+            <div className="chat-head-tools">
+              <IconButton label="Afficher les conversations" icon={PanelLeftOpen} tipSide="bottom"
+                onClick={() => (mobile ? setDrawerOpen(true) : setSidebarOpen(true))} />
+              <IconButton label="Nouvelle conversation" icon={SquarePen} onClick={newConversation} tipSide="bottom" />
+            </div>
+          )}
+          <h1 className="chat-title">{active?.title ?? "Nouvelle conversation"}</h1>
+        </header>
+
+        <div className="chat-scroll" ref={scrollRef} onScroll={onScroll}>
+          {active ? (
+            <div className="thread">
+              {active.messages.map((m, i) => {
+                const animate = m.at > mountedAt;
+                if (m.role === "user") {
+                  return (
+                    <UserMessage key={m.id} message={m} animate={animate} canEdit={i === lastUserIndex && !busy}
+                      onEdit={(text) => chat.editLast(active.id, text)} />
+                  );
+                }
+                if (m.role === "error") {
+                  return <ErrorRow key={m.id} message={m} isLast={i === lastIndex} busy={busy} onRetry={() => chat.regenerate(active.id)} />;
+                }
+                return (
+                  <AssistantMessage key={m.id} message={m} animate={animate} isLast={i === lastIndex} busy={busy}
+                    onRegenerate={() => chat.regenerate(active.id)} />
+                );
+              })}
+              {showThinking && <Thinking pending={pending} />}
+            </div>
+          ) : (
+            <Welcome source={source} composer={composer} onPick={(ex) => composerRef.current?.fill(ex)} />
+          )}
+        </div>
+
+        {active && (
+          <div className="chat-dock">
+            {!atBottom && (
+              <button type="button" className="to-bottom" onClick={() => { scrollToBottom(); setAtBottom(true); }}
+                aria-label="Aller au dernier message">
+                <ArrowDown aria-hidden="true" />
+              </button>
+            )}
+            {composer}
+            <Footnote />
+          </div>
+        )}
+        {!active && <div className="chat-dock is-welcome"><Footnote /></div>}
+      </section>
+
+      {settingsOpen && (
+        <SettingsDialog onClose={() => setSettingsOpen(false)} count={conversations.length} onClearAll={chat.clearAll} />
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          {toast.text}
+          {toast.undo && (
+            <button type="button" onClick={() => { toast.undo(); setToast(null); }}>Annuler</button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
