@@ -414,9 +414,12 @@ Schéma complet : **`docs/database.md`** (tables, colonnes, contraintes, statist
 - Statistiques : les alertes `rejected` sont exclues, les `pending` affichées à part ; le taux de conformité exclut les incertains, affichés séparément.
 - Aucune donnée d'identité des travailleurs. Dates en UTC (`timestamptz`). Migrations avec Alembic.
 
-**Points à valider :** transmission des objets du pipeline au métier (Manal), précision des alertes à partir des rejets (Hajar), signification de « corriger » et motifs de rejet (toutes).
+**Points validés :**
+- **Transmission du pipeline au métier** : appels Python directs à `src/business/recording.py` (ADR 020, 021). Image : `record_image_analysis` (une transaction). Vidéo et webcam : `start_session`, `record_alert` au fil de l'eau, `finish_session` ou `fail_session` ; pas de résultats image par image (le dashboard et le Data Assistant lisent les résumés et les alertes). Branché dans les routes de la vision par Manal (`tests/test_api_recording.py`).
+- **« Corriger » et motifs de rejet** : ADR 023.
+- **Précision des alertes à partir des rejets** : fausses alertes par motif et par zone dans le dashboard (ADR 026).
 
-**Livraison :** schéma le 20 déc. ; modèles SQLAlchemy et migrations ensuite (prévus fin S1, en retard).
+**Livraison :** ✅ schéma le 20 déc. ; modèles SQLAlchemy (`src/business/models.py`), 3 migrations Alembic et fonctions d'enregistrement le 23 déc. ; choix et mesures : ADR 021. Tests : `tests/test_business_db.py`, `tests/test_business_recording.py`.
 
 ---
 

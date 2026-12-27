@@ -185,7 +185,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 | Ajouter ce `TASKS.md` au dépôt | Hajar | ✅ | `main` |
 | Vérifier l'accès à Google Colab (GPU) et l'espace de stockage des poids · créer `training/` | Hajar | ✅ Colab T4 OK, poids sur Google Drive (`Safety/`) | `main` (`c9696e3`) |
 | Environnement vision (Ultralytics, OpenCV) · créer `src/vision/` | Manal | ✅ | `main` (`fe76216`) |
-| `.gitignore` (poids, datasets, vidéos, `.env`) · PostgreSQL en Docker · squelette FastAPI (`/health`) · squelette React | Firdaous | ⏳ | `feature/setup-app` |
+| `.gitignore` (poids, datasets, vidéos, `.env`) · PostgreSQL en Docker · squelette FastAPI (`/health`) · squelette React | Firdaous | ✅ `docker-compose.yml`, `/health` (vision, RAG, base), squelette React + proxy Vite | `main` (`feature/setup-app`) |
 | Chacune ajoute **ses propres dépendances** dans `requirements.txt` (une ligne de commentaire par piste) | Toutes | ✅ Hajar · Manal · Firdaous (section « application, métier et base de données ») | `main` (`c9696e3`, `fe76216`) |
 | Écrire le brouillon de son contrat dans `docs/contracts.md` (C1, C5, C7 : Hajar · C2, C4 : Manal · C3, C6 : Firdaous) | Toutes | ✅ Hajar C1, C5, C7 · Manal C2, C4 · Firdaous C3, C6 | `main` (`5f903cd`, `169fccd`) |
 
@@ -221,11 +221,11 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Statut | Branche |
 |---|---|---|
-| **Schéma PostgreSQL** (C6) dans `docs/database.md` + modèles SQLAlchemy + migrations | ⏳ | `feature/business-db` |
-| Fichiers fictifs `data/mock/results_mock.json` et `alerts_mock.json` au format C2, réponse fictive au format C5 | ⏳ | `feature/app-mocks` |
-| Comptes et rôles (**responsable HSE**, **administrateur**) + authentification | ⏳ | `feature/business-auth` |
-| CRUD des **zones** (C3) + page React d'administration des zones | ⏳ | `feature/business-zones` |
-| Mise en page React (navigation, connexion, pages vides) | ⏳ | `feature/app-layout` |
+| **Schéma PostgreSQL** (C6) dans `docs/database.md` + modèles SQLAlchemy + migrations | ✅ 6 tables, 3 migrations Alembic, historique des validations en ajout seul (ADR 021) | `main` (`feature/business-db`) |
+| Fichiers fictifs `data/mock/results_mock.json` et `alerts_mock.json` au format C2, réponse fictive au format C5 | ✅ remplacés : les tests d'enregistrement utilisent la vraie `VisionSession` de Manal (`tests/test_business_recording.py`) | — |
+| Comptes et rôles (**responsable HSE**, **administrateur**) + authentification | ✅ JWT dans un cookie httpOnly, compte relu en base, gestion des comptes par l'admin (ADR 022, `docs/auth.md`) | `main` (`feature/business-auth`) |
+| CRUD des **zones** (C3) + page React d'administration des zones | ✅ `/api/zones` + `get_zone` pour la vision ; page Zones | `main` (`feature/business-zones`), `feature/app-frontend` |
+| Mise en page React (navigation, connexion, pages vides) | ✅ connexion, menu selon le rôle, thème clair | `feature/app-frontend` |
 
 ### 🤝 Ensemble
 
@@ -267,12 +267,12 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Statut | Branche |
 |---|---|---|
-| Sessions d'inspection (création, fin, type d'entrée) | ⏳ | `feature/business-sessions` |
-| Enregistrement des alertes et résultats C2 en base (sur les fichiers fictifs) | ⏳ | `feature/business-alerts` |
-| **Validation** : confirmer / rejeter / corriger + commentaire, historique daté | ⏳ | `feature/business-validation` |
-| Endpoints de **statistiques** (personnes, conformes, non conformes, taux, EPI les plus manquants) | ⏳ | `feature/business-stats` |
-| Pages React **Analyse** (zone, upload, résultats) et **Alertes** (liste, image, filtres, validation) | ⏳ | `feature/app-alerts` |
-| **Data Assistant** : liste fermée de requêtes prédéfinies en lecture seule | ⏳ | `feature/data-assistant` |
+| Sessions d'inspection (création, fin, type d'entrée) | ✅ `recording.start_session` / `finish_session` / `fail_session`, copie des règles de zone | `main` (`feature/business-zones`) |
+| Enregistrement des alertes et résultats C2 en base (sur les fichiers fictifs) | ✅ `src/business/recording.py`, testé avec la vraie `VisionSession` (image en une transaction, ≈ 17 ms) | `main` (`feature/business-zones`) |
+| **Validation** : confirmer / rejeter / corriger + commentaire, historique daté | ✅ motifs de rejet, EPI corrigé, historique en ajout seul, images protégées et conservées 1 an (ADR 023, 025) | `main` (`feature/business-zones`) |
+| Endpoints de **statistiques** (personnes, conformes, non conformes, taux, EPI les plus manquants) | ✅ `GET /api/stats` : 7 indicateurs, taux par EPI, journées au fuseau local (ADR 026) | `main` (`feature/business-stats`) |
+| Pages React **Analyse** (zone, upload, résultats) et **Alertes** (liste, image, filtres, validation) | ✅ image avec boîtes par personne, vidéo avec avancement ; alertes avec miniature, détail et décision | `feature/app-frontend` |
+| **Data Assistant** : liste fermée de requêtes prédéfinies en lecture seule | ✅ 10 requêtes, mêmes chiffres que le dashboard | `main` (`feature/data-assistant`) |
 
 ### 🤝 Ensemble
 
@@ -307,10 +307,10 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Statut | Branche |
 |---|---|---|
-| Page **Dashboard** avec filtres date / zone / type d'EPI et historique des alertes | ⏳ | `feature/app-dashboard` |
-| **Data Assistant** avec le LLM : choix de la requête, réponse fondée sur le résultat, « pas de données » si rien ne correspond | ⏳ | `feature/data-assistant` |
-| Page **Assistant** (onglets Data Assistant / Safety Knowledge avec sources affichées) | ⏳ | `feature/app-assistant` |
-| Jeu de ≥ 10 questions test du Data Assistant (dont hors périmètre) | ⏳ | `feature/data-assistant` |
+| Page **Dashboard** avec filtres date / zone / type d'EPI et historique des alertes | ✅ anneau de conformité, 3 graphiques, zones, fausses alertes ; historique dans la page Alertes | `feature/app-frontend` |
+| **Data Assistant** avec le LLM : choix de la requête, réponse fondée sur le résultat, « pas de données » si rien ne correspond | ✅ règles d'abord, LLM en secours sur la liste fermée, phrase du LLM refusée si un nombre n'est pas dans les données (ADR 024) | `main` (`feature/data-assistant`) |
+| Page **Assistant** (onglets Data Assistant / Safety Knowledge avec sources affichées) | ✅ deux onglets, indicateur de chargement, requête et données affichées | `feature/app-frontend` |
+| Jeu de ≥ 10 questions test du Data Assistant (dont hors périmètre) | ✅ 21 questions FR/EN + hors périmètre, 48 tests (`tests/test_business_data_assistant.py`) | `main` (`feature/data-assistant`) |
 
 **Livrable :** chiffres d'évaluation documentés · webcam en direct · dashboard et deux assistants fonctionnels.
 
@@ -324,7 +324,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 |---|---|---|---|
 | Fiche de résultats du modèle final | Hajar | ✅ `docs/model_card.md` | `main` |
 | Remplacer `zones_dev.yaml` par l'API zones et brancher le modèle final | Manal | ✅ zone lue dans PostgreSQL à chaque analyse (image, vidéo, webcam) : une modification de l'administrateur compte sans redémarrer · zone inactive refusée · `ppe_best.pt` (C1 final) déjà branché · `tests/test_api_zones_integration.py` · vérifié le 27/12 avec la vraie base PostgreSQL et les comptes : même image non conforme en chantier, conforme en entrepôt, non conforme après ajout du casque à l'entrepôt par l'admin (sans redémarrage), zone inconnue → 404 | `feature/integration-vision` |
-| Remplacer les fichiers fictifs par les vrais résultats C2 et la vraie réponse C5 | Firdaous | ⏳ | `feature/integration-app` |
+| Remplacer les fichiers fictifs par les vrais résultats C2 et la vraie réponse C5 | Firdaous | ✅ pages branchées sur les vraies routes (C2, C5) ; analyses enregistrées en base par les routes de la vision (ligne suivante, Manal) | `main` (`feature/app-frontend`) |
 | Enregistrer en base les analyses (appels à `src.business.recording` depuis les routes vision) | Manal | ✅ image, vidéo et webcam, avec le compte connecté (`created_by`) · choix validés avec Firdaous : vidéo et webcam = session + alertes + résumé, sans résultats image par image ; base en panne : l'analyse continue, alertes renvoyées à la fin · vérifié le 27/12 avec la vraie base : alertes `pending` visibles dans `/api/alerts` avec leur image · `tests/test_api_recording.py` | `feature/vision-recording` |
 | Vérifier que **deux zones** aux règles différentes changent bien les résultats | Manal + Firdaous | ✅ 27/12 avec la vraie base et l'API zones (détail ligne ci-dessus) · à revoir dans l'application une fois le frontend fusionné | — |
 | Dérouler le parcours de démo de bout en bout et noter les bugs | Ensemble | ⏳ | — |
@@ -341,12 +341,12 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 |---|---|---|
 | Tests pytest : format C1, RAG (extraction, citations, abstention) · script reproductible dataset → évaluation | Hajar | ✅ 40 tests (`76f95aa`, `ec74254`) · script reproductible `training/reproduce.py` (`ec74254`) |
 | Tests pytest : association, conformité, persistance, règle des images fixes · test de robustesse webcam | Manal | ✅ 89 tests vision et API sans modèle ni webcam (`tests/test_vision_*.py`, `test_api_analysis.py`, `test_api_live.py`, `test_api_zones_integration.py`, `test_api_recording.py`) · ✅ test de robustesse webcam (27/12, `tools/robustness_webcam.py`) : 9 conditions (lumière faible, contre-jour, loin, très près, mouvements, occultation, casquette, deux personnes), jamais « conforme » à tort, alerte en 2 à 3 s (`docs/vision.md` § 4 septies) |
-| Tests pytest : API métier (zones, alertes, validation, statistiques) · README d'installation et de lancement | Firdaous | ⏳ |
-| **ADR** (`docs/adr/`) : chaque décision importante, avec ses options et ses chiffres — numéros 001–009 Hajar · 010–019 Manal · 020–029 Firdaous | Chacune | 🔄 Hajar ✅ 001–009 · Manal ✅ 010–019 · Firdaous ✅ 020, 022–026 |
+| Tests pytest : API métier (zones, alertes, validation, statistiques) · README d'installation et de lancement | Firdaous | ✅ 230 tests métier et API sur PostgreSQL · `README.md` |
+| **ADR** (`docs/adr/`) : chaque décision importante, avec ses options et ses chiffres — numéros 001–009 Hajar · 010–019 Manal · 020–029 Firdaous | Chacune | ✅ Hajar 001–009 · Manal 010–019 · Firdaous 020–026 |
 | **Documentation de l'API** (`/docs` de FastAPI) : chaque route, ses entrées, ses réponses et ses codes d'erreur | Chacune pour ses routes | ✅ Hajar ✅ `/api/assistant/knowledge` · Manal ✅ `/api/analysis/*` (schémas C2, exemples, erreurs 404/415/422) et `/api/live/ws` (protocole C4 affiché dans `/docs`) · Firdaous ✅ auth, zones, alertes, statistiques, Data Assistant |
 | **Fiche du modèle** : usage prévu, données, mesures face à la baseline, seuil, limites | Hajar | ✅ `docs/model_card.md` |
-| **README** : installer, générer les données, entraîner, lancer, tester, dans cet ordre, **vérifié sur une machine propre** | Firdaous (sections de chacune) | 🔄 sections Hajar prêtes (`docs/sections_hajar.md`, partie A) · sections Manal prêtes (`docs/sections_manal.md`, partie A) · README à créer · test sur une machine propre à faire ensemble |
-| **Rapport final** : architecture, résultats face aux critères, limites, coût (calcul, appels au LLM), risques | Ensemble | 🔄 Hajar ✅ résultats face aux critères, coût et risques (`docs/sections_hajar.md`, parties B, C et D ; détails dans `docs/compliance_eval.md`) · Manal ✅ architecture du pipeline vision, résultats face aux critères, coût, risques et limites, sections README (`docs/sections_manal.md`) · Firdaous ⏳ · assemblage le 25 |
+| **README** : installer, générer les données, entraîner, lancer, tester, dans cet ordre, **vérifié sur une machine propre** | Firdaous (sections de chacune) | 🔄 `README.md` écrit (sections de Hajar intégrées) · test sur une machine propre à faire ensemble |
+| **Rapport final** : architecture, résultats face aux critères, limites, coût (calcul, appels au LLM), risques | Ensemble | 🔄 Hajar ✅ résultats face aux critères, coût et risques (`docs/sections_hajar.md`, parties B, C et D ; détails dans `docs/compliance_eval.md`) · Manal ✅ architecture du pipeline vision, résultats face aux critères, coût, risques et limites, sections README (`docs/sections_manal.md`) · Firdaous ✅ architecture de l'application, résultats face aux critères, coût, risques et limites (`docs/sections_firdaous.md`) · assemblage le 25 |
 | Slides de sa partie | Chacune | ⏳ |
 | Scénario de démo + plan B (vidéo enregistrée si la webcam échoue) + répétition | Ensemble | ⏳ |
 
