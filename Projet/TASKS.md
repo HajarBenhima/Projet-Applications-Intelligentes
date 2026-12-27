@@ -299,7 +299,7 @@ Le jour de la démo, l'utilisateur doit pouvoir : choisir une zone → analyser 
 
 | Tâche | Statut | Branche |
 |---|---|---|
-| Composant React **vue webcam en direct** (indicateur visible d'analyse, Person 1, Person 2…) | ⏳ | `feature/live-view` |
+| Composant React **vue webcam en direct** (indicateur visible d'analyse, Person 1, Person 2…) | ✅ `web/src/components/live/LiveView.jsx` : choix de la zone, webcam ouverte après un clic, bandeau « Analyse en cours » (img/s, temps de réponse), boîtes Person n colorées par état, boîtes EPI, alertes en direct, résumé à l'arrêt, erreurs en français · essayé à la webcam le 27/12 · reste à l'afficher dans l'onglet webcam de `AnalysisPage.jsx` (Firdaous) | `feature/live-view` |
 | Mesures : **FPS**, latence des alertes (< 3 s), fausses alertes/heure, session stable de 5 min | ✅ `tools/live_perf.py` (client WebSocket C4) · session webcam de 5 min ✅ : 14,5 img/s, 1re alerte en 2,2 s, 0 erreur (`docs/vision.md` § 4 septies) · corrigés : boîtes « morceau de personne », remise d'un EPI en 10 s · fausses alertes ✅ `tools/false_alerts.py` : 6 sur 135 s de vidéos de personnes équipées (10 vidéos Pexels), causes vérifiées : casque noir de dos (modèle), tête hors de l'image et ouvrier penché (règles) · marge du bord haut corrigée : 4 sur 135 s, SH17 inchangé | `feature/live-perf` |
 | Stabilité du tracking : changements d'identifiant sur les vidéos de test (IDF1/HOTA si annoté) | ✅ pistes non annotées, donc IDF1/HOTA non applicables · mesure directe (session webcam de 5 min) : même identifiant pendant 180 s malgré trois sorties courtes, nouveau numéro seulement après 18 s d'absence · cause des changements trouvée et corrigée (boîtes « morceau de personne », ADR 017) | `feature/live-perf` |
 
