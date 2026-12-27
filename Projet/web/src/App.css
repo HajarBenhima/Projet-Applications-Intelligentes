@@ -399,31 +399,6 @@ progress { width: 100%; height: 10px; accent-color: var(--orange); border-radius
 .data-view summary { cursor: pointer; color: var(--orange-dark); font-weight: 600; font-size: 0.9rem; margin-top: 0.5rem; }
 .data-view table { margin-top: 0.6rem; }
 
-/* ---------- Connexion ---------- */
-.login-page { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); background: var(--bg); }
-.login-visual {
-  display: flex; flex-direction: column; justify-content: center; gap: 1.6rem; padding: 3rem 4rem; color: #fff; position: relative; overflow: hidden;
-  background: radial-gradient(110% 90% at 100% 0%, #2c3f8f 0%, transparent 60%), linear-gradient(150deg, var(--navy-1), var(--navy-2));
-}
-.login-visual::after {
-  content: ""; position: absolute; width: 520px; height: 520px; right: -200px; bottom: -220px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 122, 26, 0.32), transparent 65%); pointer-events: none;
-}
-.login-visual > * { position: relative; z-index: 1; }
-.login-visual .logo { color: #fff; padding: 0; }
-.login-visual h1 { font-size: 2.3rem; line-height: 1.15; margin: 0; max-width: 16ch; }
-.login-illustration { width: 210px; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.35)); }
-.features { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1rem; max-width: 440px; }
-.features li { display: flex; gap: 0.9rem; align-items: flex-start; }
-.features .pill { background: rgba(255, 255, 255, 0.1); color: var(--orange-2); }
-.features strong { color: #fff; }
-.features p { margin: 0.1rem 0 0; color: #c9d0ee; font-size: 0.92rem; }
-.login-form-side { display: grid; place-items: center; padding: 2rem; }
-.login-card { width: min(400px, 100%); display: flex; flex-direction: column; gap: 1.05rem; background: var(--card); padding: 34px; border-radius: var(--r-lg); box-shadow: var(--shadow); }
-.login-card h2 { font-size: 1.65rem; font-weight: 800; margin: 0; }
-.login-card p { margin: 0 0 0.4rem; }
-.login-card button { margin-top: 0.3rem; padding: 0.75rem; }
-
 /* ---------- Adaptation aux écrans ---------- */
 @media (max-width: 1100px) {
   .dash-grid { grid-template-columns: minmax(0, 1fr); }
@@ -467,11 +442,6 @@ progress { width: 100%; height: 10px; accent-color: var(--orange); border-radius
   .gauge-val b { font-size: 1.6rem; }
   .gauge-val span { font-size: 0.72rem; }
   .hero-actions > * { flex: 1; justify-content: center; }
-  .login-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .login-visual { padding: 1.75rem 1.5rem 2rem; gap: 1rem; }
-  .login-visual h1 { font-size: 1.6rem; }
-  .login-illustration, .features { display: none; }
-  .login-form-side { padding: 1.25rem 1rem 2rem; place-items: start center; margin-top: -1rem; }
   .card { padding: 18px; }
   .file-pick { min-width: 0; max-width: none; }
   .form-row > label, .form-row > .field { flex: 1 1 100%; }
@@ -511,7 +481,6 @@ progress { width: 100%; height: 10px; accent-color: var(--orange); border-radius
 .recharts-cartesian-grid line { stroke: var(--line); }
 .recharts-cartesian-axis-tick text { fill: var(--muted); }
 :root[data-theme="dark"] .hero { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
-:root[data-theme="dark"] .login-form-side { background: var(--bg); }
 :root[data-theme="dark"] button:not([class]):disabled, :root[data-theme="dark"] button[type="submit"]:not([class]):disabled { background: var(--disabled-bg); color: var(--disabled-ink); }
 .mini-ring .mini-track { stroke: var(--track); }
 

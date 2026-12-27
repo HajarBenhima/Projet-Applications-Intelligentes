@@ -1,37 +1,20 @@
-import { BellRing, LayoutDashboard, ScanLine } from "lucide-react";
+import { Check, Eye, EyeOff, UserRound } from "lucide-react";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/context";
 import Logo from "../components/Logo";
+import WorkerIllustration from "../components/WorkerIllustration";
 import { ErrorMessage } from "../components/ui";
 import { MENUS } from "../lib/menus";
+import "./login.css";
 
-const FEATURES = [
-  [ScanLine, "Détection du casque et du gilet", "Image, vidéo ou webcam, selon les règles de chaque zone"],
-  [BellRing, "Alertes vérifiées par le responsable HSE", "Image justificative, confirmation, rejet ou correction"],
-  [LayoutDashboard, "Dashboard et assistant", "Taux de conformité, EPI manquants, questions en langage naturel"],
-];
-
-// Casque de chantier dessiné (aucune photo : pas de droits d'image).
-function HelmetIllustration() {
-  return (
-    <svg className="login-illustration" viewBox="0 0 240 160" aria-hidden="true">
-      <ellipse cx="120" cy="140" rx="92" ry="10" fill="#f6d9c4" />
-      <path d="M38 118c0-46 36-82 82-82s82 36 82 82z" fill="#f26b1d" />
-      <path d="M104 38h32v80h-32z" fill="#e05a10" />
-      <path d="M58 118c4-30 22-54 46-64" stroke="#ff9a5c" strokeWidth="6" fill="none" strokeLinecap="round" />
-      <rect x="22" y="112" width="196" height="16" rx="8" fill="#d9540c" />
-      <rect x="96" y="70" width="48" height="16" rx="4" fill="#fff" opacity="0.9" />
-      <path d="M104 78l8 6 16-12" stroke="#16a34a" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
+// Connexion (docs/auth.md). Pas d'inscription : les comptes sont créés par l'administrateur.
 export default function LoginPage() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
 
@@ -53,37 +36,53 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="login-page">
-      <section className="login-visual">
-        <Logo size="lg" />
-        <h1>Surveillance intelligente du port des EPI</h1>
-        <HelmetIllustration />
-        <ul className="features">
-          {FEATURES.map(([Icon, title, text]) => (
-            <li key={title}>
-              <span className="pill pill-orange"><Icon aria-hidden="true" /></span>
-              <div><strong>{title}</strong><p>{text}</p></div>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="login-form-side">
-        <form className="login-card" onSubmit={submit}>
-          <h2>Connexion</h2>
-          <p className="muted">Accès réservé aux responsables HSE et aux administrateurs.</p>
-          <label>
-            Identifiant
-            <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required autoFocus />
+    <main className="auth">
+      <div className="auth-card">
+        <form className="auth-form" onSubmit={submit}>
+          <div className="auth-logo-mobile"><Logo /></div>
+          <h1>Bon retour</h1>
+          <p className="auth-lead">Suivez le port des EPI sur vos zones.</p>
+
+          <label className="auth-field">
+            <span className="auth-label">Identifiant</span>
+            <span className="auth-input">
+              <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username"
+                placeholder="ex. hse.dupont" required autoFocus />
+              <UserRound aria-hidden="true" />
+            </span>
           </label>
-          <label>
-            Mot de passe
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password" required />
+          <label className="auth-field">
+            <span className="auth-label">Mot de passe</span>
+            <span className="auth-input">
+              <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password" placeholder="Votre mot de passe" required />
+              <button type="button" className="auth-eye" onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} aria-pressed={showPassword}>
+                {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+              </button>
+            </span>
           </label>
+
           <ErrorMessage error={error} />
-          <button type="submit" disabled={sending}>{sending ? "Connexion…" : "Se connecter"}</button>
+          <button type="submit" className="auth-submit" disabled={sending || !username.trim() || !password}>
+            {sending ? <><span className="spinner" aria-hidden="true" /> Connexion…</> : "Se connecter"}
+          </button>
+          <p className="auth-foot">Pas de compte ? <strong>L'administrateur crée les accès.</strong></p>
         </form>
-      </section>
-    </div>
+
+        <aside className="auth-visual" aria-hidden="true">
+          <div className="auth-brand"><Logo /></div>
+          <div className="auth-scene">
+            <WorkerIllustration />
+            <span className="auth-chip auth-chip-helmet"><i><Check /></i> Casque détecté <b>0,94</b></span>
+            <span className="auth-chip auth-chip-vest"><i><Check /></i> Gilet haute visibilité</span>
+            <div className="auth-stat">
+              <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="17" /><circle cx="22" cy="22" r="17" className="v" /></svg>
+              <div><b>Conforme</b><small>Zone chantier, casque et gilet</small></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
   );
 }
