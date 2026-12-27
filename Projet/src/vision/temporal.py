@@ -6,8 +6,11 @@ PERSISTANTE, une seule fois par personne et par EPI.
   dans au moins 80 % des frames analysées (une détection qui clignote ne l'empêche pas).
   Les frames « incertaines » ne comptent pas comme manquantes : dans le doute, pas d'alerte.
 - Une seule fois : après une alerte, le couple (personne, EPI) n'alerte plus,
-  sauf si l'EPI est remis (présent sur la même durée), puis de nouveau retiré, et
-  au plus tôt `cooldown_s` secondes après la précédente alerte.
+  sauf si l'EPI est remis (présent dans au moins 80 % des frames pendant REARM_S
+  secondes), puis de nouveau retiré, et au plus tôt `cooldown_s` secondes après la
+  précédente alerte. REARM_S est plus long que la persistance : sur la webcam, des
+  mains posées sur la tête ont été prises pour un casque pendant 2 à 5 s, ce qui
+  produisait une nouvelle alerte pour la même infraction.
 
 Image fixe : pas de persistance possible, donc on exige une confiance plus élevée ;
 sinon la personne est affichée « incertaine », sans alerte.
@@ -26,6 +29,7 @@ from src.vision.compliance import Zone
 
 MIN_MISSING_RATIO = 0.8        # part des frames de la fenêtre où l'EPI doit manquer
 MIN_OBSERVATIONS = 3           # nombre minimal de frames dans la fenêtre
+REARM_S = 10.0                 # durée pendant laquelle l'EPI doit être vu pour être considéré comme remis
 STILL_IMAGE_CONF_MARGIN = 0.10  # image fixe : confiance de la personne ≥ seuil de zone + 0,10
 FORGET_AFTER_S = 60.0          # oubli de l'historique d'une personne absente depuis 60 s
 
@@ -43,6 +47,7 @@ class PPEHistory:
     first_seen: float
     last_seen: float
     window: deque = field(default_factory=deque)  # (instant, statut, confiance de la personne)
+    worn: deque = field(default_factory=deque)    # (instant, EPI vu ?) sur les REARM_S dernières secondes
     alerted: bool = False
     last_alert: float = -math.inf
 
@@ -70,11 +75,17 @@ class TemporalAnalyzer:
 
                 n = len(h.window)
                 missing = [c for _, s, c in h.window if s == "missing"]
-                n_ok = sum(1 for _, s, _ in h.window if s == "ok")
                 enough = n >= min_obs and time_s - h.first_seen >= z.persistence_s
 
-                if h.alerted and enough and n_ok / n >= MIN_MISSING_RATIO:
-                    h.alerted = False  # EPI remis de façon durable : une nouvelle absence pourra alerter
+                if h.alerted:
+                    h.worn.append((time_s, ppe_status(p, ppe) == "ok"))
+                    while h.worn and h.worn[0][0] < time_s - REARM_S:
+                        h.worn.popleft()
+                    # la fenêtre doit couvrir (presque) toute la durée, pas seulement quelques frames
+                    covered = len(h.worn) >= min_obs and time_s - h.worn[0][0] >= 0.9 * REARM_S
+                    if covered and sum(w for _, w in h.worn) / len(h.worn) >= MIN_MISSING_RATIO:
+                        h.alerted = False  # EPI remis de façon durable : une nouvelle absence pourra alerter
+                        h.worn.clear()
                 persistent = enough and len(missing) / n >= MIN_MISSING_RATIO
                 if persistent and not h.alerted and time_s - h.last_alert >= z.cooldown_s:
                     h.alerted, h.last_alert = True, time_s
