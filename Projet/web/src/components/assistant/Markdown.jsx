@@ -4,7 +4,8 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 // Les renvois « [1] » de l'assistant documentaire deviennent des liens internes #cite-1.
-const withCitations = (text) => text.replace(/\[(\d{1,2})\](?!\()/g, "[$1](#cite-$1)");
+// L'espace avant le renvoi est retiré pour qu'il colle au mot, comme un appel de note.
+const withCitations = (text) => text.replace(/[ \u00a0]*\[(\d{1,2})\](?!\()/g, "[$1](#cite-$1)");
 
 function CodeBlock({ children }) {
   const [copied, setCopied] = useState(false);

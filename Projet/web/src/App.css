@@ -394,7 +394,6 @@ progress { width: 100%; height: 10px; accent-color: var(--orange); border-radius
 .sources { padding-left: 1.3rem; font-size: 0.92rem; }
 .sources li { margin-bottom: 0.45rem; }
 .sources li::marker { color: var(--orange); font-weight: 700; }
-.data-view summary { cursor: pointer; color: var(--orange-dark); font-weight: 600; font-size: 0.9rem; margin-top: 0.5rem; }
 .data-view table { margin-top: 0.6rem; }
 
 /* ---------- Adaptation aux écrans ---------- */

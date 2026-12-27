@@ -65,6 +65,7 @@ export default function AssistantPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toast, setToast] = useState(null); // { text, undo }
   const [atBottom, setAtBottom] = useState(true);
+  const [scrolled, setScrolled] = useState(false);
   const scrollRef = useRef(null);
   const composerRef = useRef(null);
   const [mountedAt] = useState(() => Date.now());
@@ -98,7 +99,9 @@ export default function AssistantPage() {
 
   const onScroll = () => {
     const el = scrollRef.current;
-    if (el) setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80);
+    if (!el) return;
+    setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80);
+    setScrolled(el.scrollTop > 2);
   };
 
   const select = (id) => {
@@ -151,7 +154,7 @@ export default function AssistantPage() {
       )}
 
       <section className="chat" aria-label="Conversation">
-        <header className="chat-head">
+        <header className={scrolled && active ? "chat-head is-scrolled" : "chat-head"}>
           {!showSidebar && (
             <div className="chat-head-tools">
               <IconButton label="Afficher les conversations" icon={PanelLeftOpen} tipSide="bottom"
@@ -159,7 +162,7 @@ export default function AssistantPage() {
               <IconButton label="Nouvelle conversation" icon={SquarePen} onClick={newConversation} tipSide="bottom" />
             </div>
           )}
-          <h1 className="chat-title">{active?.title ?? "Nouvelle conversation"}</h1>
+          <h1 className={active ? "chat-title" : "chat-title is-hidden"}>{active?.title ?? "Nouvelle conversation"}</h1>
         </header>
 
         <div className="chat-scroll" ref={scrollRef} onScroll={onScroll}>

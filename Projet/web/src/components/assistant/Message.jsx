@@ -1,5 +1,5 @@
-import { Check, Copy, HardHat, Pencil, RefreshCw, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, ChevronRight, Copy, FileText, Pencil, RefreshCw, Table2, TriangleAlert } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { PPE_LABELS } from "../../lib/labels";
 import { IconButton } from "../ui";
 import DataView from "./DataView";
@@ -17,10 +17,6 @@ function CopyButton({ text }) {
     setTimeout(() => setCopied(false), 1600);
   };
   return <IconButton label={copied ? "Copié" : "Copier"} icon={copied ? Check : Copy} onClick={copy} className={copied ? "is-done" : ""} />;
-}
-
-function Avatar() {
-  return <span className="msg-avatar" aria-hidden="true"><HardHat /></span>;
 }
 
 export function UserMessage({ message, canEdit, onEdit, animate }) {
@@ -74,19 +70,31 @@ export function UserMessage({ message, canEdit, onEdit, animate }) {
   );
 }
 
-function Sources({ sources, highlight }) {
+// « OSHA_3151_PPE_2023.pdf » devient « OSHA 3151 PPE 2023 » : plus lisible dans une pastille.
+const docName = (document) => document.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ");
+
+// Sources repliées en pastilles ; l'extrait s'ouvre au clic (ou depuis un renvoi [n] du texte).
+function Sources({ sources, open, onToggle }) {
+  const current = open ? sources[open - 1] : null;
   return (
-    <ol className="msg-sources">
-      {sources.map((s, i) => (
-        <li key={i} id={undefined} className={highlight === i + 1 ? "is-highlight" : ""}>
-          <span className="msg-source-n">{i + 1}</span>
-          <div>
-            <strong>{s.document}</strong> <span className="muted">· page {s.page}</span>
-            <p>« {s.excerpt} »</p>
-          </div>
-        </li>
-      ))}
-    </ol>
+    <div className="msg-sources">
+      <div className="msg-source-chips" role="list" aria-label="Sources">
+        {sources.map((s, i) => (
+          <button key={i} type="button" role="listitem" className={open === i + 1 ? "source-chip is-open" : "source-chip"}
+            aria-expanded={open === i + 1} onClick={() => onToggle(open === i + 1 ? null : i + 1)}>
+            <span className="source-chip-n">{i + 1}</span>
+            <span className="source-chip-doc">{docName(s.document)}</span>
+            <span className="source-chip-page">p.{"\u00a0"}{s.page}</span>
+          </button>
+        ))}
+      </div>
+      {current && (
+        <figure className="source-excerpt" key={open}>
+          <blockquote>{current.excerpt}</blockquote>
+          <figcaption><FileText aria-hidden="true" /> {current.document}, page {current.page}</figcaption>
+        </figure>
+      )}
+    </div>
   );
 }
 
@@ -111,38 +119,39 @@ function origin(source, a) {
 }
 
 export function AssistantMessage({ message, isLast, onRegenerate, busy, animate }) {
-  const [highlight, setHighlight] = useState(null);
-  const listRef = useRef(null);
+  const [open, setOpen] = useState(null);
+  const [dataOpen, setDataOpen] = useState(false);
+  const dataId = useId();
   const { source, answer: a } = message;
-  const cite = (n) => {
-    setHighlight(n);
-    listRef.current?.querySelectorAll("li")[n - 1]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    setTimeout(() => setHighlight(null), 1800);
-  };
   const by = origin(source, a);
+  const details = [SOURCES[source].label, `${seconds(message.seconds)} s`, by].filter(Boolean).join(" · ");
 
   return (
-    <div className={`msg msg-assistant${animate ? " is-new" : ""}`}>
-      <Avatar />
-      <div className="msg-body">
-        <div className="msg-from">{SOURCES[source].label}</div>
-        <Markdown text={a.answer} sources={source === "knowledge" ? a.sources : []} onCite={cite} />
-        {source === "data" && <DataMeta a={a} />}
-        {source === "data" && a.fallback_reason && (
-          <p className="msg-note">Réponse calculée sans le modèle de langage ({a.fallback_reason}).</p>
-        )}
-        {source === "data" && a.data && <DataView data={a.data} />}
-        {source === "knowledge" && a.sources.length > 0 && <div ref={listRef}><Sources sources={a.sources} highlight={highlight} /></div>}
-        {source === "knowledge" && !a.found && (
-          <p className="msg-note">Information absente des documents indexés : aucune réponse inventée.</p>
-        )}
-        <div className="msg-actions">
-          <CopyButton text={answerAsText(source, a)} />
-          {isLast && <IconButton label="Régénérer" icon={RefreshCw} onClick={onRegenerate} disabled={busy} />}
-          <span className="msg-time">
-            {time(message.at)} · {seconds(message.seconds)} s{by && ` · ${by}`}
-          </span>
+    <div className={`msg msg-assistant${isLast ? " is-last" : ""}${animate ? " is-new" : ""}`}>
+      <Markdown text={a.answer} sources={source === "knowledge" ? a.sources : []} onCite={setOpen} />
+      {source === "data" && a.fallback_reason && (
+        <p className="msg-note">Réponse calculée sans le modèle de langage ({a.fallback_reason}).</p>
+      )}
+      {source === "knowledge" && !a.found && (
+        <p className="msg-note">Information absente des documents indexés : aucune réponse inventée.</p>
+      )}
+      {source === "data" && (a.data || a.understood) && (
+        <div className="msg-extras">
+          <DataMeta a={a} />
+          {a.data && (
+            <button type="button" className={dataOpen ? "data-toggle is-open" : "data-toggle"} aria-expanded={dataOpen}
+              aria-controls={dataId} onClick={() => setDataOpen((v) => !v)}>
+              <Table2 aria-hidden="true" /> Données utilisées <ChevronRight aria-hidden="true" className="chev" />
+            </button>
+          )}
         </div>
+      )}
+      {source === "data" && a.data && dataOpen && <DataView data={a.data} id={dataId} />}
+      {source === "knowledge" && a.sources.length > 0 && <Sources sources={a.sources} open={open} onToggle={setOpen} />}
+      <div className="msg-actions">
+        <CopyButton text={answerAsText(source, a)} />
+        {isLast && <IconButton label="Régénérer" icon={RefreshCw} onClick={onRegenerate} disabled={busy} />}
+        <span className="msg-time" title={new Date(message.at).toLocaleString("fr-FR")}>{time(message.at)} · {details}</span>
       </div>
     </div>
   );
@@ -151,16 +160,15 @@ export function AssistantMessage({ message, isLast, onRegenerate, busy, animate 
 export function ErrorRow({ message, isLast, onRetry, busy }) {
   return (
     <div className="msg msg-assistant is-error">
-      <span className="msg-avatar is-error" aria-hidden="true"><TriangleAlert /></span>
-      <div className="msg-body">
-        <div className="msg-from">{SOURCES[message.source].label}</div>
-        <p className="msg-error-text">La réponse n'a pas pu être obtenue : {message.text}</p>
-        {isLast && (
-          <button type="button" className="button-ghost msg-retry" onClick={onRetry} disabled={busy}>
-            <RefreshCw aria-hidden="true" /> Réessayer
-          </button>
-        )}
+      <div className="msg-error">
+        <TriangleAlert aria-hidden="true" />
+        <p>La réponse n'a pas pu être obtenue : {message.text}</p>
       </div>
+      {isLast && (
+        <button type="button" className="button-ghost msg-retry" onClick={onRetry} disabled={busy}>
+          <RefreshCw aria-hidden="true" /> Réessayer
+        </button>
+      )}
     </div>
   );
 }
@@ -174,16 +182,12 @@ export function Thinking({ pending }) {
   }, []);
   const elapsed = Math.max(0, Math.round((now - pending.startedAt) / 1000));
   return (
-    <div className="msg msg-assistant is-new" aria-live="polite">
-      <Avatar />
-      <div className="msg-body">
-        <div className="msg-from">{SOURCES[pending.source].label}</div>
-        <div className="thinking">
-          <span className="thinking-dots" aria-hidden="true"><i /><i /><i /></span>
-          {SOURCES[pending.source].thinking}… <span className="muted">{elapsed} s</span>
-        </div>
-        {elapsed >= 6 && <p className="msg-note">Le modèle local tourne sur ce poste : une réponse prend souvent 30 à 40 secondes.</p>}
+    <div className="msg msg-assistant is-thinking is-new" aria-live="polite">
+      <div className="thinking">
+        <span className="thinking-dots" aria-hidden="true"><i /><i /><i /></span>
+        <span>{SOURCES[pending.source].thinking}…</span> <span className="thinking-time">{elapsed} s</span>
       </div>
+      {elapsed >= 6 && <p className="msg-note">Le modèle local tourne sur ce poste : une réponse prend souvent 30 à 40 secondes.</p>}
     </div>
   );
 }

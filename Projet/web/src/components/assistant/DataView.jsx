@@ -35,7 +35,7 @@ function DataTable({ rows }) {
 }
 
 // Données brutes de la requête, pour que le responsable HSE vérifie d'où vient le chiffre.
-export default function DataView({ data }) {
+export default function DataView({ data, id }) {
   const tables = [];
   const values = [];
   const walk = (obj) => {
@@ -48,8 +48,7 @@ export default function DataView({ data }) {
   };
   walk(data);
   return (
-    <details className="data-view">
-      <summary>Voir les données utilisées</summary>
+    <div className="data-view" id={id}>
       {values.length > 0 && (
         <dl className="facts">
           {values.map(([k, v], i) => (
@@ -58,7 +57,7 @@ export default function DataView({ data }) {
         </dl>
       )}
       {tables.map(([key, rows]) => <DataTable key={key} rows={rows} />)}
-    </details>
+    </div>
   );
 }
 
