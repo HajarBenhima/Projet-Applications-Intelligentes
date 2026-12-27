@@ -34,6 +34,7 @@ Modèle : `000-modele.md`.
 | [018](018-remise-epi-10s.md) | Un EPI n'est considéré comme remis qu'après 10 s | Manal | 27/12/2026 |
 | [019](019-websocket-une-image-a-la-fois.md) | Webcam par WebSocket, une image à la fois | Manal | 08/12/2026 |
 | [020](020-backend-unique-appels-directs.md) | Backend FastAPI unique, appels Python directs entre vision et métier | Firdaous | 23/12/2026 |
+| [021](021-base-postgresql-schema-c6.md) | PostgreSQL 16 dans Docker, schéma C6, copie des règles de zone dans chaque session | Firdaous | 27/12/2026 |
 | [022](022-auth-cookie-httponly.md) | Authentification : JWT dans un cookie httpOnly, compte relu en base | Firdaous | 23/12/2026 |
 | [023](023-validation-des-alertes.md) | Validation des alertes : confirmer, rejeter avec motif, corriger l'EPI ; historique en ajout seul | Firdaous | 24/12/2026 |
 | [024](024-data-assistant-regles-et-llm.md) | Data Assistant : règles d'abord, LLM en secours sur une liste fermée, phrase contrôlée | Firdaous | 25/12/2026 |
