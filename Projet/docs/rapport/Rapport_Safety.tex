@@ -75,12 +75,7 @@
 \setcounter{tocdepth}{2}
 
 % ---------- Sommaire et listes ----------
-\usepackage{tocloft}
-\renewcommand{\cfttoctitlefont}{\color{marine}\bfseries\LARGE}
-\renewcommand{\cftloftitlefont}{\color{marine}\bfseries\LARGE}
-\renewcommand{\cftlottitlefont}{\color{marine}\bfseries\LARGE}
-\setlength{\cftbeforetoctitleskip}{0pt}
-\renewcommand{\cftaftertoctitle}{\par\vspace{2pt}{\color{marine}\titlerule[0.8pt]}\vspace{4pt}}
+\usepackage[titles]{tocloft}
 \renewcommand{\cftchappresnum}{Chapitre~}
 \setlength{\cftchapnumwidth}{6.2em}
 \setlength{\cftbeforechapskip}{6pt}
@@ -104,9 +99,9 @@
 
 % ---------- Raccourcis ----------
 \DeclareRobustCommand{\code}[1]{\texttt{#1}}
-\newcommand{\tenu}{\textcolor{vert}{\textbf{Atteint}}}
-\newcommand{\nontenu}{\textcolor{rouge}{\textbf{Non atteint}}}
-\newcommand{\partiel}{\textcolor{orange}{\textbf{Partiel}}}
+\newcommand{\tenu}{Atteint}
+\newcommand{\nontenu}{Non atteint}
+\newcommand{\partiel}{Partiel}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 % Chapitre sans numéro, avec son en-tête et sa ligne dans le sommaire
@@ -164,7 +159,10 @@ Pr. \textbf{AGRAMELAL} Fouad
 \input{chapitres/00_liminaires}
 
 \clearpage
+\begingroup
+\titlespacing*{name=\chapter,numberless}{0pt}{-45pt}{6pt}
 \tableofcontents
+\endgroup
 \thispagestyle{plain}
 
 % ================= Corps du rapport =================
