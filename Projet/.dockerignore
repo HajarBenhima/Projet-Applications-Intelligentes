@@ -1,0 +1,24 @@
+# Rien de lourd ni de secret dans le contexte de construction de l'API
+.env
+.env.*
+!.env.example
+.venv/
+.venv-mlops/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+.git/
+.dvc/cache/
+data/
+runs/
+mlruns/
+mlflow.db
+models/*
+!models/ppe_best.pt
+web/
+notebooks/
+docs/
+evaluation/results/predictions_*.json
+*.zip
+*.mp4
+*.log

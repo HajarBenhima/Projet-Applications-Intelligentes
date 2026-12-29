@@ -1,8 +1,9 @@
-# Base PostgreSQL de Safety (contrat C6).
-# Lancement depuis Projet/ :  docker compose up -d
-# Arrêt :                     docker compose down        (les données sont conservées)
-# Remise à zéro :             docker compose down -v     (supprime toutes les données)
-# Les valeurs viennent du fichier .env (copier .env.example).
+# Base PostgreSQL de Safety (contrat C6) et, avec le profil « app », l'application complète.
+# Base seule, depuis Projet/ :  docker compose up -d
+# Application complète :        docker compose --profile app up -d --build   → http://localhost:8080
+# Arrêt :                       docker compose --profile app down   (les données sont conservées)
+# Remise à zéro :               docker compose down -v     (supprime toutes les données)
+# Les valeurs viennent du fichier .env (copier .env.example). Détails : docs/mlops.md.
 
 services:
   postgres:
@@ -23,5 +24,44 @@ services:
       timeout: 3s
       retries: 10
 
+  # API FastAPI : vision, règles métier, assistants (Dockerfile à la racine de Projet/)
+  api:
+    profiles: ["app"]
+    build: .
+    image: safety-api
+    container_name: safety-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Dans le réseau Docker, la base s'appelle « postgres » (et non 127.0.0.1)
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-safety}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-safety}
+      # Ollama tourne sur la machine hôte (modèle déjà téléchargé, 3,3 Go)
+      SAFETY_OLLAMA_HOST: ${SAFETY_OLLAMA_HOST_DOCKER:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Index ChromaDB du RAG et images justificatives, partagés avec l'hôte
+      - ./data:/app/data
+      # Modèles d'embeddings et de reranking téléchargés au premier lancement
+      - safety_models_cache:/cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Interface React servie par nginx, qui transmet /api et /health à l'API
+  web:
+    profiles: ["app"]
+    build: ./web
+    image: safety-web
+    container_name: safety-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${SAFETY_WEB_PORT:-8080}:80"
+    depends_on:
+      # nginx a seulement besoin que le conteneur existe ; l'API peut encore charger ses modèles
+      api:
+        condition: service_started
+
 volumes:
   safety_pgdata:
+  safety_models_cache:
