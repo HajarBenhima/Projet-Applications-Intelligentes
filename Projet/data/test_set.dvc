@@ -1,0 +1,6 @@
+outs:
+- md5: 86cdcfc213bc117ecd6718528e35b523.dir
+  size: 49659511
+  nfiles: 141
+  hash: md5
+  path: test_set

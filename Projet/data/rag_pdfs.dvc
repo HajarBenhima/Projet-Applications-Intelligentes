@@ -1,0 +1,6 @@
+outs:
+- md5: 031433554661f69642fe8ab3ac8ce006.dir
+  size: 2196952
+  nfiles: 3
+  hash: md5
+  path: rag_pdfs

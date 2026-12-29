@@ -1,0 +1,99 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python training/prepare_dataset.py data/raw/construction-ppe 
+      data/processed/safety-ppe --copy
+    deps:
+    - path: data/raw/construction-ppe
+      hash: md5
+      md5: d0e8c0dc21f8e475539a83763f6546bc.dir
+      size: 647834864
+      nfiles: 2004
+    - path: training/prepare_dataset.py
+      hash: md5
+      md5: e5bac72aeeba408c3458e3fdbf5c07ec
+      size: 4452
+    outs:
+    - path: data/processed/safety-ppe
+      hash: md5
+      md5: dd33ef663ad8aaba04bdb2dfaf42d94c.dir
+      size: 647287880
+      nfiles: 2002
+  eval_baseline:
+    cmd: python evaluation/eval_detection.py baseline --split test
+    deps:
+    - path: data/processed/safety-ppe
+      hash: md5
+      md5: dd33ef663ad8aaba04bdb2dfaf42d94c.dir
+      size: 647287880
+      nfiles: 2002
+    - path: evaluation/eval_detection.py
+      hash: md5
+      md5: 6dfbd23d1324274985a7d2b0ae66c441
+      size: 8056
+    - path: training/baseline_predict.py
+      hash: md5
+      md5: 2244d0fab882eb80cf2de249a7ae0884
+      size: 2608
+    - path: training/c1_format.py
+      hash: md5
+      md5: 40cbc0fe10c38077b344dece7ac84d92
+      size: 1751
+    outs:
+    - path: evaluation/results/detection_baseline_test.json
+      hash: md5
+      md5: 50e76f05d843a92b027bdc89a22f9e19
+      size: 627
+  eval_v0:
+    cmd: python evaluation/eval_detection.py finetuned --weights 
+      models/ppe_best.pt --split test
+    deps:
+    - path: data/processed/safety-ppe
+      hash: md5
+      md5: dd33ef663ad8aaba04bdb2dfaf42d94c.dir
+      size: 647287880
+      nfiles: 2002
+    - path: evaluation/eval_detection.py
+      hash: md5
+      md5: 6dfbd23d1324274985a7d2b0ae66c441
+      size: 8056
+    - path: models/ppe_best.pt
+      hash: md5
+      md5: b7992538a2b5819b0a4bce5722300949
+      size: 5489434
+    - path: training/c1_format.py
+      hash: md5
+      md5: 40cbc0fe10c38077b344dece7ac84d92
+      size: 1751
+    outs:
+    - path: evaluation/results/detection_finetuned_test.json
+      hash: md5
+      md5: 22d9c08922f7b6384e99b89a9114639d
+      size: 628
+  eval_v1:
+    cmd: python evaluation/eval_detection.py finetuned --weights 
+      models/ppe_best_v1_from_v0_rf100_e40.pt --split test --out 
+      evaluation/results/detection_v1_test.json
+    deps:
+    - path: data/processed/safety-ppe
+      hash: md5
+      md5: dd33ef663ad8aaba04bdb2dfaf42d94c.dir
+      size: 647287880
+      nfiles: 2002
+    - path: evaluation/eval_detection.py
+      hash: md5
+      md5: 6dfbd23d1324274985a7d2b0ae66c441
+      size: 8056
+    - path: models/ppe_best_v1_from_v0_rf100_e40.pt
+      hash: md5
+      md5: 122bf9a02a01b40364b05d6bf1bca45d
+      size: 5481754
+    - path: training/c1_format.py
+      hash: md5
+      md5: 40cbc0fe10c38077b344dece7ac84d92
+      size: 1751
+    outs:
+    - path: evaluation/results/detection_v1_test.json
+      hash: md5
+      md5: e1626c23349e4abf127e59a1503c12de
+      size: 628

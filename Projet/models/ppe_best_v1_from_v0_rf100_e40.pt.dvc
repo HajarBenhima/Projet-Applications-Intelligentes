@@ -1,0 +1,5 @@
+outs:
+- md5: 122bf9a02a01b40364b05d6bf1bca45d
+  size: 5481754
+  hash: md5
+  path: ppe_best_v1_from_v0_rf100_e40.pt

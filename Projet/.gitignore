@@ -1,11 +1,14 @@
 # Environnement
 .venv/
+.venv-mlops/
 __pycache__/
 .pytest_cache/
 .env
 
 # Données et poids (trop lourds ou sous licence) — jamais dans Git
-data/raw/
+# Données suivies par DVC : seuls les fichiers .dvc (pointeurs) vont dans Git
+data/raw/*
+!data/raw/*.dvc
 data/processed/
 data/rag_chunks.jsonl
 runs/
@@ -33,3 +36,8 @@ web/.env.local
 # Journaux techniques générés au lancement (ex. OpenVINO sur GPU Intel)
 kernel.errors.txt
 *.log
+
+# MLflow : base de suivi et artefacts locaux (recréés par training/mlflow_log_runs.py)
+mlflow.db
+mlruns/
+mlartifacts/

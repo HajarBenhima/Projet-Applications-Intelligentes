@@ -1,0 +1,56 @@
+# Pipeline DVC de Safety : des données brutes aux métriques de détection.
+# Lancement (depuis Projet/, venv du projet activé, voir docs/mlops.md) :
+#   dvc repro          # ne relance que les étapes dont une dépendance a changé
+#   dvc metrics show   # mAP de la baseline, de v0 et de v1 sur le test
+#   dvc dag            # graphe des étapes
+# Les métriques restent dans Git (cache: false) ; les données et les poids lourds vont
+# dans le stockage DVC (dvc push / dvc pull).
+
+stages:
+  prepare:
+    desc: Construction-PPE → 3 classes, split 680 / 120 / 200 (seed 42), doublons MD5 retirés
+    cmd: python training/prepare_dataset.py data/raw/construction-ppe data/processed/safety-ppe --copy
+    deps:
+      - training/prepare_dataset.py
+      - data/raw/construction-ppe
+    outs:
+      - data/processed/safety-ppe
+
+  eval_baseline:
+    desc: Baseline sans fine-tuning (SafetyVision + YOLO11n COCO) sur le test, 200 images
+    cmd: python evaluation/eval_detection.py baseline --split test
+    deps:
+      - evaluation/eval_detection.py
+      - training/baseline_predict.py
+      - training/c1_format.py
+      - data/processed/safety-ppe
+    metrics:
+      - evaluation/results/detection_baseline_test.json:
+          cache: false
+
+  eval_v0:
+    desc: Modèle de l'application (v0, models/ppe_best.pt) sur le test
+    cmd: python evaluation/eval_detection.py finetuned --weights models/ppe_best.pt --split test
+    deps:
+      - evaluation/eval_detection.py
+      - training/c1_format.py
+      - data/processed/safety-ppe
+      - models/ppe_best.pt
+    metrics:
+      - evaluation/results/detection_finetuned_test.json:
+          cache: false
+
+  eval_v1:
+    desc: Essai v1 (non retenu, ADR 009) sur le même test
+    cmd: >-
+      python evaluation/eval_detection.py finetuned
+      --weights models/ppe_best_v1_from_v0_rf100_e40.pt --split test
+      --out evaluation/results/detection_v1_test.json
+    deps:
+      - evaluation/eval_detection.py
+      - training/c1_format.py
+      - data/processed/safety-ppe
+      - models/ppe_best_v1_from_v0_rf100_e40.pt
+    metrics:
+      - evaluation/results/detection_v1_test.json:
+          cache: false

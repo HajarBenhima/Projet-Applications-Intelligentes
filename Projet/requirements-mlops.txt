@@ -1,0 +1,11 @@
+# Outils MLOps de Safety, dans un environnement séparé de celui de l'application
+# (leurs dépendances changeraient protobuf et packaging dans le venv du projet).
+#   python3.12 -m venv .venv-mlops
+#   .venv-mlops/bin/pip install -r requirements-mlops.txt
+# Versions exactes : sans elles, pip met plus de 20 minutes à résoudre les dépendances.
+# Voir docs/mlops.md.
+
+mlflow==2.22.5         # suivi des runs et registre des modèles (training/mlflow_log_runs.py)
+sqlalchemy==2.0.59     # MLflow 2.x ne fonctionne pas encore avec SQLAlchemy 2.1
+dvc==3.68.0            # versionnement des données et pipeline (dvc.yaml)
+pyyaml==6.0.5
