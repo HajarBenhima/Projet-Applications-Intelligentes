@@ -1,0 +1,68 @@
+\chapter{Assistants intelligents}
+\label{chap:assistants}
+
+Safety propose deux assistants en langage naturel : un assistant documentaire, qui répond sur des documents réglementaires, et un Data Assistant, qui répond sur les résultats enregistrés. Un modèle de langage (LLM) peut produire des affirmations fausses présentées avec assurance ; dans un outil de sécurité, ce défaut est inacceptable. Ce chapitre montre comment chaque assistant a été conçu pour ne répondre qu'à partir de sources vérifiables. Dans les deux cas, le LLM ne reçoit aucune image et ne prend aucune décision de conformité.
+
+\section{Modèle de langage local}
+
+Les deux assistants partagent une même interface vers le LLM (contrat C7). Nous avons choisi un modèle exécuté en local, qwen3.5:4b \cite{qwen}, servi par Ollama \cite{ollama}. Ce modèle de 4,2 milliards de paramètres, quantifié sur 4 bits, occupe 3,3 Go (ADR 007). Une API en ligne aurait été plus rapide, mais elle aurait imposé un coût par appel et l'envoi des questions à un tiers. Le prix de ce choix est la latence, analysée au chapitre~\ref{chap:cout}.
+
+Le LLM est un paramètre des fonctions des assistants. Dans les tests, il est remplacé par un faux modèle déterministe, ce qui rend les tests rapides et indépendants du réseau ; la qualité du vrai modèle est mesurée à part.
+
+\section{Assistant documentaire}
+
+\subsection{Principe}
+
+L'assistant documentaire suit le principe de la génération augmentée par la recherche (RAG) \cite{lewis2020rag} : une étape de recherche sélectionne les passages les plus proches de la question, puis le LLM rédige une réponse à partir de ces seuls passages, en les citant. L'utilisateur peut ainsi vérifier chaque affirmation.
+
+Le corpus est formé de trois documents publics dont la licence autorise la réutilisation : la directive européenne 89/656/CEE \cite{directive89656}, le guide britannique HSE L25 \cite{hseL25} et le guide américain OSHA 3151 \cite{osha3151}. Leur texte est extrait page par page et découpé en morceaux de 800 caractères, avec un chevauchement de 150 caractères pour ne pas couper une idée en deux. Le corpus compte ainsi 343 passages, chacun associé à son document et à sa page. La chaîne de traitement est représentée sur la figure~\ref{fig:rag}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize, >={Stealth[length=2mm]}, node distance=0.45cm,
+  st/.style={draw=bleu, rounded corners=3pt, fill=fondbleu, align=center, text width=8.6cm, inner sep=4pt},
+  res/.style={draw=black!45, rounded corners=3pt, fill=fondgris, align=center, text width=3.8cm, inner sep=4pt},
+  dec/.style={draw=flux, fill=fondflux, diamond, aspect=2.6, align=center, inner sep=1pt}]
+  \node[st] (q) {Question de l'utilisateur};
+  \node[st, below=of q] (e) {Embedding multilingue\\ → 20 passages candidats (ChromaDB)};
+  \node[st, below=of e] (r) {Reranker cross-encoder → 4 meilleurs passages};
+  \node[dec, below=of r] (d) {score du meilleur\\ passage < 0,46 ?};
+  \node[res, right=0.8cm of d] (abs) {« Je n'ai pas trouvé… »\\ (le LLM n'est pas appelé)};
+  \node[st, below=0.55cm of d] (l) {LLM local : réponse en français, citée [1], [2]…};
+  \node[st, below=of l] (v) {Vérification des citations par le code\\ → réponse et sources (document, page, extrait)};
+  \node[res, left=0.5cm of l, text width=3.2cm] (sec) {LLM indisponible : mode extractif, passages cités};
+  \draw[->] (q) -- (e); \draw[->] (e) -- (r); \draw[->] (r) -- (d);
+  \draw[->] (d) -- node[above] {oui} (abs);
+  \draw[->] (d) -- node[right] {non} (l);
+  \draw[->] (l) -- (v);
+  \draw[->, dashed] (l) -- (sec);
+\end{tikzpicture}
+\caption{Chaîne de traitement de l'assistant documentaire}
+\label{fig:rag}
+\end{figure}
+
+\subsection{Recherche des passages}
+
+La recherche repose sur des embeddings : chaque passage et chaque question est transformé en un vecteur, de sorte que deux textes de sens proche aient des vecteurs proches. Les questions étant posées en français alors que deux documents sur trois sont en anglais, nous avons choisi un modèle multilingue, \code{paraphrase-multilingual-mpnet-base-v2} \cite{reimers2020multilingual} (ADR 004). Les vecteurs sont stockés dans ChromaDB \cite{chroma}, qui retourne les 20 passages les plus proches.
+
+Ces 20 candidats sont ensuite réordonnés par un reranker, un modèle \emph{cross-encoder} qui lit la question et le passage ensemble et leur attribue un score plus fin : \code{mmarco-mMiniLMv2-L12-H384-v1}, entraîné sur le jeu multilingue mMARCO \cite{bonifacio2021mmarco}. Sur nos questions de test, il a donné de meilleurs résultats qu'une recherche hybride combinant mots-clés et vecteurs (ADR 005). Les quatre meilleurs passages sont transmis au LLM.
+
+\subsection{Garanties contre l'invention}
+
+Trois mécanismes protègent la réponse. Le premier est une \textbf{abstention avant le LLM} : si le meilleur passage obtient un score inférieur à 0,46, l'assistant répond qu'il n'a pas trouvé l'information, sans appeler le LLM. Ce seuil a été placé au milieu de la marge observée entre la question du corpus la moins bien reconnue (score de 0,530) et la question hors corpus la mieux classée (0,396) (ADR 006). Le deuxième est la \textbf{consigne} : le LLM doit répondre en français, en deux à cinq phrases, uniquement à partir des passages fournis, citer chaque information par son numéro et signaler une question portant sur un pays non couvert. Le troisième est une \textbf{vérification par le code} : seuls les numéros de citation qui correspondent à un passage réellement fourni sont conservés, et une réponse « non trouvée » reformulée sans citation est traitée comme une abstention. Une consigne n'est qu'un souhait adressé au modèle ; seul ce que le code vérifie est garanti.
+
+Si le LLM est indisponible, l'assistant bascule sur un mode extractif qui affiche les passages les plus pertinents avec leurs citations, en moins d'une seconde.
+
+\section{Data Assistant}
+
+Le Data Assistant répond à des questions sur les résultats enregistrés, comme « Quel EPI manque le plus cette semaine ? » ou « Quel est le taux de conformité en zone chantier ? ». Une erreur de chiffre y serait grave, et un LLM qui écrirait lui-même des requêtes SQL pourrait se tromper ou lire des données qu'il ne devrait pas. Nous avons donc adopté une conception « règles d'abord » (ADR 024) :
+\begin{enumerate}
+  \item la question est d'abord reconnue par des règles et associée à l'une de dix requêtes prédéfinies, en lecture seule ;
+  \item si la formulation est inhabituelle, le LLM est utilisé seulement pour choisir la requête et ses paramètres, sous la forme d'un objet JSON vérifié contre une liste fermée ;
+  \item les chiffres sont toujours calculés par la base ; le LLM peut rédiger la phrase finale, mais celle-ci est refusée si elle contient un nombre absent des données, et remplacée par une phrase calculée.
+\end{enumerate}
+
+Le LLM n'écrit donc jamais de SQL et ne peut pas inventer un chiffre. Les données utilisées sont affichées sous chaque réponse. Le module de statistiques est le même que celui du tableau de bord (ADR 026), ce qui garantit que l'assistant et le tableau de bord affichent toujours les mêmes valeurs.
+
+Les deux assistants appliquent ainsi le même principe que le pipeline de vision : le modèle d'apprentissage propose, et des règles vérifiables décident de ce qui est montré à l'utilisateur.

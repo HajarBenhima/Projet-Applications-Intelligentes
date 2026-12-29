@@ -1,0 +1,94 @@
+\chapter{Modèle de détection et pipeline de vision}
+\label{chap:modele}
+
+Ce chapitre présente la partie visuelle de Safety : le modèle qui détecte les casques et les gilets, puis le pipeline qui transforme ses détections en un état par personne et, si nécessaire, en alertes. C'est dans ce pipeline que s'applique la prudence demandée par le cahier des charges.
+
+\section{Données et modèle de détection}
+
+\subsection{Choix du modèle et des données}
+
+Nous avons retenu YOLO11 \cite{yolo11}, un détecteur en une étape qui prédit les boîtes et les classes en un seul passage du réseau \cite{redmon2016yolo}, dans sa plus petite taille (\emph{nano}, 2,6 millions de paramètres) pour fonctionner sur le processeur d'un ordinateur portable. Pré-entraîné sur COCO \cite{lin2014coco}, qui ne contient aucune classe d'EPI, il a été adapté à nos classes par apprentissage par transfert \cite{pan2010transfer}.
+
+Les données proviennent du jeu Construction-PPE d'Ultralytics \cite{constructionppe}, sous licence CC BY 4.0, seule source vérifiée qui réunissait des images de chantier, nos classes et une licence claire (ADR 001). Ses classes ont été ramenées à trois : \code{person}, \code{helmet} et \code{vest}. Les classes d'absence, comme « sans casque », ont été retirées : l'absence d'un équipement se déduit de l'association entre la personne et ses équipements.
+
+Le découpage évite toute fuite entre l'entraînement et le test. L'ensemble de validation officiel sert de test (200 images), jamais utilisé pendant l'entraînement ; l'ensemble d'entraînement officiel est divisé en 85~\% pour l'entraînement et 15~\% pour la validation, avec une graine fixée à 42, soit 680 et 120 images. Un contrôle par empreinte MD5 vérifie qu'aucune image n'apparaît dans deux ensembles, et un script reconstruit les données à l'identique.
+
+\subsection{Baseline et entraînement}
+
+La baseline imposée par le cahier des charges est le modèle public SafetyVision v2, un YOLOv8s entraîné sur 80\,304 images, associé à YOLO11n COCO pour les personnes et utilisé sans adaptation, avec une décision image par image (ADR 002). Entraînée sur cent fois plus d'images que notre modèle, elle constitue un point de comparaison exigeant.
+
+Notre modèle a été entraîné pendant 60 époques, en 21 minutes sur un GPU T4 de Google Colab, avec des images de 640 pixels, des lots de 16, l'optimiseur AdamW et une graine fixée à 42 ; la meilleure époque est la 43\textsuperscript{e}. Chaque run est consigné dans un journal avec ses hyperparamètres et ses métriques, et seul le modèle final, de 5,5 Mo, est versionné dans le dépôt (ADR 003).
+
+\subsection{Seuil de confiance}
+
+Le seuil de confiance découle du coût des erreurs : un faux casque détecté sur une personne qui n'en porte pas \emph{cache} une vraie non-conformité, ce qui est l'erreur la plus grave. Le modèle est donc appliqué avec un seuil bas (0,10), puis ses détections sont filtrées par le seuil de la zone, fixé à 0,40. À ce seuil, la précision sur les casques atteint 0,947, contre 0,759 au seuil de 0,10, pour un rappel de 0,793.
+
+\subsection{Jeu de test indépendant}
+
+Le test du jeu de données provient des mêmes chantiers que l'entraînement : il mesure bien la qualité des boîtes, mais risque de surestimer le modèle dans d'autres conditions. Pour évaluer la décision de conformité, nous avons construit un jeu indépendant à partir de SH17 \cite{ahmad2024sh17}, qui provient d'autres lieux et d'autres tenues (ADR 008). Il comprend 70 situations annotées au niveau de la personne, dont 48 non conformes en zone chantier, selon un protocole écrit. Un contrôle croisé à l'aveugle sur 10 situations a donné un accord de 100~\% (kappa de Cohen égal à 1,0). Le jeu a ensuite été gelé.
+
+\section{Pipeline de vision}
+
+Le pipeline enchaîne les étapes représentées sur la figure~\ref{fig:vision}.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize, >={Stealth[length=2mm]}, node distance=0.45cm,
+  st/.style={draw=bleu, rounded corners=3pt, fill=fondbleu, align=center, text width=10.2cm, inner sep=4pt},
+  half/.style={draw=bleu, rounded corners=3pt, fill=fondbleu, align=center, text width=4.9cm, inner sep=4pt},
+  adr/.style={font=\scriptsize\itshape, text=marine, anchor=west}]
+  \node[st, fill=fondflux, draw=flux] (in) {Image \enspace · \enspace vidéo (5 images/s) \enspace · \enspace \mbox{webcam} (une image à la fois)};
+  \node[half, below=0.6cm of in.south west, anchor=north west] (p) {Détecteur de personnes (YOLO11n COCO)\\ → suivi ByteTrack\\ → Person 1, Person 2…};
+  \node[half, below=0.6cm of in.south east, anchor=north east] (e) {Détecteur d'EPI (YOLO11n adapté)\\ → casques, gilets};
+  \coordinate (m) at (p.south -| in.south);
+  \node[st, below=0.6cm of m] (a) {Association de chaque EPI à une personne\\ (régions de la tête et du torse)};
+  \node[st, below=of a] (c) {Conformité selon les règles de la zone :\\ conforme, non conforme ou incertain, avec le motif};
+  \node[st, below=of c] (t) {Analyse temporelle : absence confirmée sur la durée de persistance\\ → une alerte par personne et par EPI, avec image justificative};
+  \node[st, fill=fondgris, draw=black!45, below=of t] (o) {Résultats par personne, alertes et résumé de session (contrat C2)};
+  \draw[->] (in.south -| p.north) -- (p.north);
+  \draw[->] (in.south -| e.north) -- (e.north);
+  \draw[->] (p.south) -- (p.south |- a.north);
+  \draw[->] (e.south) -- (e.south |- a.north);
+  \draw[->] (a) -- (c); \draw[->] (c) -- (t); \draw[->] (t) -- (o);
+  \node[adr] at ([xshift=4pt]e.east) {ADR 010, 011};
+  \node[adr, anchor=east] at ([xshift=-4pt]p.west) {ADR 012, 013, 017};
+  \node[adr] at ([xshift=4pt]a.east) {ADR 014};
+  \node[adr] at ([xshift=4pt]c.east) {ADR 015};
+  \node[adr] at ([xshift=4pt]t.east) {ADR 016, 018};
+\end{tikzpicture}
+\caption{Étapes du pipeline de vision, de l'image à l'alerte}
+\label{fig:vision}
+\end{figure}
+
+\subsection{Détection des personnes et des équipements}
+
+Le pipeline utilise deux modèles : YOLO11n COCO pour les personnes et notre modèle adapté pour les EPI (ADR 010). Le modèle adapté possède aussi une classe « personne », mais lors d'essais à la webcam, le modèle COCO a trouvé la personne sur 94~\% des images, contre 55~\% pour le modèle adapté. Or une personne non détectée ne peut être ni jugée ni signalée, ce qui justifie le coût d'un second modèle.
+
+Avec PyTorch, l'exécution des deux modèles prenait 351 ms par image sur processeur, ce qui limitait la cadence à moins de trois images par seconde. Leur conversion au format OpenVINO \cite{openvino}, qui optimise l'inférence sur les processeurs Intel, a ramené ce temps à 53 ms, sans réduire la taille d'entrée de 640 pixels (ADR 011). C'est ce gain qui rend le temps réel possible sans GPU.
+
+\subsection{Suivi des personnes}
+
+Le suivi multi-objets relie les détections d'une image à l'autre pour donner à chaque personne un identifiant stable, ce qui permet de confirmer une non-conformité dans le temps et de n'émettre qu'une alerte par personne. Nous utilisons ByteTrack \cite{zhang2022bytetrack}, qui reprend le principe de SORT \cite{bewley2016sort}, un filtre de Kalman suivi d'une association par recouvrement des boîtes, et exploite aussi les détections de faible confiance pour retrouver les personnes partiellement cachées.
+
+Trois réglages ont été ajoutés : une mémoire de 6 secondes quelle que soit la cadence, pour qu'une personne brièvement cachée garde son numéro (ADR 012) ; un recollage des pistes proches dans le temps et dans l'espace (ADR 013) ; et l'élimination des boîtes qui ne couvrent qu'un morceau de personne (ADR 017). Le suivi ne fait volontairement aucune réidentification : reconnaître une personne par son apparence se rapprocherait d'une identification.
+
+\subsection{Association et conformité}
+
+Un équipement n'est attribué à une personne que s'il se trouve dans la région du corps attendue, la tête pour le casque et le torse pour le gilet, et une taille minimale en pixels écarte les personnes trop petites pour être jugées (ADR 014). Une simple proximité ne suffit pas : un casque posé à côté d'une personne ne doit pas la rendre conforme.
+
+Pour chaque EPI obligatoire, l'équipement est soit porté (détecté et associé), soit absent (non détecté alors que la région est visible), soit d'état inconnu lorsque la région n'est pas assez visible ou que l'association est ambiguë. La personne est alors \emph{conforme} si tous ses EPI obligatoires sont portés, \emph{non conforme} si l'un d'eux est absent, et \emph{incertaine} sinon (ADR 015). Ce troisième état traduit un principe du cahier des charges : un équipement non vu n'est pas forcément absent. Chaque état est accompagné d'un motif lisible, comme « casque manquant » ou « tête hors de l'image ».
+
+Les règles dépendent de la zone : la zone « chantier » exige le casque et le gilet, la zone « entrepôt » le gilet seul. Elles sont lues dans la base au début de chaque analyse, si bien qu'une modification de l'administrateur s'applique sans redémarrage.
+
+\subsection{Analyse temporelle et alertes}
+
+Une non-conformité vue sur une seule image peut être une erreur du détecteur. Sur une vidéo ou à la webcam, une alerte n'est créée que si l'EPI est absent sur au moins 80~\% des images analysées pendant la durée de persistance de la zone, 2 secondes en chantier et 3 en entrepôt (ADR 016). Une seule alerte est émise par personne et par EPI, et un équipement n'est considéré comme remis qu'après avoir été vu pendant 10 secondes, ce qui évite les alertes répétées (ADR 018). Pour une image fixe, l'alerte n'est créée que si la personne est détectée avec une confiance supérieure d'au moins 0,10 au seuil de la zone ; sinon, l'état incertain est affiché.
+
+Chaque alerte contient la date, la zone, le numéro temporaire, l'EPI concerné, le score de confiance et une image justificative. Elle est créée avec le statut « en attente » et transmise au module métier selon le contrat C2.
+
+\subsection{Analyse en temps réel}
+
+Pour la webcam, le navigateur envoie une image par WebSocket, attend la réponse, puis envoie la suivante. Le serveur renvoie les boîtes des personnes avec leur numéro et leur état, les boîtes des EPI et les éventuelles alertes (contrat C4). L'interface les affiche en direct : les personnes sont encadrées en vert si elles sont conformes, en rouge si elles sont non conformes et en jaune si leur état est incertain, avec un bandeau qui indique la cadence obtenue.
+
+Le pipeline privilégie ainsi la prudence à chaque étape : il préfère un état incertain à une accusation douteuse, et une alerte confirmée à une alerte immédiate. Le chapitre~\ref{chap:resultats} mesure le prix et le bénéfice de ce choix.

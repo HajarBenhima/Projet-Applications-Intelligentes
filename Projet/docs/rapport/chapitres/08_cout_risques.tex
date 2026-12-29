@@ -1,0 +1,95 @@
+\chapter{Coût et risques}
+\label{chap:cout}
+
+Ce chapitre évalue ce que coûte le fonctionnement de Safety, en temps de calcul et en appels au modèle de langage, puis recense les risques du système, les mesures prises pour les réduire et ce qui reste à surveiller.
+
+\section{Coût du calcul}
+
+Safety n'a entraîné aucune dépense financière. Le modèle a été entraîné en 21 minutes sur le GPU T4 gratuit de Google Colab ; l'essai v1, avec 40 époques, a utilisé le même service. Toute l'inférence se fait sur le matériel existant, sans GPU. Le tableau~\ref{tab:cout-calcul} présente le coût des principaux traitements.
+
+\begin{table}[H]
+\centering
+\caption{Coût en temps de calcul des principaux traitements}
+\label{tab:cout-calcul}
+\begin{tabularx}{\textwidth}{@{}L{4.8cm}Y@{}}
+\toprule
+\textbf{Traitement} & \textbf{Mesure} \\
+\midrule
+Entraînement du modèle & 21 min sur GPU T4 (Colab gratuit) \\
+Détection des EPI seule & 121 ms par image sur processeur (baseline : 409 ms) \\
+Pipeline complet (deux modèles) & 53 ms par image avec OpenVINO (351 ms avec PyTorch) \\
+Image fixe, de bout en bout & environ 0,3 s \\
+Vidéo & 3 s de vidéo analysées en 2,1 s \\
+Webcam & 14,5 images par seconde ; mémoire du serveur stable, environ 390 Mo \\
+Base de données & 16,9 ms par image enregistrée ; tableau de bord en 57 ms \\
+Index documentaire & 343 passages, 6 Mo, construit en environ 1 min \\
+Recherche documentaire & environ 0,8 s par question (embeddings et reranker) \\
+Stockage & une image JPEG par alerte (1\,280 pixels au plus), conservée un an \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La partie vision tient donc largement ses objectifs sur un simple processeur, grâce au choix d'un modèle \emph{nano} et à la conversion OpenVINO. Le processeur limite toutefois l'application à une seule webcam à la fois, ce qui correspond au périmètre du cahier des charges.
+
+\section{Coût des appels au modèle de langage}
+
+Le LLM étant exécuté en local, Safety ne fait \textbf{aucun appel à une API externe} : le coût financier par appel est nul, et aucune question ne quitte la machine. Le coût réel est la latence, présentée dans le tableau~\ref{tab:cout-llm}.
+
+\begin{table}[H]
+\centering
+\caption{Appels au LLM et latence de chaque assistant}
+\label{tab:cout-llm}
+\begin{tabularx}{\textwidth}{@{}L{4.4cm}L{3.6cm}Y@{}}
+\toprule
+\textbf{Cas} & \textbf{Appels au LLM} & \textbf{Latence} \\
+\midrule
+Assistant documentaire, réponse & 1 & 30 à 40 s sur processeur \\
+Assistant documentaire, abstention & 0 & moins de 2 s \\
+Assistant documentaire, mode extractif & 0 & moins de 1 s \\
+Data Assistant, question habituelle & 1 (rédaction) & environ 12 s, modèle chargé \\
+Data Assistant, formulation inhabituelle & 2 (requête, rédaction) & deux appels successifs \\
+Data Assistant, sans LLM & 0 & 9 ms (phrase calculée) \\
+Premier appel après démarrage & — & jusqu'à 112 s (chargement du modèle) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La conception de chaque assistant limite le nombre d'appels : l'abstention n'en demande aucun, le Data Assistant n'en fait qu'un pour une question habituelle, et les deux assistants restent utilisables sans LLM. Lorsqu'il est appelé, en revanche, le LLM répond lentement sur un processeur. Une API en ligne ou un GPU réduirait cette latence à quelques secondes, au prix d'un coût par appel ou d'un matériel supplémentaire, et, pour une API, de l'envoi des questions à un tiers (ADR 007). Pour un prototype qui traite des données de sécurité internes, nous avons jugé ce compromis acceptable.
+
+\section{Risques}
+
+Le tableau~\ref{tab:risques} recense les principaux risques identifiés, leur probabilité et leur impact, les mesures mises en place et le risque qui subsiste.
+
+{\small
+\begin{xltabular}{\textwidth}{@{}L{3.1cm}L{1.8cm}YY@{}}
+\caption{Risques, mesures en place et risque restant}\label{tab:risques}\\
+\toprule
+\textbf{Risque} & \textbf{Probabilité / impact} & \textbf{Mesure en place} & \textbf{Risque restant} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Risque} & \textbf{Probabilité / impact} & \textbf{Mesure en place} & \textbf{Risque restant} \\
+\midrule
+\endhead
+Mauvaise généralisation hors chantier & élevée / élevé & Test indépendant, état « incertain », validation humaine & Rappel de 70,8~\% mesuré sur SH17 \\
+Faux EPI (vêtement vif, casquette, mains sur la tête) & moyenne / élevé & Seuil de zone à 0,40, remise d'un EPI exigée pendant 10 s & Polo vu comme un gilet à 0,81, casquette comme un casque à 0,48 \\
+Fausse alerte sur une personne équipée & moyenne / élevé & Persistance, image justificative, motif, validation humaine & 4 fausses alertes sur 135 s de vidéos difficiles \\
+Changement de numéro d'une personne & moyenne / moyen & Mémoire de 6 s, recollage, boîtes partielles écartées & Comptes présentés comme des estimations \\
+Réponse inventée ou mal citée & faible / élevé & Seuil d'abstention, reranker, consigne, citations vérifiées & 3 réponses sur 16 ne citent pas la page attendue \\
+Chiffre faux du Data Assistant & moyenne / élevé & Requêtes prédéfinies, phrase refusée si un nombre est absent des données & Un chiffre écrit en lettres ne serait pas détecté \\
+Injection d'instructions & faible / moyen & Corpus fermé et relu, longueur des questions limitée, réponse jamais exécutée, aucun SQL écrit par le LLM & La consigne ne précise pas que les passages sont des données \\
+Question sur un pays non couvert & moyenne / moyen & La consigne impose de le signaler ; testé & Corpus limité à l'UE, au Royaume-Uni et aux États-Unis \\
+Session volée sur un réseau non chiffré & faible en local / élevé en production & Cookie \code{HttpOnly} et \code{SameSite}, option de cookie sécurisé & HTTPS indispensable en production \\
+Service indisponible & faible / élevé & Route \code{/health}, code 503 explicite, modes de secours sans LLM & Base et LLM à lancer au préalable \\
+Annotations du test biaisées & moyenne / élevé & Protocole écrit, contrôle croisé à l'aveugle & Accord mesuré sur 10 situations seulement \\
+\bottomrule
+\end{xltabular}
+}
+
+Le risque principal est connu et mesuré : la mauvaise généralisation du modèle. Il est atténué, mais pas supprimé, par l'architecture : une non-conformité manquée par le détecteur ne peut pas être rattrapée par les règles, qui ne voient que ce que le détecteur leur transmet. Les risques liés aux assistants sont mieux maîtrisés, parce que le code vérifie ce que le LLM produit.
+
+\section{Éthique et confidentialité}
+
+Un système qui filme des travailleurs touche à leur vie privée et pourrait servir à les surveiller. Les choix décrits au chapitre~\ref{chap:architecture} y répondent : aucune identification ni réidentification, activation explicite et visible de la webcam, conservation limitée des seules images justificatives, aucun envoi d'image à l'extérieur. Surtout, une alerte automatique n'est qu'une proposition, distincte d'une alerte confirmée, et aucune prédiction ne peut devenir une sanction : la décision finale appartient au responsable HSE.
+
+Les données utilisées respectent leurs licences : CC BY 4.0 pour Construction-PPE, CC BY-NC-SA 4.0 pour SH17, réservé à un usage académique, et des licences ouvertes ou le domaine public pour les documents du corpus. Les vidéos de test proviennent d'une banque d'images libre de droits, et aucune image des sessions webcam de l'équipe n'est publiée dans le dépôt.

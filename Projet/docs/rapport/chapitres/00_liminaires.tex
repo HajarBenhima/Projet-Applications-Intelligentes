@@ -1,0 +1,23 @@
+\chapter*{Résumé}
+\thispagestyle{plain}
+
+Le port des équipements de protection individuelle (EPI) est une obligation sur les chantiers, mais sa vérification repose encore largement sur l'observation humaine. Ce projet présente \emph{Safety}, une application web qui aide le responsable Hygiène, Sécurité et Environnement (HSE) à vérifier le port du casque et du gilet haute visibilité sur des images, des vidéos et le flux d'une webcam.
+
+La solution suit une approche hybride. Deux détecteurs YOLO11n, l'un généraliste pour les personnes et l'autre adapté par apprentissage par transfert aux EPI, sont suivis d'un algorithme de suivi (ByteTrack) et de règles métier qui associent chaque équipement à une personne, évaluent sa conformité selon la zone et ne déclenchent une alerte qu'en cas de non-conformité persistante. Chaque alerte est validée par un humain. Un tableau de bord et deux assistants fondés sur un modèle de langage local complètent l'outil : l'un répond sur les résultats enregistrés, l'autre sur des documents réglementaires, en citant ses sources.
+
+Les critères de temps réel sont atteints avec une marge confortable (14,5 images analysées par seconde pour un objectif de 5, alerte en 2,1 s pour un objectif de 3 s), de même que la validation, le tableau de bord et les assistants. En revanche, sur un jeu de test indépendant issu d'un autre domaine, le rappel des non-conformités atteint 70,8~\% pour un objectif de 90~\%, en dessous du modèle de référence. Ce résultat, analysé et expliqué, montre l'importance d'une évaluation hors domaine.
+
+\textbf{Mots-clés :} détection d'objets, YOLO, suivi multi-objets, équipements de protection individuelle, sécurité au travail, génération augmentée par la recherche, modèle de langage local.
+
+\chapter*{Abstract}
+\thispagestyle{plain}
+
+\begin{otherlanguage}{english}
+Wearing personal protective equipment (PPE) is mandatory on construction sites, yet compliance checks still rely mostly on human observation. This project presents \emph{Safety}, a web application that helps a Health, Safety and Environment (HSE) officer check helmet and high-visibility vest use on images, videos and a live webcam stream.
+
+The solution follows a hybrid approach. Two YOLO11n detectors, a general one for people and a fine-tuned one for PPE, are followed by a tracker (ByteTrack) and business rules that link each item to a person, assess compliance according to the zone and raise an alert only for persistent non-compliance. Every alert is reviewed by a human. A dashboard and two assistants based on a local language model complete the tool: one answers questions about recorded results, the other about regulatory documents, with citations.
+
+Real-time requirements are met with a comfortable margin (14.5 analysed frames per second for a target of 5, alerts within 2.1 s for a target of 3 s), as are review, dashboard and assistant requirements. However, on an independent out-of-domain test set, non-compliance recall reaches 70.8\% against a 90\% target, below the baseline model. This result, analysed and explained, highlights the value of out-of-domain evaluation.
+
+\textbf{Keywords:} object detection, YOLO, multi-object tracking, personal protective equipment, occupational safety, retrieval-augmented generation, local language model.
+\end{otherlanguage}

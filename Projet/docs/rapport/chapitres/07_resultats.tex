@@ -1,0 +1,133 @@
+\chapter{Résultats face aux critères d'acceptation}
+\label{chap:resultats}
+
+Ce chapitre présente les résultats de Safety et les confronte aux critères du cahier des charges. Nous décrivons d'abord le protocole, puis les résultats à trois niveaux : la détection des objets, la décision de conformité et le fonctionnement en temps réel. Nous évaluons ensuite les assistants, avant de dresser le bilan critère par critère.
+
+\section{Protocole d'évaluation}
+
+L'évaluation repose sur deux jeux de test complémentaires. Le \textbf{test du jeu de données} Construction-PPE (200 images) mesure la qualité du détecteur avec les métriques classiques : la précision moyenne (AP) par classe, qui résume la courbe précision-rappel, et sa moyenne sur les classes, la mAP \cite{everingham2010pascal}. Une détection est correcte lorsque sa boîte recouvre suffisamment la boîte de référence, ce recouvrement étant mesuré par l'IoU (\emph{Intersection over Union}). La mAP@50 utilise un seuil d'IoU de 0,5, et la mAP@50-95 la moyenne des seuils de 0,5 à 0,95 \cite{lin2014coco}.
+
+Le \textbf{jeu de test indépendant} tiré de SH17 (70 situations) mesure la décision de conformité au niveau de la personne, dans un domaine différent de celui de l'entraînement. La baseline et l'approche améliorée y sont évaluées sur les mêmes situations, avec les mêmes règles de zone. Les situations classées « incertaines » sont comptées à part.
+
+Le jeu SH17 ne contenant que des images fixes, le fonctionnement en temps réel a été évalué séparément, par des sessions à la webcam et sur des vidéos libres de droits, sur un processeur Intel Core i7-1355U sans GPU.
+
+\section{Détection des objets}
+
+Sur le test du jeu de données, le modèle adapté dépasse nettement la baseline, dont la mAP@50 est de 0,836 et la mAP@50-95 de 0,513. Le tableau~\ref{tab:classes} détaille les résultats par classe.
+
+\begin{table}[H]
+\centering
+\caption{Résultats du modèle adapté par classe, sur le test du jeu de données (200 images)}
+\label{tab:classes}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Classe} & \textbf{AP@50} & \textbf{AP@50-95} & \textbf{Précision} & \textbf{Rappel} & \textbf{Rappel baseline} \\
+\midrule
+Personne & 0,940 & 0,763 & 0,931 & 0,898 & 0,834 \\
+Casque & 0,841 & 0,663 & 0,879 & 0,813 & 0,646 \\
+Gilet & 0,923 & 0,738 & 0,933 & 0,903 & 0,818 \\
+\midrule
+\textbf{Moyenne} & \textbf{0,901} & \textbf{0,721} & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le gain le plus net concerne le casque, l'équipement dont l'absence est la plus dangereuse. La forte progression de la mAP@50-95 montre aussi que les boîtes sont mieux placées. Le modèle est enfin 3,4 fois plus rapide sur processeur que la baseline (121 ms par image contre 409 ms).
+
+\section{Décision de conformité}
+
+Le tableau~\ref{tab:conformite} présente les résultats de la décision de conformité sur le jeu indépendant SH17, en zone chantier.
+
+\begin{table}[H]
+\centering
+\caption{Décision de conformité sur le jeu indépendant SH17, zone chantier}
+\label{tab:conformite}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Métrique} & \textbf{Baseline} & \textbf{Approche améliorée} & \textbf{Essai v1} \\
+\midrule
+Rappel des non-conformités & 0,896 & 0,708 & 0,771 \\
+Précision des alertes & 0,896 & 0,919 & 0,881 \\
+F1-score & 0,896 & 0,800 & 0,822 \\
+Part de situations incertaines & 0,114 & 0,171 & 0,143 \\
+Personnes non détectées & 0,057 & 0,057 & – \\
+Rappel sur le casque & 0,731 & 0,808 & 0,615 \\
+Rappel sur le gilet & 0,970 & 0,636 & 0,818 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le résultat s'inverse par rapport au test du jeu de données : sur SH17, l'approche améliorée a un rappel nettement inférieur à celui de la baseline, malgré une meilleure précision. Le détail par équipement localise l'écart : le casque est mieux détecté que par la baseline, mais le gilet l'est beaucoup moins. La zone entrepôt, qui n'exige que le gilet, le confirme, avec un rappel de 63,6~\% contre 97,0~\% pour la baseline.
+
+L'examen des images en cause a identifié la raison principale : notre modèle prend des vêtements de couleur vive pour des gilets, par exemple un polo rouge détecté comme gilet avec une confiance de 0,81, ou un t-shirt à 0,72. Une personne sans gilet est alors jugée conforme. Entraîné sur 680 images d'un seul type de chantier, le modèle a associé « gilet » à un indice trop simple, une couleur vive sur le torse ; la baseline, entraînée sur 80\,304 images, n'a pas ce défaut.
+
+Pour le corriger, nous avons essayé un second entraînement, appelé v1, avec 1\,204 images supplémentaires d'un autre domaine, dont des vêtements vifs comme exemples négatifs. Il améliore le gilet mais fait reculer le casque de 19 points. Surtout, cet essai a été conçu \emph{après} avoir observé les erreurs sur SH17 : son résultat sur ce jeu n'est plus une mesure indépendante. Nous avons donc conservé le premier modèle (ADR 009), et le résultat officiel reste celui de l'approche améliorée. La version finale du pipeline, mesurée à nouveau avec le même modèle, obtient un rappel de 72,9~\% en chantier, avec une précision de 94,6~\%, et de 63,6~\% en entrepôt : la conclusion ne change pas.
+
+\section{Fonctionnement en temps réel}
+
+Le tableau~\ref{tab:temps-reel} résume les mesures en temps réel.
+
+\begin{table}[H]
+\centering
+\caption{Mesures du fonctionnement en temps réel}
+\label{tab:temps-reel}
+\begin{tabularx}{\textwidth}{@{}L{4.4cm}Y@{}}
+\toprule
+\textbf{Mesure} & \textbf{Résultat} \\
+\midrule
+Session webcam (client de test) & 300 s, 4\,365 images, aucune erreur, 14,5 images analysées par seconde, aller-retour inférieur à 96 ms pour 95~\% des images \\
+Session webcam dans l'application & 297 s, aucune erreur, 9,8 images par seconde (le navigateur encode aussi les images) \\
+Délai d'alerte & 2,1 à 2,2 s après le début de l'absence, persistance de 2 s comprise \\
+Alertes répétées & aucune sur une vidéo de quatre personnes sans EPI ; un doublon restant à la webcam \\
+Fausses alertes & 4 sur 135 s de vidéos où tout le monde est équipé (6 avant correction) \\
+Stabilité du suivi & même numéro pendant 180 s malgré trois sorties courtes du champ \\
+Robustesse & 9 conditions testées, jamais de classement « conforme » à tort \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La cadence obtenue est près de trois fois supérieure à l'objectif, et l'alerte arrive en moins de 3 secondes. Le doublon restant vient d'une erreur du modèle, des mains posées sur la tête vues comme un casque. Les fausses alertes ont trois causes vérifiées sur les images : un casque sombre vu de dos et non détecté, une tête coupée par le haut de l'image et une personne penchée. Le taux correspondant, ramené à l'heure, est élevé, mais il a été mesuré sur des vidéos courtes choisies pour leur difficulté.
+
+Les conditions de robustesse testées à la webcam, sans EPI, sont les suivantes : lumière faible, contre-jour, personne éloignée ou très proche, mouvements, occultation, casquette et deux personnes. Dans aucune d'elles le système n'a classé une personne conforme à tort ; en cas de doute, il l'a classée incertaine. Le prix de cette prudence est un délai : une personne en partie cachée n'a été signalée qu'au bout de 22 secondes. Le suivi n'ayant pas été annoté image par image, les métriques IDF1 \cite{ristani2016idf1} et HOTA \cite{luiten2021hota} n'ont pas pu être calculées ; sa stabilité a été mesurée directement.
+
+\section{Assistants}
+
+L'assistant documentaire a été évalué sur 16 questions dont la réponse se trouve dans le corpus et sur 8 questions hors corpus. Toutes les réponses citent un document et une page, et 13 sur 16 citent la page attendue. Le bon passage est classé premier dans 75~\% des cas et parmi les quatre premiers dans 87,5~\% des cas. Aucune réponse n'a été inventée pour les questions hors corpus, et aucune question du corpus n'a donné lieu à une abstention à tort. Une question piège sur la réglementation marocaine franchit le seuil d'abstention, mais le LLM refuse d'y répondre grâce à sa consigne.
+
+Le Data Assistant a répondu correctement aux 21 questions de son jeu de test, avec des chiffres vérifiés à la main.
+
+\section{Bilan critère par critère}
+
+Le tableau~\ref{tab:criteres} confronte l'ensemble des résultats aux critères du cahier des charges.
+
+{\small
+\begin{xltabular}{\textwidth}{@{}L{3.6cm}L{2.7cm}YL{2.0cm}@{}}
+\caption{Résultats face aux critères d'acceptation}\label{tab:criteres}\\
+\toprule
+\textbf{Critère} & \textbf{Objectif} & \textbf{Résultat} & \textbf{Verdict} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Critère} & \textbf{Objectif} & \textbf{Résultat} & \textbf{Verdict} \\
+\midrule
+\endhead
+Jeu de test indépendant & ≥ 100 situations, dont 40 non conformes & 70 situations, dont 48 non conformes & \partiel \\
+Rappel des non-conformités & ≥ 90~\% & 70,8~\% (baseline : 89,6~\%) & \nontenu \\
+Précision des alertes & ≥ 75~\% & 91,9~\% & \tenu \\
+Gain face à la baseline & ≥ +5 points & −18,8 points & \nontenu \\
+Cas incertains comptés à part & oui & 17,1~\% des situations & \tenu \\
+mAP@50 et mAP@50-95 par classe & mesurées & 0,901 et 0,721 & \tenu \\
+Session webcam & ≥ 5 min à ≈ 5 images/s & 300 s à 14,5 images/s & \tenu \\
+Délai d'alerte & < 3 s, sans répétition & 2,1 à 2,2 s ; un doublon & \tenu{} (délai) \\
+Contenu des alertes & tous les champs & tous présents & \tenu \\
+Validation avec historique & oui & historique non modifiable & \tenu \\
+Deux zones aux règles différentes & oui & chantier et entrepôt & \tenu \\
+Tableau de bord et filtres & oui & tous présents & \tenu \\
+Data Assistant & réponses correctes & 21 / 21 & \tenu \\
+Réponses citées & oui & 100~\% & \tenu \\
+Absence d'invention & oui & 0 / 8 réponse inventée & \tenu \\
+\bottomrule
+\end{xltabular}
+}
+
+Douze critères sur quinze sont atteints, dont tous ceux du temps réel, de l'application et des assistants. Les deux critères liés au rappel hors domaine ne le sont pas, et le jeu de test indépendant reste en dessous de la taille visée. L'écart de rappel tient au modèle de détection et à ses données d'entraînement, et non aux règles du pipeline, qui n'ont jamais déclaré conforme une personne visible sans équipement lors des tests de robustesse. Le point essentiel est que cet écart a été mesuré avant tout déploiement, sur un jeu gelé, plutôt que découvert sur le terrain.

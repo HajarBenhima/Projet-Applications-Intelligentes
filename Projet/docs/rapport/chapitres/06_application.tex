@@ -1,0 +1,68 @@
+\chapter{Application et interface}
+\label{chap:application}
+
+Ce chapitre décrit la partie de Safety avec laquelle le responsable HSE travaille au quotidien : la logique métier qui enregistre les analyses et encadre la validation des alertes, l'interface web, et la démarche de test qui garantit leur bon fonctionnement.
+
+\section{Logique métier}
+
+Le module métier enregistre chaque analyse sous forme d'une session, avec ses résultats par personne et ses alertes. Le schéma de la base est décrit avec SQLAlchemy et ses évolutions sont gérées par des migrations Alembic. En cas de panne d'un service, l'API répond par un code 503 accompagné d'un message clair, plutôt que par une erreur générique ; une route publique \code{/health} indique l'état de chaque composant.
+
+La \textbf{validation des alertes} est au cœur du métier (ADR 023). Le responsable HSE peut confirmer une alerte, la rejeter en choisissant l'un de quatre motifs, ou la corriger lorsque le système a signalé le mauvais EPI ; il peut ajouter un commentaire. Chaque décision est enregistrée avec sa date et son auteur, en 6,3 ms. Les motifs de rejet ne servent pas seulement à l'historique : regroupés dans le tableau de bord, ils montrent quelles erreurs du modèle reviennent le plus souvent.
+
+Les \textbf{images justificatives} sont réservées au responsable HSE et conservées un an. Une image peut être placée en conservation pour un incident, ce qui empêche sa suppression, et une purge supprime les images expirées : 1\,000 images sont purgées en 0,81 s (ADR 025).
+
+Les \textbf{statistiques} sont calculées par un module unique, partagé avec le Data Assistant (ADR 026). Les dates sont stockées en temps universel, mais les journées sont comptées dans le fuseau horaire de l'utilisateur, pour qu'une alerte proche de minuit soit rattachée à la bonne journée, y compris après un changement d'heure. Sur une base de 2\,000 sessions et 10\,000 alertes, le tableau de bord complet est calculé en 57 ms.
+
+\section{Interface utilisateur}
+
+L'interface, réalisée avec React et Vite, comporte une barre de navigation latérale, un thème clair et un thème sombre, ainsi qu'une version adaptée aux téléphones. Le responsable HSE accède au tableau de bord, à l'analyse, aux alertes et à l'assistant ; l'administrateur accède à la gestion des zones et des utilisateurs. Les figures~\ref{fig:dashboard} à~\ref{fig:rag-ui} présentent les écrans principaux ; les images analysées proviennent du jeu de test public SH17.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{02-dashboard.png}
+\caption{Tableau de bord}
+\label{fig:dashboard}
+\end{figure}
+
+Le \textbf{tableau de bord} (figure~\ref{fig:dashboard}) est la page d'accueil du responsable HSE. En haut, trois filtres choisissent la période (aujourd'hui, 7 jours ou 30 jours), la zone et le type d'EPI. Un bandeau résume la situation en une phrase : le taux de conformité de la période, la zone la moins conforme, l'EPI le plus souvent manquant et le nombre d'alertes en attente, avec deux raccourcis vers la validation des alertes et vers une nouvelle analyse.
+
+Quatre compteurs donnent ensuite le nombre de personnes détectées, conformes, non conformes et incertaines ; ces dernières sont affichées mais exclues du taux, conformément au cahier des charges. La courbe des alertes par jour distingue toutes les alertes de celles déjà validées, ce qui montre le travail de validation restant. Le classement des EPI les plus manquants indique, pour chaque équipement, le nombre d'alertes validées et en attente et la part des personnes concernées. Plus bas, la page compare les zones, liste les alertes à valider et regroupe les fausses alertes par motif de rejet.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{04-analyse-resultat.png}
+\caption{Analyse d'une image en zone chantier}
+\label{fig:analyse}
+\end{figure}
+
+La \textbf{page d'analyse} (figure~\ref{fig:analyse}) propose trois onglets : image, vidéo et webcam en direct. L'utilisateur choisit d'abord la zone, dont les EPI obligatoires et le seuil de confiance sont rappelés sous le sélecteur, puis lance l'analyse. Le résultat s'affiche à gauche : chaque personne est encadrée en vert, en rouge ou en jaune selon son état, avec une légende des trois couleurs.
+
+À droite, des compteurs résument l'analyse, et un tableau détaille chaque personne : son numéro temporaire, son état, l'EPI manquant et l'explication de la décision, par exemple « casque absent : tête visible ». Les alertes créées sont listées en bas, avec leur confiance, et le texte rappelle qu'elles sont « en attente » et doivent être confirmées, rejetées ou corrigées dans la page des alertes. L'onglet webcam affiche les mêmes informations en continu, avec un bandeau « Analyse en cours » et la cadence obtenue.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{06-alerte-detail-validation.png}
+\caption{Détail et validation d'une alerte}
+\label{fig:alerte}
+\end{figure}
+
+La \textbf{page des alertes} (figure~\ref{fig:alerte}) se compose de deux parties. À gauche, la liste des alertes se filtre par statut, par zone, par EPI et par période ; chaque ligne montre une vignette de l'image, la date, le numéro de la personne, l'EPI signalé et le statut. Par défaut, seules les alertes en attente sont affichées.
+
+À droite, le détail de l'alerte sélectionnée présente l'image justificative, avec la personne encadrée et un bandeau qui indique la zone, la date et la confiance, puis tous les champs exigés par le cahier des charges. La personne n'est désignée que par son numéro, avec la mention « identifiant temporaire, aucune identité ». La zone de décision propose trois choix : confirmer lorsque l'EPI manque réellement, rejeter une fausse alerte en précisant son motif, ou corriger lorsque la non-conformité est réelle mais porte sur un autre EPI. Un commentaire facultatif peut accompagner la décision, qui est ensuite enregistrée dans l'historique.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{08-assistant-documents-citations.png}
+\caption{Assistant documentaire et ses citations}
+\label{fig:rag-ui}
+\end{figure}
+
+La \textbf{page de l'assistant} (figure~\ref{fig:rag-ui}) réunit les deux assistants dans une même interface de conversation. La colonne de gauche liste les conversations, avec une recherche ; sous la zone de saisie, un sélecteur choisit la source de la réponse, les données enregistrées ou les documents de sécurité.
+
+La capture montre les deux cas. À la question « Combien d'alertes ont été validées cette semaine ? », le Data Assistant répond par une phrase calculée, suivie de la requête utilisée, de la période et d'un lien vers les données exactes. À la question « Quelles sont les obligations de l'employeur pour les EPI ? », l'assistant documentaire rédige une réponse en français dont chaque affirmation porte un numéro de citation. Les sources sont affichées en dessous, avec le document et la page, suivies du passage original. Une mention rappelle de vérifier les chiffres importants dans le tableau de bord ou les alertes. Le temps d'attente réel est indiqué, sans effet d'écriture progressive simulée.
+
+\section{Tests et qualité}
+
+Le projet compte 389 tests automatisés écrits avec pytest, dont 216 pour la logique métier. Ceux qui touchent la base s'exécutent sur une vraie base PostgreSQL temporaire, ce qui vérifie aussi les contraintes et le déclencheur de la base. Les tests de la vision n'ont besoin ni du modèle ni de la webcam, et ceux des assistants n'ont besoin ni du réseau ni du LLM, remplacé par un faux modèle. Côté interface, l'analyse statique du code et la construction de l'application se terminent sans erreur.
+
+Ces tests vérifient que le code se comporte comme prévu ; ils ne disent pas si le système atteint ses objectifs. C'est l'objet du chapitre suivant.

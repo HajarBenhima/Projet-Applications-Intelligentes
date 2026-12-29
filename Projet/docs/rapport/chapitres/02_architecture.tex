@@ -1,0 +1,103 @@
+\chapter{Architecture du système}
+\label{chap:architecture}
+
+Ce chapitre présente l'organisation technique de Safety : les composants du système et leurs échanges, la répartition du travail entre les pistes, le modèle de données et les choix de sécurité. Les composants intelligents eux-mêmes sont détaillés dans les chapitres suivants.
+
+\section{Vue d'ensemble}
+
+Le cahier des charges prévoyait un backend Python unique. Nous avons conservé ce choix : un seul serveur FastAPI \cite{fastapi} regroupe trois modules, la vision, le métier et l'assistant, qui s'appellent directement en Python (figure~\ref{fig:archi}). Nous avons comparé cette solution à un découpage en services séparés : un appel direct entre deux modules prend 0,96 ms, contre 3,92 ms pour un appel HTTP local. L'écart reste faible en valeur absolue, mais un seul service à lancer simplifie nettement l'installation, les tests et la démonstration (ADR 020).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\small, >={Stealth[length=2.2mm]},
+  box/.style={draw=bleu, thick, rounded corners=3pt, fill=fondbleu, align=center, inner sep=5pt},
+  mod/.style={draw=marine, rounded corners=3pt, fill=fondviolet, align=left, text width=4.4cm, inner sep=5pt, font=\footnotesize},
+  store/.style={draw=black!45, rounded corners=3pt, fill=fondgris, align=center, text width=4.4cm, inner sep=4pt, font=\footnotesize}]
+  \node[box, minimum width=15cm] (nav) {\textbf{Navigateur} : interface React + Vite};
+  \node[box, draw=flux, fill=fondflux, minimum width=15cm, below=1.1cm of nav] (api) {\textbf{Serveur FastAPI unique}};
+  \draw[<->, thick] (nav) -- node[midway, fill=white, font=\footnotesize] {API REST + cookie de session \enspace · \enspace WebSocket pour la webcam} (api);
+  \node[mod, below=1.0cm of api.south west, anchor=north west] (vis) {\textbf{Module vision}\\
+    détection des personnes et des EPI, suivi, association, conformité, persistance};
+  \node[mod, below=1.0cm of api.south, anchor=north] (met) {\textbf{Module métier}\\
+    comptes, rôles, zones, enregistrement, alertes, validation, statistiques, Data Assistant};
+  \node[mod, below=1.0cm of api.south east, anchor=north east] (ast) {\textbf{Module assistant}\\
+    recherche documentaire, reranker, citations, interface vers le LLM};
+  \foreach \m in {vis,met,ast} \draw[->, thick] (api.south -| \m.north) -- (\m.north);
+  \node[font=\footnotesize\itshape, fill=white, inner sep=1pt] at ($(api.south)!0.5!(met.north)$) {appels Python directs};
+  \node[store, below=0.8cm of vis] (s1) {Modèles YOLO11n\\ convertis en OpenVINO};
+  \node[store, below=0.8cm of met] (s2) {PostgreSQL 16 (Docker)\\ images justificatives};
+  \node[store, below=0.8cm of ast] (s3) {Index ChromaDB\\ Ollama local (qwen3.5:4b)};
+  \draw[->] (vis) -- (s1); \draw[->] (met) -- (s2); \draw[->] (ast) -- (s3);
+\end{tikzpicture}
+\caption{Architecture générale de Safety}
+\label{fig:archi}
+\end{figure}
+
+Le \textbf{module vision} transforme une image, une vidéo ou une image de la webcam en résultats par personne et en alertes. Le \textbf{module métier} gère les comptes, les zones, l'enregistrement des analyses, la validation des alertes et les statistiques ; il héberge aussi le Data Assistant, qui partage ses requêtes avec le tableau de bord. Le \textbf{module assistant} contient la chaîne de recherche documentaire et une interface commune vers le modèle de langage, utilisée par les deux assistants.
+
+L'interface React communique avec le serveur par une API REST de 27 routes, documentée automatiquement par FastAPI. Pour la webcam, nous avons préféré une connexion WebSocket dans laquelle le navigateur n'envoie l'image suivante qu'après avoir reçu la réponse à la précédente (ADR 019). La cadence s'adapte ainsi d'elle-même à la vitesse du serveur, et aucun retard ne s'accumule, contrairement à un envoi à cadence fixe. Les vidéos sont analysées en tâche de fond pour ne pas bloquer l'interface.
+
+Toutes les données restent sur la machine : la base PostgreSQL tourne dans un conteneur Docker, l'index documentaire est un dossier local, et le modèle de langage est servi par Ollama \cite{ollama}, joignable seulement par l'API.
+
+\section{Contrats entre les pistes}
+
+Pour que chaque piste avance sans attendre les autres, les interfaces entre modules ont été fixées dès le début du projet par sept contrats écrits (tableau~\ref{tab:contrats}). Chacun précise le format exact des données échangées : par exemple, le contrat C2 définit les champs d'un résultat par personne et d'une alerte, que la base reprend ensuite sous les mêmes noms. Enregistrer un résultat du pipeline revient alors à copier ses champs, sans conversion.
+
+\begin{table}[H]
+\centering
+\caption{Contrats d'interface entre les pistes}
+\label{tab:contrats}
+\begin{tabularx}{\textwidth}{@{}lYL{3.6cm}@{}}
+\toprule
+\textbf{Contrat} & \textbf{Objet} & \textbf{Sens} \\
+\midrule
+C1 & Modèle de détection : classes, format des boîtes, seuils & modèle → vision \\
+C2 & Résultats d'analyse et alertes & vision → métier \\
+C3 & Règles de zone & métier → vision \\
+C4 & Messages WebSocket de la webcam & vision → interface \\
+C5 & API de l'assistant documentaire & assistant → métier \\
+C6 & Schéma de la base PostgreSQL & métier \\
+C7 & Interface commune vers le modèle de langage & assistant → métier \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Chaque décision importante a de plus été consignée dans une ADR, qui présente le contexte, les options envisagées, les mesures et la décision retenue. Le projet en compte 26, listées en annexe ; elles sont citées dans ce rapport par leur numéro.
+
+\section{Modèle de données}
+
+La base comporte six tables, représentées sur la figure~\ref{fig:donnees} (ADR 021). Aucune ne contient de donnée d'identité des travailleurs.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize, >={Stealth[length=2mm]},
+  tab/.style={draw=marine, rounded corners=2pt, fill=fondviolet, align=left, text width=4.0cm, minimum height=1.55cm, inner sep=4pt}]
+  \node[tab] (z) {\textbf{zones}\\ EPI obligatoires, seuil de confiance, persistance, activité};
+  \node[tab, right=1.1cm of z] (s) {\textbf{analysis\_sessions}\\ source, zone, copie des règles, comptes du résumé};
+  \node[tab, right=1.1cm of s] (p) {\textbf{person\_results}\\ numéro temporaire, boîte, état, motif};
+  \node[tab, below=1.3cm of s] (a) {\textbf{alerts}\\ EPI, confiance, image justificative, statut};
+  \node[tab, right=1.1cm of a] (v) {\textbf{alert\_validations}\\ décision, motif, commentaire, auteur, date};
+  \node[tab, below=1.3cm of z] (u) {\textbf{users}\\ identifiant, mot de passe chiffré, rôle, activité};
+  \draw[->] (s) -- (z);
+  \draw[->] (p) -- (s);
+  \draw[->] (a) -- (s);
+  \draw[->] (v) -- (a);
+  \draw[->] (a.north west) -- (z.south east);
+  \draw[->, dashed] (z) -- (u);
+  \draw[->, dashed] (v.south) -- ++(0,-0.5) -| (u.south);
+\end{tikzpicture}
+\caption{Tables de la base de données (les flèches pointent vers la table référencée ; en pointillé, les références vers les comptes)}
+\label{fig:donnees}
+\end{figure}
+
+Trois choix structurent ce schéma. D'abord, chaque session conserve une \textbf{copie des règles de sa zone} au moment de l'analyse : si l'administrateur modifie une zone, les anciens résultats restent interprétables. Ensuite, l'\textbf{historique des validations est en ajout seul} : une décision du responsable HSE n'est jamais modifiée ni supprimée, et cette règle est garantie par un déclencheur de la base, et non par l'application seule. Le statut d'une alerte est simplement sa dernière décision : confirmée, rejetée avec un motif, ou corrigée lorsque le système a signalé le mauvais EPI (ADR 023). Enfin, les règles importantes, comme les valeurs autorisées d'un statut ou d'un EPI, sont vérifiées par des contraintes de la base elle-même.
+
+Ce schéma est efficace : l'enregistrement d'une image analysée, en une seule transaction, prend 16,9 ms, et l'enregistrement des 5\,000 résultats d'une vidéo prend 1,0 s.
+
+\section{Sécurité et confidentialité}
+
+L'authentification repose sur un jeton JWT signé, placé dans un cookie \code{HttpOnly} et \code{SameSite=Lax} (ADR 022). Nous avons préféré le cookie à un en-tête d'autorisation, car les balises d'image, qui affichent les images justificatives, et la connexion WebSocket ne peuvent pas transmettre d'en-tête. Le compte est relu dans la base à chaque requête, si bien qu'un compte désactivé perd l'accès immédiatement. Les mots de passe sont chiffrés avec bcrypt, et les secrets sont stockés dans un fichier d'environnement jamais versionné. L'API répond 401 à un utilisateur non connecté et 403 à un rôle non autorisé.
+
+La confidentialité est traitée dans l'architecture elle-même. La webcam ne s'ouvre qu'après un clic, avec un bandeau « Analyse en cours » visible. Aucune image n'est conservée, sauf l'image justificative de chaque alerte, accessible au seul responsable HSE, conservée un an puis supprimée, sauf si elle est placée en conservation pour un incident (ADR 025). Aucune image n'est envoyée au modèle de langage ni à un service externe.

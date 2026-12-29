@@ -1,0 +1,13 @@
+\chapitresansnumero{Introduction générale}
+
+Sur les chantiers de construction et dans les sites industriels, le casque et le gilet haute visibilité réduisent la gravité des accidents les plus fréquents : chute d'objets, chocs, collisions avec des engins. Leur port est imposé par la réglementation \cite{directive89656, hseL25, osha3151}, mais son contrôle reste manuel : le responsable Hygiène, Sécurité et Environnement (HSE) ne peut pas observer en permanence toutes les personnes présentes sur un site.
+
+Les détecteurs d'objets en une étape, comme YOLO \cite{redmon2016yolo}, analysent aujourd'hui une image en quelques dizaines de millisecondes sur un ordinateur ordinaire. Il devient donc possible d'assister le responsable HSE par un outil qui repère automatiquement les personnes sans équipement. La difficulté n'est pas seulement de détecter des objets : une détection manquée laisse un risque inaperçu, et une détection erronée peut mettre en cause un travailleur correctement équipé.
+
+Ce projet cherche donc à répondre à la question suivante : \emph{comment aider le responsable HSE à vérifier le port des équipements de protection individuelle (EPI), en temps réel et selon les règles de chaque zone, en limitant les non-conformités manquées sans multiplier les alertes injustifiées, et sans jamais identifier les travailleurs ?}
+
+Notre réponse est Safety, une application web qui analyse des images, des vidéos et le flux d'une webcam. Elle combine des détecteurs YOLO, un algorithme de suivi et des règles métier explicites, puis soumet chaque alerte à la validation d'un humain. Un tableau de bord et deux assistants fondés sur un modèle de langage local complètent l'outil.
+
+Le projet a été mené par une équipe de trois étudiantes, chacune responsable d'une piste : données, modèle de détection et assistant documentaire (Hajar Benhima) ; pipeline vision et temps réel (Manal Ouafri) ; application, logique métier et interface (Firdaous Moufti). Les échanges entre pistes ont été fixés par des contrats écrits, et chaque décision importante a été consignée dans une fiche de décision d'architecture (ADR) \cite{nygard2011adr}.
+
+Le chapitre~\ref{chap:cdc} rappelle le cahier des charges et la démarche retenue. Le chapitre~\ref{chap:architecture} présente l'architecture du système. Les chapitres~\ref{chap:modele} à~\ref{chap:application} détaillent ses composants : le modèle de détection et le pipeline de vision, les assistants intelligents, puis l'application. Le chapitre~\ref{chap:resultats} confronte les résultats aux critères d'acceptation et le chapitre~\ref{chap:cout} analyse le coût et les risques. Le rapport se termine par les limites du travail, ses perspectives et une conclusion générale.

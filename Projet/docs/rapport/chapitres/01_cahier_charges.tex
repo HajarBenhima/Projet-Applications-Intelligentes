@@ -1,0 +1,53 @@
+\chapter{Cahier des charges et démarche}
+\label{chap:cdc}
+
+Ce chapitre rappelle ce que Safety doit faire et comment sa réussite est mesurée : l'utilisateur visé, le coût des erreurs qui fixe la métrique principale, les critères d'acceptation et l'approche technique retenue.
+
+\section{Utilisateurs et décision aidée}
+
+L'utilisateur principal est le \textbf{responsable HSE} : il lance les analyses d'images, de vidéos ou de la webcam, valide les alertes, suit les statistiques et interroge les assistants. Un \textbf{administrateur} gère seulement les zones, leurs EPI obligatoires et les comptes. Les travailleurs n'ont aucun rôle dans l'application et ne sont désignés que par un numéro temporaire (Person 1, Person 2, etc.), valable le temps d'une analyse.
+
+La décision aidée consiste à déterminer quelles personnes nécessitent une vérification du port des EPI, selon les exigences de la zone. Le résultat de Safety n'est jamais une sanction, mais une proposition que le responsable HSE confirme, rejette ou corrige.
+
+\section{Coût des erreurs et métrique principale}
+
+Un \textbf{faux négatif}, une personne sans EPI obligatoire non signalée, laisse un risque d'accident inaperçu. Un \textbf{faux positif}, une personne équipée signalée à tort, fait perdre du temps et peut mettre un travailleur en cause injustement. Le faux négatif étant le plus grave, la métrique principale est le \textbf{rappel des non-conformités}, mesuré au niveau de la personne :
+\begin{center}
+Rappel = TP / (TP + FN),
+\end{center}
+où TP compte les non-conformités correctement signalées et FN celles qui ont été manquées. Les faux positifs sont limités par trois mécanismes : un état « incertain » lorsque l'équipement n'est pas assez visible, une persistance exigée avant toute alerte, et la validation humaine de chaque alerte.
+
+\section{Critères d'acceptation}
+
+Le cahier des charges compare deux approches sur un même jeu de test indépendant : une \textbf{baseline}, modèle YOLO déjà capable de détecter les EPI, utilisé sans adaptation et avec une décision image par image, et une \textbf{approche améliorée}, qui ajoute un modèle adapté à nos données, une association complète entre équipements et personnes et une analyse temporelle. Le tableau~\ref{tab:criteres-cdc} résume les critères, qui sont des objectifs expérimentaux et non des performances garanties.
+
+\begin{table}[H]
+\centering
+\caption{Critères d'acceptation du cahier des charges}
+\label{tab:criteres-cdc}
+\begin{tabularx}{\textwidth}{@{}L{5.2cm}Y@{}}
+\toprule
+\textbf{Critère} & \textbf{Objectif} \\
+\midrule
+Jeu de test indépendant & au moins 100 situations, dont 40 non conformes \\
+Rappel des non-conformités & ≥ 90~\% \\
+Précision des alertes & ≥ 75~\% \\
+Gain face à la baseline & au moins +5 points de rappel \\
+Session webcam & au moins 5 minutes à environ 5 images analysées par seconde \\
+Délai d'alerte & moins de 3 s après confirmation, sans répétition \\
+Contenu d'une alerte & date, zone, identifiant, EPI, score, image, statut, commentaire \\
+Validation & confirmer, rejeter ou corriger, avec historique \\
+Zones & au moins deux zones aux règles différentes \\
+Tableau de bord & indicateurs de conformité, historique, filtres par date, zone et EPI \\
+Assistants & réponses correctes sur un jeu de questions, sources citées \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Sont aussi mesurés le F1-score, la mAP@50 et la mAP@50-95 par classe, la cadence, le délai des alertes et les fausses alertes par heure ; les cas incertains sont comptés à part.
+
+\section{Approche retenue}
+
+L'approche est hybride : l'\textbf{apprentissage profond} détecte les personnes, les casques et les gilets ; le \textbf{suivi multi-objets} donne à chaque personne un identifiant stable dans une vidéo ; des \textbf{règles métier} associent chaque équipement à une personne, décident de sa conformité selon la zone et confirment une non-conformité dans le temps. Le réseau de neurones reconnaît les objets, tandis que les décisions qui engagent l'utilisateur sont prises par des règles explicites et testables.
+
+Le prototype vise le casque et le gilet, avec une seule webcam à la fois. Sont exclus la reconnaissance faciale et toute identification des travailleurs, les sanctions automatiques, la détection de situations dangereuses, le suivi entre plusieurs caméras et la vérification de l'état d'un équipement.

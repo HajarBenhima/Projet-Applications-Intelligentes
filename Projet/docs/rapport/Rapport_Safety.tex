@@ -1,0 +1,186 @@
+% Rapport technique du projet Safety, module Développement et déploiement d'applications intelligentes, EMSI 2026-2027.
+% Compilation, depuis ce dossier : lualatex Rapport_Safety.tex (trois fois, pour le sommaire, les listes et les renvois).
+% La police Times New Roman est celle installée avec Windows.
+\documentclass[12pt,a4paper,openany]{report}
+
+% ---------- Langue et police ----------
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont{Consolas}[Scale=MatchLowercase]
+\usepackage[english,french]{babel}
+\frenchsetup{AutoSpacePunctuation=false,TocPartNameFull=false}
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}\renewcommand{\listtablename}{Liste des tableaux}}
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.25}
+
+% ---------- Mise en page ----------
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm,headheight=15pt]{geometry}
+\usepackage{xcolor}
+\definecolor{marine}{HTML}{1F2A44}
+\definecolor{vert}{HTML}{1B7F3B}
+\definecolor{rouge}{HTML}{B3261E}
+\definecolor{orange}{HTML}{C25E00}
+\definecolor{bleu}{HTML}{1F5FA8}
+\definecolor{flux}{HTML}{D9730D}
+\definecolor{fondbleu}{HTML}{E8F0FB}
+\definecolor{fondflux}{HTML}{FDEFE2}
+\definecolor{fondgris}{HTML}{EEEEEE}
+\definecolor{fondviolet}{HTML}{F1EDF9}
+\usepackage{graphicx}
+\graphicspath{{figures/}{../captures/}}
+\usepackage{booktabs,tabularx,array,xltabular}
+\usepackage{float}
+\usepackage{etoolbox}
+\AtBeginEnvironment{tabular}{\small\setstretch{1.05}}
+\AtBeginEnvironment{tabularx}{\small\setstretch{1.05}}
+\AtBeginEnvironment{xltabular}{\setstretch{1.05}}
+\AtBeginEnvironment{tikzpicture}{\setstretch{1}}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{8pt}
+\usepackage[font=small,labelfont={bf,color=marine},labelsep=endash]{caption}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,shapes.geometric}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{7pt plus 1pt}
+\emergencystretch=3em
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+
+% ---------- Titres ----------
+\usepackage[nobottomtitles*]{titlesec}
+\renewcommand{\bottomtitlespace}{0.12\textheight}
+\titleformat{\chapter}[display]
+  {\color{marine}\bfseries}
+  {\large\scshape Chapitre \thechapter}
+  {6pt}
+  {\LARGE}
+  [\vspace{2pt}{\color{marine}\titlerule[0.8pt]}]
+\titleformat{name=\chapter,numberless}[display]
+  {\color{marine}\bfseries}{}{0pt}{\LARGE}[\vspace{2pt}{\color{marine}\titlerule[0.8pt]}]
+\titlespacing*{\chapter}{0pt}{-16pt}{22pt}
+\titlespacing*{name=\chapter,numberless}{0pt}{-45pt}{22pt}
+\titleformat{\section}{\color{marine}\bfseries\Large}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\color{marine}\bfseries\large}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\color{marine}\bfseries\normalsize}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{16pt}{4pt}
+\titlespacing*{\subsection}{0pt}{12pt}{2pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{0pt}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% ---------- Sommaire et listes ----------
+\usepackage{tocloft}
+\renewcommand{\cfttoctitlefont}{\color{marine}\bfseries\LARGE}
+\renewcommand{\cftloftitlefont}{\color{marine}\bfseries\LARGE}
+\renewcommand{\cftlottitlefont}{\color{marine}\bfseries\LARGE}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\renewcommand{\cftaftertoctitle}{\par\vspace{2pt}{\color{marine}\titlerule[0.8pt]}\vspace{4pt}}
+\renewcommand{\cftchappresnum}{Chapitre~}
+\setlength{\cftchapnumwidth}{6.2em}
+\setlength{\cftbeforechapskip}{6pt}
+\renewcommand{\cftfigpresnum}{Figure~}
+\setlength{\cftfignumwidth}{5.4em}
+\renewcommand{\cfttabpresnum}{Tableau~}
+\setlength{\cfttabnumwidth}{6em}
+
+% ---------- En-tête et pied de page ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape\color{marine}\nouppercase{\leftmark}}
+\fancyhead[R]{\small\itshape\color{marine}Safety}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\chaptermark}[1]{\markboth{Chapitre \thechapter. #1}{}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Raccourcis ----------
+\DeclareRobustCommand{\code}[1]{\texttt{#1}}
+\newcommand{\tenu}{\textcolor{vert}{\textbf{Atteint}}}
+\newcommand{\nontenu}{\textcolor{rouge}{\textbf{Non atteint}}}
+\newcommand{\partiel}{\textcolor{orange}{\textbf{Partiel}}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+% Chapitre sans numéro, avec son en-tête et sa ligne dans le sommaire
+\newcommand{\chapitresansnumero}[1]{\chapter*{#1}\addcontentsline{toc}{chapter}{#1}\markboth{#1}{}}
+
+\begin{document}
+
+% ================= Page de garde =================
+\begin{titlepage}
+\setstretch{1}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[marine] ([yshift=3.0cm]current page.south west) rectangle (current page.south east);
+  \node[text=white] at ([yshift=1.5cm]current page.south)
+    {\fontsize{16}{20}\selectfont\textls[120]{Année universitaire 2026 – 2027}};
+\end{tikzpicture}
+
+\vspace*{-1.2cm}
+\noindent\includegraphics[width=0.52\textwidth]{logo_emsi.png}
+
+\vspace{3.0cm}
+\begin{center}
+{\large\bfseries Filière : Intelligence Artificielle et Data Science}\\[2pt]
+{\large\bfseries 4\textsuperscript{ème} année du cycle ingénieur}
+
+\vspace{2.0cm}
+\rule{0.8\textwidth}{0.6pt}\\[0.8cm]
+{\color{marine}\fontsize{20}{27}\selectfont\bfseries RAPPORT TECHNIQUE DU PROJET\\
+DÉVELOPPEMENT ET DÉPLOIEMENT\\
+D'APPLICATIONS INTELLIGENTES\par}\vspace{0.6cm}
+{\large\bfseries Safety -- Détection et surveillance intelligente\\[2pt]
+du port des équipements de protection individuelle}\\[0.6cm]
+\rule{0.8\textwidth}{0.6pt}
+\end{center}
+
+\vspace{1.2cm}
+\begin{center}
+\hspace*{1.2cm}%
+\begin{tabular}[t]{@{}!{\color{black}\vrule width 0.8pt}l}
+\small\bfseries Réalisé par :\\[4pt]
+\textbf{BENHIMA} Hajar\\
+\textbf{MOUFTI} Firdaous\\
+\textbf{OUAFRI} Manal
+\end{tabular}%
+\hspace{0.2\textwidth}%
+\raisebox{-0.6cm}{\begin{tabular}[t]{@{}!{\color{black}\vrule width 0.8pt}l}
+\small\bfseries Encadré par :\\[4pt]
+Pr. \textbf{AGRAMELAL} Fouad
+\end{tabular}}
+\end{center}
+\end{titlepage}
+
+% ================= Pages liminaires =================
+\pagenumbering{roman}
+\input{chapitres/00_liminaires}
+
+\clearpage
+\tableofcontents
+\thispagestyle{plain}
+
+% ================= Corps du rapport =================
+\clearpage
+\pagenumbering{arabic}
+\input{chapitres/00_introduction}
+\input{chapitres/01_cahier_charges}
+\input{chapitres/02_architecture}
+\input{chapitres/03_modele}
+\input{chapitres/05_assistants}
+\input{chapitres/06_application}
+\input{chapitres/07_resultats}
+\input{chapitres/08_cout_risques}
+\input{chapitres/09_limites}
+\input{chapitres/10_conclusion}
+\input{chapitres/11_bibliographie}
+\input{chapitres/12_annexes}
+
+\end{document}

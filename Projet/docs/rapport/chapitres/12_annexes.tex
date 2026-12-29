@@ -1,0 +1,46 @@
+\chapitresansnumero{Annexe : liste des décisions d'architecture}
+\renewcommand{\thetable}{A.\arabic{table}}
+\setcounter{table}{0}
+
+Chaque décision importante du projet est décrite dans une fiche du dossier \code{docs/adr/} du dépôt, avec son contexte, les options envisagées, les mesures et la décision retenue. L'installation, le lancement et les tests sont décrits dans le fichier \code{README.md} du dépôt.
+
+{\small
+\begin{xltabular}{\textwidth}{@{}cYl@{}}
+\caption{Décisions d'architecture du projet}\label{tab:adr}\\
+\toprule
+\textbf{N°} & \textbf{Décision} & \textbf{Piste} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{N°} & \textbf{Décision} & \textbf{Piste} \\
+\midrule
+\endhead
+001 & Jeu de données Construction-PPE, ramené à 3 classes & Hajar \\
+002 & Baseline : SafetyVision (EPI) et YOLO11n COCO (personnes) & Hajar \\
+003 & YOLO11n adapté (v0), déclaré modèle final & Hajar \\
+004 & Embeddings multilingues mpnet pour l'assistant documentaire & Hajar \\
+005 & Reranker cross-encoder plutôt que recherche hybride & Hajar \\
+006 & Seuil d'abstention de l'assistant documentaire à 0,46 & Hajar \\
+007 & LLM local qwen3.5:4b (Ollama) et mode extractif de secours & Hajar \\
+008 & Jeu de test indépendant tiré de SH17 & Hajar \\
+009 & Le modèle v0 est conservé après l'évaluation sur SH17 & Hajar \\
+010 & Personnes détectées par YOLO11n COCO, EPI par le modèle adapté & Manal \\
+011 & Inférence OpenVINO en 640 pixels sur processeur & Manal \\
+012 & ByteTrack avec une mémoire de 6 s quelle que soit la cadence & Manal \\
+013 & Recollage des pistes par position et durée, sans réidentification & Manal \\
+014 & Association EPI-personne par régions du corps, taille minimale & Manal \\
+015 & Trois états, « incertain » plutôt que « non conforme » dans le doute & Manal \\
+016 & Alerte sur absence persistante, règle propre aux images fixes & Manal \\
+017 & Boîtes partielles de personnes écartées avant le suivi & Manal \\
+018 & Un EPI n'est considéré comme remis qu'après 10 s & Manal \\
+019 & Webcam par WebSocket, une image à la fois & Manal \\
+020 & Backend FastAPI unique, appels Python directs entre modules & Firdaous \\
+021 & PostgreSQL 16 dans Docker, copie des règles de zone dans chaque session & Firdaous \\
+022 & Authentification par JWT dans un cookie protégé, compte relu en base & Firdaous \\
+023 & Validation : confirmer, rejeter avec motif, corriger ; historique en ajout seul & Firdaous \\
+024 & Data Assistant : règles d'abord, LLM en secours sur une liste fermée & Firdaous \\
+025 & Images justificatives : un an, conservation pour incident, accès protégé & Firdaous \\
+026 & Statistiques partagées par le tableau de bord et le Data Assistant & Firdaous \\
+\bottomrule
+\end{xltabular}
+}

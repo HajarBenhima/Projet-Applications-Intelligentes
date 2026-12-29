@@ -1,0 +1,23 @@
+\chapitresansnumero{Limites et perspectives}
+
+Cette partie fait le point sur ce que Safety ne fait pas encore, ou fait imparfaitement, puis présente les améliorations prioritaires.
+
+\section*{Limites}\addcontentsline{toc}{section}{Limites}
+
+La première limite est le \textbf{rappel des non-conformités}, inférieur à l'objectif et à la baseline sur un domaine différent. Elle tient aux données d'entraînement : 680 images d'un seul type de chantier ne suffisent pas pour distinguer un gilet haute visibilité d'un vêtement de couleur vive. L'essai v1 a montré qu'une correction conçue à partir des erreurs d'un jeu de test ne peut plus être mesurée sur ce même jeu.
+
+L'\textbf{évaluation} a aussi ses limites : le jeu indépendant compte 70 situations au lieu de 100 et ne contient que des images fixes ; le suivi n'a pas été annoté, si bien que IDF1 et HOTA n'ont pas été calculés ; le taux de fausses alertes repose sur 135 secondes de vidéo seulement.
+
+Sur le plan technique, la \textbf{latence du modèle de langage} (30 à 40 secondes par réponse documentaire) reste la principale gêne, et le processeur limite l'application à une webcam à la fois. L'\textbf{industrialisation} est incomplète : pas de suivi des expériences avec MLflow, pas de versionnement des données avec DVC, pas d'image Docker de l'application ni d'intégration continue, et pas de déploiement en ligne. La traçabilité repose sur le journal des runs, les scripts de reproduction et les ADR. Avant un usage réel, il faudrait aussi un déploiement en HTTPS et une purge quotidienne des images justificatives.
+
+\section*{Perspectives}\addcontentsline{toc}{section}{Perspectives}
+
+Les améliorations suivantes se dégagent, par ordre de priorité :
+\begin{enumerate}
+  \item \textbf{enrichir les données d'entraînement} avec des images d'autres lieux et d'autres tenues, puis mesurer le nouveau modèle sur un jeu de test neuf, plus grand et gelé, contenant aussi des vidéos annotées ;
+  \item \textbf{accélérer le modèle de langage}, par un GPU ou un modèle plus petit ;
+  \item \textbf{industrialiser l'application} : image Docker de l'API, intégration continue, suivi des expériences, versionnement des données et déploiement en HTTPS ;
+  \item \textbf{étendre le périmètre} à d'autres EPI et à un bilan d'inspection rédigé à partir des alertes validées.
+\end{enumerate}
+
+La première perspective est de loin la plus importante : l'architecture, les règles et l'application sont en place, et c'est aujourd'hui la qualité des données qui limite le système.
