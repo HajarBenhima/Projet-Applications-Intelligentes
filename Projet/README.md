@@ -117,6 +117,14 @@ cd web && npm run dev                # interface sur http://localhost:5173
 - **Vision seule, sans base ni connexion** (essai rapide, zones de `config/zones_dev.yaml`) : `python tools/analysis_app.py`, puis `http://127.0.0.1:8000/docs` et `http://127.0.0.1:8000/live` (webcam).
 - **Avec Ollama :** vérifier qu'il tourne (`ollama ps`). Une réponse du LLM prend ≈ 30 à 40 s sur CPU ; sans LLM, les assistants répondent en mode de secours (phrase calculée ou extraits cités).
 
+### Tout lancer avec Docker
+
+```bash
+docker compose --profile app up -d --build   # base + API + interface → http://localhost:8080
+```
+
+Images, réglage d'Ollama et premier démarrage : `docs/mlops.md`.
+
 ### Parcours de démonstration
 
 1. **Administrateur** → Zones : deux zones aux règles différentes (chantier : casque et gilet ; entrepôt : gilet). Une modification compte dès l'analyse suivante.
@@ -165,6 +173,8 @@ Mesures temps réel (débit, délai d'alerte, fausses alertes) : `docs/vision.md
 - **Purge des images justificatives** (conservées 365 jours par défaut, sauf conservation pour incident) : `python -m src.business.purge_evidence`, à planifier une fois par jour.
 - **Arrêter la base :** `docker compose down` (données conservées) ; tout effacer : `docker compose down -v`.
 - **Nouvelle version du schéma :** après un `git pull`, relancer `alembic upgrade head`.
+- **Données et expériences :** DVC versionne le dataset, le jeu de test et les poids hors de Git (`dvc pull`, `dvc repro`) ; MLflow suit les runs et le registre des modèles (`python training/mlflow_log_runs.py`, puis `mlflow ui`). Voir `docs/mlops.md`.
+- **CI/CD :** GitHub Actions (`.github/workflows/safety-ci.yml`) lance les tests, le lint, le build et la construction des images à chaque push ; sur `main`, les images sont publiées sur ghcr.io.
 
 ---
 
@@ -183,6 +193,7 @@ Mesures temps réel (débit, délai d'alerte, fausses alertes) : `docs/vision.md
 | Authentification et rôles | `docs/auth.md` |
 | Data Assistant | `docs/data_assistant.md` |
 | Parties du rapport par piste | `docs/sections_hajar.md`, `docs/sections_manal.md`, `docs/sections_firdaous.md` |
+| Docker, DVC, MLflow, CI/CD | `docs/mlops.md` |
 | Plan de travail et avancement | `TASKS.md` |
 
 ## Structure du dépôt
