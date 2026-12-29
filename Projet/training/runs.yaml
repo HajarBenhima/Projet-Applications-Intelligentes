@@ -1,0 +1,91 @@
+# Registre des expériences de Safety, envoyé dans MLflow par training/mlflow_log_runs.py.
+# Les chiffres ne sont pas recopiés ici : ils sont lus dans les fichiers de résultats
+# (evaluation/results/), produits par les scripts d'évaluation et suivis par DVC.
+# Nouveau run : ajouter une entrée, puis relancer le script (les runs déjà présents sont ignorés).
+
+detection:
+  experiment: safety-detection
+  registered_model: safety-ppe-detector
+  runs:
+    - name: baseline
+      description: SafetyVision YOLOv8s v2 (casques, gilets) + YOLO11n COCO (personnes), sans fine-tuning
+      status: reference
+      adr: "002"
+      date: "2026-12-10"
+      params:
+        ppe_model: ayushgupta7777/safetyvision-yolov8 (v2/best.pt)
+        person_model: yolo11n.pt (COCO)
+        fine_tuning: none
+      speed_ms_cpu: 409
+      results:
+        test: evaluation/results/detection_baseline_test.json
+        sh17_key: baseline
+
+    - name: v0
+      description: YOLO11n fine-tuné sur Construction-PPE (680 images), modèle de l'application
+      status: production
+      adr: "003, 009"
+      date: "2026-12-16"
+      params:
+        base_model: yolo11n.pt (pré-entraîné COCO)
+        data: Construction-PPE, train 680 / val 120 / test 200, seed 42
+        epochs: 60
+        imgsz: 640
+        batch: 16
+        optimizer: AdamW
+        lr0: 0.0014
+        patience: 15
+        seed: 42
+        cos_lr: true
+        close_mosaic: 10
+        hardware: Google Colab, GPU T4 (~21 min)
+        best_epoch_val: 43
+      speed_ms_cpu: 121
+      training_log: evaluation/training_logs/results_v0_yolo11n_e60.csv
+      weights: models/ppe_best.pt
+      results:
+        test: evaluation/results/detection_finetuned_test.json
+        sh17_key: v0
+
+    - name: v1
+      description: v0 réentraîné avec RF100 construction-safety ; non retenu (casque en recul, conçu après avoir vu SH17)
+      status: rejected
+      adr: "009"
+      date: "2026-12-24"
+      params:
+        base_model: models/ppe_best.pt (v0)
+        data: Construction-PPE + RF100 construction-safety (1 085 images ajoutées au train, 119 au val)
+        epochs: 40
+        imgsz: 640
+        batch: 16
+        patience: 15
+        seed: 42
+        cos_lr: true
+        close_mosaic: 10
+        hardware: Google Colab, GPU T4
+        notebook: notebooks/finetune_yolo_v1_colab.ipynb
+      weights: models/ppe_best_v1_from_v0_rf100_e40.pt
+      results:
+        test: evaluation/results/detection_v1_test.json
+        sh17_key: v1
+
+rag:
+  experiment: safety-rag
+  runs:
+    - name: retrieval-reranker-k4
+      description: Recherche seule (embeddings + reranker), 24 questions
+      adr: "004, 005, 006"
+      params:
+        embedding_model: paraphrase-multilingual-mpnet-base-v2
+        reranker: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
+        llm: none
+      results: evaluation/results/rag_eval.json
+
+    - name: answer-qwen3.5-4b
+      description: Chaîne complète avec le LLM local, 24 questions
+      adr: "004, 005, 006, 007"
+      params:
+        embedding_model: paraphrase-multilingual-mpnet-base-v2
+        reranker: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
+        llm: qwen3.5:4b (Ollama)
+      results: evaluation/results/rag_eval_llm.json
