@@ -192,7 +192,7 @@ Mesures temps réel (débit, délai d'alerte, fausses alertes) : `docs/vision.md
 | Base de données, statistiques, images | `docs/database.md` |
 | Authentification et rôles | `docs/auth.md` |
 | Data Assistant | `docs/data_assistant.md` |
-| Parties du rapport par piste | `docs/sections_hajar.md`, `docs/sections_manal.md`, `docs/sections_firdaous.md` |
+| Rapport du projet (LaTeX et PDF) | `docs/rapport/Rapport_Safety.pdf` |
 | Docker, DVC, MLflow, CI/CD | `docs/mlops.md` |
 | Plan de travail et avancement | `TASKS.md` |
 
