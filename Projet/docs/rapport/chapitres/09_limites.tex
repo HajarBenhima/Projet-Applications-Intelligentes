@@ -8,7 +8,7 @@ La première limite est le \textbf{rappel des non-conformités}, inférieur à l
 
 L'\textbf{évaluation} a aussi ses limites : le jeu indépendant compte 70 situations au lieu de 100 et ne contient que des images fixes ; le suivi n'a pas été annoté, si bien que IDF1 et HOTA n'ont pas été calculés ; le taux de fausses alertes repose sur 135 secondes de vidéo seulement.
 
-Sur le plan technique, la \textbf{latence du modèle de langage} (30 à 40 secondes par réponse documentaire) reste la principale gêne, et le processeur limite l'application à une webcam à la fois. L'\textbf{industrialisation} est incomplète : pas de suivi des expériences avec MLflow, pas de versionnement des données avec DVC, pas d'image Docker de l'application ni d'intégration continue, et pas de déploiement en ligne. La traçabilité repose sur le journal des runs, les scripts de reproduction et les ADR. Avant un usage réel, il faudrait aussi un déploiement en HTTPS et une purge quotidienne des images justificatives.
+Sur le plan technique, la \textbf{latence du modèle de langage} (30 à 40 secondes par réponse documentaire) reste la principale gêne, et le processeur limite l'application à une webcam à la fois. L'\textbf{industrialisation} est en place, mais elle reste locale : l'application complète tourne dans Docker Compose (base, API, interface), DVC versionne les données et rejoue la chaîne des données aux métriques, MLflow suit les runs et le registre des modèles, et une CI/CD avec GitHub Actions teste le code et publie les images Docker à chaque push. En revanche, le stockage DVC est un dossier local, les entraînements faits sur Colab ont été reconstitués dans MLflow à partir de leurs résultats, et l'application n'est pas déployée en ligne. Avant un usage réel, il faudrait aussi un déploiement en HTTPS et une purge quotidienne des images justificatives.
 
 \section*{Perspectives}\addcontentsline{toc}{section}{Perspectives}
 
@@ -16,7 +16,7 @@ Les améliorations suivantes se dégagent, par ordre de priorité :
 \begin{enumerate}
   \item \textbf{enrichir les données d'entraînement} avec des images d'autres lieux et d'autres tenues, puis mesurer le nouveau modèle sur un jeu de test neuf, plus grand et gelé, contenant aussi des vidéos annotées ;
   \item \textbf{accélérer le modèle de langage}, par un GPU ou un modèle plus petit ;
-  \item \textbf{industrialiser l'application} : image Docker de l'API, intégration continue, suivi des expériences, versionnement des données et déploiement en HTTPS ;
+  \item \textbf{déployer l'application} : stockage DVC partagé par l'équipe, mise en ligne en HTTPS à partir des images publiées par la CI, et suivi des entraînements dans MLflow dès Colab ;
   \item \textbf{étendre le périmètre} à d'autres EPI et à un bilan d'inspection rédigé à partir des alertes validées.
 \end{enumerate}
 
